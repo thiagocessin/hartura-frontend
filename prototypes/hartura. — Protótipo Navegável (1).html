@@ -1,0 +1,2740 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>hartura. — Protótipo Navegável</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Skip artifact shell — fixed styles served beside every artifact.
+   Tokens, utilities and components (basecoat 1.0 markup, no CDN); artifacts
+   override --accent for their own identity. */
+:root {
+  color-scheme: light dark;
+  --accent: #2563eb;
+  --accent-contrast: #ffffff;
+  --accent-text: color-mix(in srgb, var(--accent) 72%, #000);
+  --bg: #f8f9fb;
+  --surface: #ffffff;
+  --text: #14171f;
+  --text-muted: #5b6472;
+  --border: rgba(20, 23, 31, 0.10);
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(20, 23, 31, 0.08);
+  --space: 16px;
+  --success: #0a7a35;
+  --danger: #c0262d;
+  --warning: #8a5300;
+}
+/* Theme resolution. Without data-theme the viewer's system preference decides,
+   as it always did. With it, the artifact's own choice wins in BOTH directions:
+   a page that hardcodes one palette must not be handed the opposite set of
+   tokens by the machine it happens to be opened on. The dark values appear
+   twice because a media query cannot be folded into a selector list.
+   The attribute sits inside :where() so these blocks keep the specificity of a
+   bare :root — the page's own <style> is linked after this file and must go on
+   overriding any token it wants, exactly as it could before. */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --accent-text: color-mix(in srgb, var(--accent) 78%, #fff);
+    --bg: #101318;
+    --surface: #181c23;
+    --text: #eef1f6;
+    --text-muted: #9aa4b2;
+    --border: rgba(238, 241, 246, 0.12);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --success: #4ade80;
+    --danger: #f87171;
+    --warning: #fbbf24;
+  }
+}
+:root:where([data-theme="dark"]) {
+  color-scheme: dark;
+  --accent-text: color-mix(in srgb, var(--accent) 78%, #fff);
+  --bg: #101318;
+  --surface: #181c23;
+  --text: #eef1f6;
+  --text-muted: #9aa4b2;
+  --border: rgba(238, 241, 246, 0.12);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --success: #4ade80;
+  --danger: #f87171;
+  --warning: #fbbf24;
+}
+:root:where([data-theme="light"]) { color-scheme: light; }
+/* Pages generated before the shell had its own components still link the
+   basecoat CDN, which reads its own tokens and switches theme only on a
+   .dark class. Bridged to the shell's, whatever of it those pages use takes
+   the page's accent and follows the declared theme. Its --accent token is a
+   hover tint, renamed in its theme as --color-accent; the shell's --accent is
+   the brand colour, so the tint is derived from it here. */
+:root {
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-contrast);
+  --secondary: color-mix(in srgb, var(--text) 7%, var(--surface));
+  --secondary-foreground: var(--text);
+  --muted: color-mix(in srgb, var(--text) 5%, var(--surface));
+  --muted-foreground: var(--text-muted);
+  --color-accent: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --color-accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --input: var(--border);
+  --ring: var(--accent);
+}
+* { box-sizing: border-box; }
+/* The reset the pages were written against: they all linked basecoat, which
+   ships Tailwind's. Its components now live here, so the reset does too. */
+*, ::before, ::after, ::backdrop { margin: 0; padding: 0; border: 0 solid; }
+/* Preflight's rule too: without it a component class that sets display
+   (.alert, .card, .btn…) beats the hidden attribute and shows the element. */
+[hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+.hidden { display: none !important; }
+h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
+a { color: inherit; text-decoration: inherit; }
+b, strong { font-weight: bolder; }
+ol, ul, menu { list-style: none; }
+svg, video, canvas, iframe { display: block; vertical-align: middle; }
+button, input, select, textarea { color: inherit; background-color: transparent; border-radius: 0; }
+table { border-collapse: collapse; }
+hr { height: 0; color: inherit; border-top-width: 1px; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; display: block; }
+
+.shell-container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+.shell-section { padding: calc(var(--space) * 2) 0; }
+.shell-grid { display: grid; gap: var(--space); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.shell-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: var(--space); }
+.shell-footer { padding: 24px 0 40px; color: var(--text-muted); font-size: 13px; }
+
+.shell-hero { padding: calc(var(--space) * 3) 0 calc(var(--space) * 2); }
+.shell-hero h1 { font-size: clamp(26px, 4vw, 40px); line-height: 1.15; margin: 0 0 10px; text-wrap: balance; }
+.shell-hero p { color: var(--text-muted); max-width: 60ch; margin: 0; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: var(--space);
+}
+
+.kpi { display: flex; flex-direction: column; gap: 4px; }
+.kpi .kpi-value { font-size: clamp(22px, 2.3vw, 28px); font-weight: 650; line-height: 1.1; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.kpi .kpi-label { font-size: 13px; color: var(--text-muted); }
+.kpi .kpi-delta { font-size: 12.5px; font-weight: 600; }
+.kpi .kpi-delta.up { color: var(--success); }
+.kpi .kpi-delta.down { color: var(--danger); }
+
+table.shell-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.shell-table th {
+  text-align: left; font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--text-muted); font-weight: 600;
+}
+table.shell-table th, table.shell-table td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--border); }
+table.shell-table td.num, table.shell-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.shell-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+
+.chart-box { width: 100%; min-height: 220px; }
+.chart-box svg { width: 100%; height: auto; display: block; }
+.chart-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 12px; font-size: 12.5px; color: var(--text-muted); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.chart-legend b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.muted { color: var(--text-muted); }
+.accent { color: var(--accent-text); }
+.shell-badge, .eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-text);
+}
+/* A pill keeps its content width inside flex and grid columns, which would
+   otherwise stretch it across the card; a centred parent still centres it. */
+.shell-badge, .eyebrow, .badge { width: fit-content; max-width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell-fade { animation: shell-fade 400ms ease both; }
+  @keyframes shell-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+
+/* Layout and type utilities: what the pages kept spelling in style="".
+   Spacing and type sizes follow Tailwind's scale; there is no Tailwind. */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: var(--space); }
+.between { justify-content: space-between; }
+.grow { flex: 1 1 0; min-width: 0; }
+.cols-2, .cols-3, .cols-4, .cols-5 { display: grid; gap: var(--space); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) {
+  .cols-2, .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) { .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.gap-1 { gap: 4px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .gap-4 { gap: 16px; } .gap-6 { gap: 24px; }
+.m-0 { margin: 0; }
+.mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-6 { margin-top: 24px; }
+.mb-1 { margin-bottom: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-6 { margin-bottom: 24px; }
+.p-2 { padding: 8px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-6 { padding: 24px; }
+.text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; }
+.text-lg { font-size: 18px; } .text-xl { font-size: 20px; line-height: 1.35; }
+.text-2xl { font-size: 24px; line-height: 1.25; } .text-3xl { font-size: 30px; line-height: 1.2; }
+.font-medium { font-weight: 500; } .font-semibold { font-weight: 600; } .font-bold { font-weight: 700; }
+.text-right { text-align: right; } .text-center { text-align: center; }
+.nowrap { white-space: nowrap; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.w-full { width: 100%; }
+.text-success { color: var(--success); } .text-danger { color: var(--danger); } .text-warning { color: var(--warning); }
+
+/* Components, with basecoat 1.0 markup (variants and sizes are data
+   attributes) and the shell tokens, so a page needs neither component CSS
+   nor a CSS framework. An older page that also links basecoat gets these
+   rules after it, over the same properties. */
+button, input, select, textarea { font: inherit; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: calc(var(--radius) - 2px);
+  background: var(--accent); color: var(--accent-contrast);
+  font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.btn:hover { background: color-mix(in srgb, var(--accent) 86%, #000); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+.btn[data-variant="secondary"] { background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text); }
+.btn[data-variant="secondary"]:hover { background: color-mix(in srgb, var(--text) 14%, var(--surface)); }
+.btn[data-variant="outline"] { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn[data-variant="ghost"] { background: transparent; color: var(--text); }
+.btn[data-variant="outline"]:hover, .btn[data-variant="ghost"]:hover { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.btn[data-variant="destructive"] { background: var(--danger); color: var(--bg); }
+.btn[data-variant="destructive"]:hover { background: color-mix(in srgb, var(--danger) 86%, var(--text)); }
+.btn[data-variant="link"] { height: auto; padding: 0; background: none; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+.btn[data-size="sm"] { height: 30px; padding: 0 10px; font-size: 13px; }
+.btn[data-size="lg"] { height: 42px; padding: 0 20px; font-size: 15px; }
+.btn[data-size="icon"] { width: 36px; padding: 0; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border: 1px solid transparent; border-radius: 999px; background: var(--accent); color: var(--accent-contrast);
+  font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.badge[data-variant="secondary"] { background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text); }
+.badge[data-variant="outline"] { background: transparent; color: var(--text); border-color: var(--border); }
+.badge[data-variant="destructive"] { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger); }
+
+.alert {
+  display: grid; gap: 4px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); font-size: 14px;
+}
+.alert h2, .alert h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.alert p, .alert section { margin: 0; color: var(--text-muted); }
+.alert[data-variant="destructive"] { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); color: var(--danger); }
+
+.card {
+  display: flex; flex-direction: column; gap: 16px; padding: 20px 0;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) + 2px);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+}
+.card > header, .card > section, .card > footer { padding: 0 20px; }
+.card > header { display: grid; gap: 4px; }
+.card > header h2, .card > header h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.card > header p { margin: 0; color: var(--text-muted); font-size: 14px; }
+.card > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.input {
+  width: 100%; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px);
+  background: var(--surface); color: var(--text); font-size: 14px;
+}
+textarea.input { min-height: 84px; resize: vertical; }
+.input::placeholder { color: var(--text-muted); }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 14px; font-weight: 500; }
+.field [role="alert"] { color: var(--danger); font-size: 13px; }
+
+dialog.dialog {
+  width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 0;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px);
+  background: var(--surface); color: var(--text); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+dialog.dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog.dialog > div { display: grid; gap: 16px; padding: 24px; }
+dialog.dialog header { display: grid; gap: 4px; }
+dialog.dialog header h2 { margin: 0; font-size: 18px; font-weight: 600; }
+dialog.dialog header p { margin: 0; color: var(--text-muted); font-size: 14px; }
+dialog.dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+.tabs { display: grid; gap: 12px; }
+.tabs > [role="tablist"] {
+  display: inline-flex; gap: 4px; width: fit-content; max-width: 100%; padding: 4px; overflow-x: auto;
+  border-radius: var(--radius); background: color-mix(in srgb, var(--text) 6%, var(--surface));
+}
+.tabs [role="tab"] {
+  padding: 6px 12px; border: 0; border-radius: calc(var(--radius) - 4px); background: transparent;
+  color: var(--text-muted); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.tabs [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.tabs [role="tabpanel"][hidden] { display: none; }
+
+.accordion > details { border-bottom: 1px solid var(--border); }
+.accordion > details > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 0; font-weight: 500; list-style: none; cursor: pointer;
+}
+.accordion > details > summary::-webkit-details-marker { display: none; }
+.accordion > details > summary::after { content: "+"; color: var(--text-muted); font-size: 18px; line-height: 1; }
+.accordion > details[open] > summary::after { content: "\2212"; }
+.accordion > details > :not(summary) { margin: 0 0 14px; color: var(--text-muted); }
+
+.toaster {
+  position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 8px;
+  width: min(360px, calc(100vw - 32px)); pointer-events: none;
+}
+.toaster .toast { pointer-events: auto; transition: opacity 200ms ease, transform 200ms ease; }
+.toaster .toast[aria-hidden="true"] { opacity: 0; transform: translateY(8px); }
+.toaster .toast-content {
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); font-size: 13px;
+}
+.toaster .toast-content h2 { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
+.toaster .toast-content p { margin: 0; color: var(--text-muted); }
+
+/* skipUI building blocks. */
+.skip-table-search { max-width: 320px; margin-bottom: 12px; }
+.skip-table-wrap { overflow-x: auto; }
+table.shell-table th[data-sort] { cursor: pointer; user-select: none; }
+table.shell-table th[aria-sort="ascending"]::after { content: " \25B2"; font-size: 9px; }
+table.shell-table th[aria-sort="descending"]::after { content: " \25BC"; font-size: 9px; }
+table.shell-table td.skip-table-empty { color: var(--text-muted); text-align: center; padding: 24px 0; }
+.skip-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13px; color: var(--text-muted); }
+.toaster .toast[data-type="success"] .toast-content { border-left: 3px solid var(--success); }
+.toaster .toast[data-type="error"] .toast-content { border-left: 3px solid var(--danger); }
+
+</style>
+<script>
+/* Skip artifact shell — fixed helpers served beside every artifact. */
+(function () {
+  "use strict";
+
+  var fmt = {
+    num: function (v, opts) { return new Intl.NumberFormat("pt-BR", opts || {}).format(v); },
+    brl: function (v) { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v); },
+    pct: function (v) { return new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 }).format(v); },
+    compact: function (v) { return new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(v); },
+    brlCompact: function (v) { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 }).format(v); }
+  };
+
+  // axisLabels formats the five y-axis ticks in the unit the chart declared
+  // (percent, BRL or plain numbers), compact so long values never clip, with
+  // the fewest decimals that still print every tick exactly (1,5 mi, not 2 mi).
+  function axisLabels(format, ticks) {
+    function at(digits) {
+      var opts = { notation: "compact", maximumFractionDigits: digits };
+      if (format === "pct") opts = { style: "percent", maximumFractionDigits: digits };
+      else if (format === "brl") opts = { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: digits };
+      var nf = new Intl.NumberFormat("pt-BR", opts);
+      return ticks.map(function (t) { return nf.format(t); });
+    }
+    for (var digits = 0; digits < 2; digits++) {
+      if (at(digits).join("|") === at(digits + 1).join("|")) return at(digits);
+    }
+    return at(2);
+  }
+
+  // yAxisPad formats the ticks and measures the left padding they need from
+  // the longest one; drawYAxis then draws the grid and the labels.
+  function yAxisPad(format, max) {
+    var labels = axisLabels(format, [0, max / 4, max / 2, (max * 3) / 4, max]);
+    var longest = labels.reduce(function (m, l) { return Math.max(m, l.length); }, 0);
+    return { labels: labels, padL: Math.max(40, Math.round(longest * 6.2) + 14) };
+  }
+  function drawYAxis(svg, axis, W, padR, padT, plotH) {
+    for (var g = 0; g <= 4; g++) {
+      var gy = padT + plotH - (plotH * g) / 4;
+      svg.appendChild(svgEl("line", { x1: axis.padL, y1: gy, x2: W - padR, y2: gy, stroke: "currentColor", "stroke-opacity": 0.08 }));
+      var lbl = svgEl("text", { x: axis.padL - 8, y: gy + 4, "text-anchor": "end", "font-size": 10, fill: mutedColor() });
+      lbl.textContent = axis.labels[g];
+      svg.appendChild(lbl);
+    }
+  }
+
+  // xLabelStep: show every k-th category label so labels never overlap, and
+  // always the last one (counted back from the end).
+  function xLabelStep(labels, step) {
+    var longest = labels.reduce(function (m, l) { return Math.max(m, String(l).length); }, 0);
+    return Math.max(1, Math.ceil((longest * 6.4 + 8) / Math.max(step, 1)));
+  }
+  function drawXLabel(svg, text, x, y, W, edgeGuard) {
+    var anchor = "middle";
+    var half = String(text).length * 3.2;
+    if (edgeGuard && x - half < 4) anchor = "start";
+    if (edgeGuard && x + half > W - 4) anchor = "end";
+    var tx = svgEl("text", { x: x, y: y, "text-anchor": anchor, "font-size": 11, fill: mutedColor() });
+    tx.textContent = text;
+    svg.appendChild(tx);
+  }
+  // categoryLines fits a bar's category name in its slot: one line, two lines
+  // split at a space, or cut with "…". A bar without its name can't be read, so
+  // categories are never skipped; null when the slot is too narrow for that.
+  function categoryLines(text, slot) {
+    var fit = Math.floor((slot - 6) / 6.4);
+    var s = String(text);
+    if (fit < 4) return null;
+    if (s.length <= fit) return [s];
+    var cut = function (t) { return t.length <= fit ? t : t.slice(0, fit - 1).trimEnd() + "…"; };
+    var best = -1;
+    for (var i = 0; i < s.length; i++) {
+      if (s[i] === " " && (best < 0 || Math.abs(s.length / 2 - i) < Math.abs(s.length / 2 - best))) best = i;
+    }
+    if (best < 0) return [cut(s)];
+    return [cut(s.slice(0, best)), cut(s.slice(best + 1))];
+  }
+  function legend(el, items) {
+    var box = document.createElement("div");
+    box.className = "chart-legend";
+    items.forEach(function (it) {
+      var row = document.createElement("span");
+      var dot = document.createElement("i");
+      dot.style.background = it.color;
+      row.appendChild(dot);
+      row.appendChild(document.createTextNode((it.label || "") + (it.value ? " " : "")));
+      if (it.value) {
+        var v = document.createElement("b");
+        v.textContent = it.value;
+        row.appendChild(v);
+      }
+      box.appendChild(row);
+    });
+    resolve(el).appendChild(box);
+  }
+  var seriesPalette = ["#1baf7a", "#eda100", "#e34948", "#4a3aa7", "#e87ba4", "#0ea5b7"];
+
+  // format accepts a function OR one of the fmt names ("num" | "brl" | "pct").
+  // A page's function may return nothing or throw: the chart prints its
+  // number instead of taking the rest of the page script down with it.
+  function coerceFormat(spec) {
+    if (typeof spec === "function") {
+      return function (v) {
+        try {
+          var out = spec(v);
+          return out == null ? "" : String(out);
+        } catch (e) {
+          return fmt.num(v);
+        }
+      };
+    }
+    if (typeof spec === "string" && fmt[spec]) return fmt[spec];
+    return function (v) { return fmt.num(v); };
+  }
+
+  function accent() {
+    return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2563eb";
+  }
+  function mutedColor() {
+    return getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim() || "#5b6472";
+  }
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  function frame(el, w, h) {
+    var svg = svgEl("svg", { viewBox: "0 0 " + w + " " + h, role: "img" });
+    el = resolve(el);
+    el.innerHTML = "";
+    el.appendChild(svg);
+    return svg;
+  }
+
+  // maxOf guards the axis scale: empty values would give -Infinity (truthy,
+  // so "|| 1" can't catch it) and a non-positive max would flip the chart.
+  // finite reads a chart value as a number, 0 when it is not one (NaN,
+  // Infinity, a stray string), so one bad value cannot blank the axis.
+  function finite(v) {
+    var n = +v;
+    return isFinite(n) ? n : 0;
+  }
+
+  function maxOf(values) {
+    var m = values.length ? Math.max.apply(null, values.map(finite)) : 0;
+    return m > 0 ? m : 1;
+  }
+
+  // labelsFor pads or trims the category names to the n points drawn: pages
+  // pass labels and values of different lengths, and one throw here loses
+  // every section the page renders after the chart.
+  function labelsFor(cfg, n) {
+    var out = [];
+    for (var i = 0; i < n; i++) out.push(cfg.labels && cfg.labels[i] != null ? String(cfg.labels[i]) : "");
+    return out;
+  }
+
+  // niceMax rounds the scale up so the four grid steps land on round values
+  // (1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 × 10^k) and the tick labels read exactly.
+  function niceMax(max) {
+    var raw = max / 4;
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var res = raw / mag;
+    var steps = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    var nice = steps.filter(function (s) { return s >= res - 1e-9; })[0];
+    return nice * mag * 4;
+  }
+
+  // bar(el, {labels:[], values:[], color?, format?}) — vertical bar chart.
+  function bar(el, cfg) {
+    var W = 640, H = 280, padB = 30, padT = 12, padR = 12;
+    var max = niceMax(maxOf(cfg.values));
+    var axis = yAxisPad(cfg.format, max);
+    var svg = frame(el, W, H);
+    var n = cfg.values.length;
+    var labels = labelsFor(cfg, n);
+    var plotW = W - axis.padL - padR;
+    var step = plotW / n, bw = Math.min(step * 0.62, 64);
+    var names = labels.map(function (l) { return categoryLines(l, step); });
+    var named = names.every(Boolean);
+    if (named && names.some(function (l) { return l.length > 1; })) padB = 42;
+    var plotH = H - padT - padB;
+    var color = cfg.color || accent();
+    var f = coerceFormat(cfg.format);
+    var every = xLabelStep(labels, step);
+    drawYAxis(svg, axis, W, padR, padT, plotH);
+    cfg.values.forEach(function (v, i) {
+      var bh = Math.max(0, (finite(v) / max) * plotH);
+      var x = axis.padL + i * step + (step - bw) / 2;
+      var y = padT + plotH - bh;
+      var r = svgEl("rect", { x: x, y: y, width: bw, height: bh, rx: 4, fill: (cfg.colors && cfg.colors[i]) || color });
+      var t = svgEl("title", {});
+      t.textContent = labels[i] + ": " + f(v);
+      r.appendChild(t);
+      svg.appendChild(r);
+      if (named) {
+        names[i].forEach(function (text, li) {
+          drawXLabel(svg, text, x + bw / 2, padT + plotH + 18 + li * 13, W, false);
+        });
+      } else if ((n - 1 - i) % every === 0) {
+        drawXLabel(svg, labels[i], x + bw / 2, H - 10, W, false);
+      }
+    });
+  }
+
+  // line(el, {labels:[], values:[] | series:[{label, values, color?}], color?, format?})
+  // — one line, or several series on one scale with a legend under the chart.
+  function line(el, cfg) {
+    var W = 640, H = 280, padB = 30, padT = 12, padR = 16;
+    var series = cfg.series && cfg.series.length
+      ? cfg.series
+      : [{ label: "", values: cfg.values || [], color: cfg.color }];
+    var all = [];
+    series.forEach(function (s) { all = all.concat(s.values || []); });
+    var max = niceMax(maxOf(all));
+    var axis = yAxisPad(cfg.format, max);
+    var svg = frame(el, W, H);
+    var n = series.reduce(function (m, s) { return Math.max(m, (s.values || []).length); }, 0);
+    var labels = labelsFor(cfg, n);
+    var plotW = W - axis.padL - padR, plotH = H - padT - padB;
+    var f = coerceFormat(cfg.format);
+    drawYAxis(svg, axis, W, padR, padT, plotH);
+    var xs = labels.map(function (_, i) { return axis.padL + (n === 1 ? plotW / 2 : (plotW * i) / (n - 1)); });
+    var every = xLabelStep(labels, n > 1 ? plotW / (n - 1) : plotW);
+    labels.forEach(function (label, i) {
+      if ((n - 1 - i) % every === 0) drawXLabel(svg, label, xs[i], H - 10, W, true);
+    });
+    var colors = series.map(function (s, si) {
+      return s.color || (si === 0 ? (cfg.color || accent()) : seriesPalette[(si - 1) % seriesPalette.length]);
+    });
+    series.forEach(function (s, si) {
+      var color = colors[si];
+      var pts = (s.values || []).map(function (v, i) { return [xs[i], padT + plotH - (finite(v) / max) * plotH]; });
+      var d = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+      svg.appendChild(svgEl("path", { d: d, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round" }));
+      pts.forEach(function (p, i) {
+        var c = svgEl("circle", { cx: p[0], cy: p[1], r: 3.5, fill: color });
+        var t = svgEl("title", {});
+        t.textContent = (s.label ? s.label + " · " : "") + labels[i] + ": " + f(s.values[i]);
+        c.appendChild(t);
+        svg.appendChild(c);
+      });
+    });
+    if (series.length > 1) {
+      legend(el, series.map(function (s, si) { return { label: s.label, color: colors[si] }; }));
+    }
+  }
+
+  // donut(el, {labels:[], values:[], colors?, format?, center?, centerLabel?, legend?})
+  // — donut with a short total in the centre (compact, in the declared unit)
+  // and, with legend: true, the labels and shares listed under it.
+  function donut(el, cfg) {
+    var W = 320, H = 280, cx = W / 2, cy = H / 2, R = 92, r = 58;
+    var svg = frame(el, W, H);
+    // At 100% of a wide container the donut outgrows the height pages give
+    // the box and spills over the next section: keep it at its own size.
+    svg.style.maxWidth = W + "px";
+    svg.style.margin = "0 auto";
+    var values = cfg.values.map(finite);
+    var labels = labelsFor(cfg, values.length);
+    var sum = values.reduce(function (a, b) { return a + b; }, 0);
+    var total = sum || 1;
+    var palette = cfg.colors || [accent()].concat(seriesPalette);
+    // The hover keeps the full value; the centre has room for a short one.
+    var full = coerceFormat(cfg.format);
+    var short = typeof cfg.format === "function" ? full : cfg.format === "brl" ? fmt.brlCompact : fmt.compact;
+    var a0 = -Math.PI / 2;
+    values.forEach(function (v, i) {
+      var a1 = a0 + (v / total) * Math.PI * 2;
+      var large = a1 - a0 > Math.PI ? 1 : 0;
+      var p = ["M", cx + R * Math.cos(a0), cy + R * Math.sin(a0),
+        "A", R, R, 0, large, 1, cx + R * Math.cos(a1), cy + R * Math.sin(a1),
+        "L", cx + r * Math.cos(a1), cy + r * Math.sin(a1),
+        "A", r, r, 0, large, 0, cx + r * Math.cos(a0), cy + r * Math.sin(a0), "Z"].join(" ");
+      var path = svgEl("path", { d: p, fill: palette[i % palette.length] });
+      var t = svgEl("title", {});
+      t.textContent = labels[i] + ": " + full(v) + " (" + fmt.pct(v / total) + ")";
+      path.appendChild(t);
+      svg.appendChild(path);
+      a0 = a1;
+    });
+    // A share chart has no total worth printing: without its own centre text
+    // the caption alone takes the middle.
+    var text = cfg.center != null ? String(cfg.center) : (cfg.format === "pct" ? "" : short(sum));
+    if (text) {
+      var size = text.length > 9 ? 14 : text.length > 7 ? 17 : 20;
+      var center = svgEl("text", { x: cx, y: cfg.centerLabel ? cy + 1 : cy + 6, "text-anchor": "middle", "font-size": size, "font-weight": 650, fill: "currentColor" });
+      center.textContent = text;
+      svg.appendChild(center);
+    }
+    if (cfg.centerLabel) {
+      var cap = svgEl("text", { x: cx, y: text ? cy + 19 : cy + 5, "text-anchor": "middle", "font-size": 11, fill: mutedColor() });
+      cap.textContent = cfg.centerLabel;
+      svg.appendChild(cap);
+    }
+    if (cfg.legend) {
+      legend(el, labels.map(function (label, i) {
+        return { label: label, color: palette[i % palette.length], value: fmt.pct(values[i] / total) };
+      }));
+    }
+  }
+
+  // ---- Page building blocks: what dashboards and small systems kept
+  // re-implementing — a searchable sortable table, a KPI row, tabs, toasts,
+  // dialogs, saved state and mock data. Every call is opt-in, so a page that
+  // brings its own versions keeps them.
+
+  function resolve(target) {
+    return typeof target === "string" ? document.querySelector(target) : target;
+  }
+
+  function node(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+
+  function isNumberColumn(col) {
+    return col.align === "right" || col.format === "num" || col.format === "brl" || col.format === "pct";
+  }
+
+  function cellText(col, row) {
+    var value = row[col.key];
+    if (value == null) return "";
+    return col.format ? coerceFormat(col.format)(value) : String(value);
+  }
+
+  function compareValues(a, b) {
+    if (typeof a === "number" && typeof b === "number") return a - b;
+    return String(a == null ? "" : a).localeCompare(String(b == null ? "" : b), "pt-BR", { numeric: true });
+  }
+
+  // table(el, {columns, rows, search?, pageSize?, empty?, onRowClick?}) — a
+  // table.shell-table with sortable headers, an optional search box and
+  // pager. A column is {key, label, format?, align?, sortable? (true),
+  // render?(value, row) returning a Node (data set as text); a returned string
+  // is written with innerHTML, so only for fixed markup with no data}. Plain
+  // values are always set as text.
+  // Returns {setRows, rows}.
+  function table(target, cfg) {
+    var root = resolve(target);
+    var cols = cfg.columns || [];
+    var pageSize = cfg.pageSize || 0;
+    var state = { rows: (cfg.rows || []).slice(), query: "", key: null, dir: 1, page: 0 };
+    root.innerHTML = "";
+    if (cfg.search) {
+      var search = node("input", "input skip-table-search");
+      search.type = "search";
+      search.placeholder = typeof cfg.search === "string" ? cfg.search : "Buscar…";
+      search.setAttribute("aria-label", search.placeholder);
+      search.addEventListener("input", function () {
+        state.query = search.value.trim().toLowerCase();
+        state.page = 0;
+        draw();
+      });
+      root.appendChild(search);
+    }
+    var tableEl = node("table", "shell-table");
+    var headRow = node("tr");
+    var heads = cols.map(function (col) {
+      var th = node("th", isNumberColumn(col) ? "num" : "", col.label == null ? col.key : col.label);
+      th.scope = "col";
+      if (col.sortable !== false) {
+        var toggle = function () {
+          state.dir = state.key === col.key ? -state.dir : 1;
+          state.key = col.key;
+          draw();
+        };
+        th.setAttribute("data-sort", col.key);
+        th.tabIndex = 0;
+        th.addEventListener("click", toggle);
+        th.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+        });
+      }
+      headRow.appendChild(th);
+      return th;
+    });
+    var thead = node("thead");
+    var tbody = node("tbody");
+    var wrap = node("div", "skip-table-wrap");
+    var pager = node("div", "skip-pager");
+    thead.appendChild(headRow);
+    tableEl.appendChild(thead);
+    tableEl.appendChild(tbody);
+    wrap.appendChild(tableEl);
+    root.appendChild(wrap);
+    if (pageSize) root.appendChild(pager);
+
+    function visibleRows() {
+      var rows = state.rows;
+      if (state.query) {
+        rows = rows.filter(function (row) {
+          return cols.some(function (col) { return cellText(col, row).toLowerCase().indexOf(state.query) >= 0; });
+        });
+      }
+      if (state.key) {
+        var key = state.key, dir = state.dir;
+        rows = rows.slice().sort(function (a, b) { return dir * compareValues(a[key], b[key]); });
+      }
+      return rows;
+    }
+
+    function drawRow(row) {
+      var tr = node("tr");
+      cols.forEach(function (col) {
+        var td = node("td", isNumberColumn(col) ? "num" : "");
+        if (!col.render) {
+          td.textContent = cellText(col, row);
+        } else {
+          var content = col.render(row[col.key], row);
+          if (content instanceof Node) td.appendChild(content);
+          else td.innerHTML = content == null ? "" : String(content);
+        }
+        tr.appendChild(td);
+      });
+      // The row stays a row (no role) and takes focus, so a keyboard reaches
+      // the same action; keys pressed on a control inside a cell are its own.
+      if (cfg.onRowClick) {
+        tr.style.cursor = "pointer";
+        tr.tabIndex = 0;
+        tr.addEventListener("click", function () { cfg.onRowClick(row); });
+        tr.addEventListener("keydown", function (e) {
+          if (e.target !== tr || (e.key !== "Enter" && e.key !== " ")) return;
+          e.preventDefault();
+          cfg.onRowClick(row);
+        });
+      }
+      return tr;
+    }
+
+    function pagerButton(label, disabled, step) {
+      var button = node("button", "btn", label);
+      button.type = "button";
+      button.setAttribute("data-variant", "outline");
+      button.setAttribute("data-size", "sm");
+      button.disabled = disabled;
+      button.addEventListener("click", function () { state.page += step; draw(); });
+      return button;
+    }
+
+    function draw() {
+      var rows = visibleRows();
+      heads.forEach(function (th, i) {
+        if (cols[i].key === state.key) th.setAttribute("aria-sort", state.dir > 0 ? "ascending" : "descending");
+        else th.removeAttribute("aria-sort");
+      });
+      var pages = pageSize ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
+      state.page = Math.min(state.page, pages - 1);
+      var shown = pageSize ? rows.slice(state.page * pageSize, (state.page + 1) * pageSize) : rows;
+      tbody.innerHTML = "";
+      if (!shown.length) {
+        var empty = node("td", "skip-table-empty", cfg.empty || "Nenhum registro encontrado.");
+        empty.colSpan = cols.length;
+        tbody.appendChild(node("tr")).appendChild(empty);
+      }
+      shown.forEach(function (row) { tbody.appendChild(drawRow(row)); });
+      if (!pageSize) return;
+      pager.innerHTML = "";
+      var from = rows.length ? state.page * pageSize + 1 : 0;
+      pager.appendChild(node("span", "", from + "–" + Math.min(rows.length, (state.page + 1) * pageSize) + " de " + rows.length));
+      var nav = node("div", "row gap-2");
+      nav.appendChild(pagerButton("Anterior", state.page === 0, -1));
+      nav.appendChild(pagerButton("Próxima", state.page >= pages - 1, 1));
+      pager.appendChild(nav);
+    }
+
+    draw();
+    return {
+      setRows: function (rows) { state.rows = rows.slice(); draw(); },
+      rows: visibleRows
+    };
+  }
+
+  // kpis(el, [{label, value, format?, delta?, hint?}]) — KPI cards in a
+  // responsive grid; delta is a fraction (0.12 renders as ▲ 12%).
+  function kpis(target, items) {
+    var root = resolve(target);
+    root.innerHTML = "";
+    root.classList.add("shell-grid");
+    items.forEach(function (item) {
+      var card = node("div", "panel kpi");
+      card.appendChild(node("span", "kpi-label", item.label));
+      // Large money values go compact ("R$ 27,5 mi"): the full amount does
+      // not fit a KPI card at four per row.
+      var kpiFormat = item.format === "brl" && Math.abs(item.value) >= 1e6 ? fmt.brlCompact : (item.format ? coerceFormat(item.format) : null);
+      card.appendChild(node("span", "kpi-value", kpiFormat ? kpiFormat(item.value) : String(item.value)));
+      if (typeof item.delta === "number") {
+        var up = item.delta >= 0;
+        card.appendChild(node("span", "kpi-delta " + (up ? "up" : "down"), (up ? "▲ " : "▼ ") + fmt.pct(Math.abs(item.delta))));
+      }
+      if (item.hint) card.appendChild(node("span", "kpi-label", item.hint));
+      root.appendChild(card);
+    });
+  }
+
+  // badge(text, variant?) — a .badge node for table cells and lists;
+  // variant is "secondary" | "outline" | "destructive" (default: primary).
+  function badge(text, variant) {
+    var el = node("span", "badge", text);
+    if (variant) el.setAttribute("data-variant", variant);
+    return el;
+  }
+
+  // tabs(el) — wires one .tabs block: [role=tab] buttons inside
+  // [role=tablist], each with aria-controls naming its [role=tabpanel].
+  function tabs(target) {
+    var root = resolve(target);
+    var buttons = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+    function select(chosen) {
+      buttons.forEach(function (b) {
+        var on = b === chosen;
+        b.setAttribute("aria-selected", on ? "true" : "false");
+        b.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(b.getAttribute("aria-controls"));
+        if (panel) panel.hidden = !on;
+      });
+    }
+    buttons.forEach(function (b, i) {
+      b.addEventListener("click", function () { select(b); });
+      b.addEventListener("keydown", function (e) {
+        var step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        var next = buttons[(i + step + buttons.length) % buttons.length];
+        next.focus();
+        select(next);
+      });
+    });
+    select(buttons.filter(function (b) { return b.getAttribute("aria-selected") === "true"; })[0] || buttons[0]);
+  }
+
+  // toast(message, {type?: "success" | "error", title?, duration?}) — a
+  // .toast in a shared .toaster at the bottom of the page.
+  function toast(message, opts) {
+    opts = opts || {};
+    var toaster = document.querySelector(".toaster") || document.body.appendChild(node("div", "toaster"));
+    var item = node("div", "toast");
+    item.setAttribute("role", opts.type === "error" ? "alert" : "status");
+    item.setAttribute("aria-hidden", "true");
+    if (opts.type) item.setAttribute("data-type", opts.type);
+    var content = node("div", "toast-content");
+    var section = node("section");
+    if (opts.title) section.appendChild(node("h2", "", opts.title));
+    section.appendChild(node("p", "", message));
+    content.appendChild(section);
+    item.appendChild(content);
+    toaster.appendChild(item);
+    requestAnimationFrame(function () { item.setAttribute("aria-hidden", "false"); });
+    setTimeout(function () {
+      item.setAttribute("aria-hidden", "true");
+      setTimeout(function () { item.remove(); }, 400);
+    }, opts.duration || 3000);
+  }
+
+  // Dialogs are native <dialog class="dialog">: a [data-dialog-open="id"]
+  // anywhere opens one, a [data-dialog-close] inside closes it, and a click on
+  // its backdrop closes it too. Plain dialog.showModal()/close() still work.
+  document.addEventListener("click", function (e) {
+    var target = e.target;
+    if (!(target instanceof Element)) return;
+    var opener = target.closest("[data-dialog-open]");
+    if (opener) {
+      var dialog = document.getElementById(opener.getAttribute("data-dialog-open"));
+      if (dialog && dialog.showModal && !dialog.open) dialog.showModal();
+      return;
+    }
+    var closer = target.closest("[data-dialog-close]");
+    if (closer && closer.closest("dialog")) {
+      closer.closest("dialog").close();
+      return;
+    }
+    if (target.tagName === "DIALOG" && target.classList.contains("dialog") && target.open) target.close();
+  });
+
+  // store(key, fallback) — JSON state in localStorage that never throws (a
+  // private window or a full quota falls back to memory): {get, set, update}.
+  function store(key, fallback) {
+    var memory;
+    // Set while the last write did not reach localStorage: what is stored
+    // there is older than memory until a write goes through again.
+    var unsaved = false;
+    var initial = function () { return fallback === undefined ? undefined : JSON.parse(JSON.stringify(fallback)); };
+    function get() {
+      if (!unsaved) {
+        try {
+          var raw = localStorage.getItem(key);
+          if (raw != null) return JSON.parse(raw);
+        } catch (e) { /* storage unavailable: memory below */ }
+      }
+      return memory !== undefined ? memory : initial();
+    }
+    function set(value) {
+      memory = value;
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        unsaved = false;
+      } catch (e) {
+        unsaved = true;
+      }
+      return value;
+    }
+    return { get: get, set: set, update: function (fn) { return set(fn(get())); } };
+  }
+
+  // mock — seeded random data, so a page asks for 90 days of numbers in one
+  // line instead of writing them out; the same seed gives the same data.
+  var FIRST = ["Ana", "Bruno", "Carla", "Diego", "Eduarda", "Felipe", "Gabriela", "Henrique", "Isabela", "João",
+    "Larissa", "Marcos", "Natália", "Otávio", "Paula", "Rafael", "Sofia", "Thiago", "Vanessa", "Lucas"];
+  var LAST = ["Silva", "Santos", "Oliveira", "Souza", "Pereira", "Costa", "Rodrigues", "Almeida", "Nascimento", "Lima",
+    "Araújo", "Fernandes", "Carvalho", "Gomes", "Martins", "Rocha", "Ribeiro", "Barbosa"];
+  var INITIALS = "ABCDEFGHIJLMNOPRSTV".split("");
+  var CITIES = ["São Paulo, SP", "Rio de Janeiro, RJ", "Belo Horizonte, MG", "Curitiba, PR", "Porto Alegre, RS",
+    "Salvador, BA", "Recife, PE", "Fortaleza, CE", "Brasília, DF", "Goiânia, GO", "Campinas, SP", "Florianópolis, SC",
+    "Manaus, AM", "Belém, PA", "Vitória, ES", "Natal, RN"];
+
+  function createMock(seed) {
+    var state = seed >>> 0;
+    var names = 0;
+    function random() {
+      state = (state + 0x6d2b79f5) >>> 0;
+      var t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function int(min, max) { return min + Math.floor(random() * (max - min + 1)); }
+    function pick(list) { return list[Math.floor(random() * list.length)]; }
+    var mock = {
+      seed: function (value) { state = value >>> 0; names = 0; return mock; },
+      random: random,
+      int: int,
+      float: function (min, max, decimals) {
+        var factor = Math.pow(10, decimals == null ? 2 : decimals);
+        return Math.round((min + random() * (max - min)) * factor) / factor;
+      },
+      pick: pick,
+      chance: function (p) { return random() < p; },
+      // There are 360 first/last pairs. A page that draws until the name is
+      // new (do { … } while (used.has(name))) froze the tab past them, so
+      // later draws widen the space: a second surname after 200 (6,480), a
+      // middle initial after 4,000.
+      name: function () {
+        names++;
+        var middle = names > 4000 ? pick(INITIALS) + ". " : "";
+        return pick(FIRST) + " " + middle + (names > 200 ? pick(LAST) + " " : "") + pick(LAST);
+      },
+      city: function () { return pick(CITIES); },
+      // series(n, {start, trend, noise, min, decimals}) — a walk: each value
+      // moves by trend (fraction per step) plus up to ±noise of itself.
+      series: function (n, opts) {
+        opts = opts || {};
+        var value = opts.start == null ? 100 : opts.start;
+        var factor = Math.pow(10, opts.decimals || 0);
+        var out = [];
+        for (var i = 0; i < n; i++) {
+          out.push(Math.max(opts.min == null ? 0 : opts.min, Math.round(value * factor) / factor));
+          value = value * (1 + (opts.trend || 0)) * (1 + (random() * 2 - 1) * (opts.noise == null ? 0.08 : opts.noise));
+        }
+        return out;
+      },
+      // dates(n, {end?, step?: "day" | "week" | "month"}) — ISO dates
+      // (YYYY-MM-DD), oldest first, ending at end (default: today).
+      dates: function (n, opts) {
+        opts = opts || {};
+        var end = opts.end ? new Date(opts.end) : new Date();
+        var out = [];
+        for (var i = n - 1; i >= 0; i--) {
+          var d = new Date(end.getTime());
+          if (opts.step === "month") d.setMonth(d.getMonth() - i);
+          else d.setDate(d.getDate() - i * (opts.step === "week" ? 7 : 1));
+          out.push(d.toISOString().slice(0, 10));
+        }
+        return out;
+      },
+      // rows(n, spec) — n objects; each spec value is a function(i), a list
+      // to pick from, or a constant.
+      rows: function (n, spec) {
+        var out = [];
+        for (var i = 0; i < n; i++) {
+          var row = {};
+          for (var key in spec) {
+            var value = spec[key];
+            row[key] = typeof value === "function" ? value(i) : Array.isArray(value) ? pick(value) : value;
+          }
+          out.push(row);
+        }
+        return out;
+      }
+    };
+    return mock;
+  }
+
+  window.skipShell = { fmt: fmt };
+  window.skipChart = { bar: bar, line: line, donut: donut };
+  window.skipUI = { table: table, kpis: kpis, badge: badge, tabs: tabs, toast: toast };
+  window.skipStore = store;
+  window.skipMock = createMock(20261022);
+})();
+
+</script>
+<style>
+:root{
+--verde-hartura:#1E4A3C;--verde-broto:#7FA86A;--verde-broto-texto:#4A6B3E;--acafrao:#E9A93C;--terracota:#C05B3C;--terracota-texto:#A64A2E;--creme:#FBF6ED;--areia:#F1E7D6;--grafite:#22201C;--grafite-suave:#6B655C;--branco:#FFFFFF;
+--icon-xs:14px;--icon-sm:16px;--icon-md:20px;--icon-lg:24px;--icon-xl:28px;--icon-hero:32px;
+--serif:Fraunces,Georgia,serif;--sans:"Plus Jakarta Sans",system-ui,sans-serif;
+--accent:#1E4A3C;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);background:var(--creme);color:var(--grafite);overflow-x:hidden;min-height:100vh;
+background-image:radial-gradient(rgba(34,32,28,.03) 1px,transparent 1px);background-size:4px 4px;}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--verde-hartura);outline-offset:2px}
+.ico{width:var(--icon-sm);height:var(--icon-sm);flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ico-xs{width:var(--icon-xs);height:var(--icon-xs)}
+.ico-sm{width:var(--icon-sm);height:var(--icon-sm)}
+.ico-md{width:var(--icon-md);height:var(--icon-md)}
+.ico-lg{width:var(--icon-lg);height:var(--icon-lg)}
+.ico-xl{width:var(--icon-xl);height:var(--icon-xl)}
+.ico-hero{width:var(--icon-hero);height:var(--icon-hero)}
+.serif{font-family:var(--serif)}
+.wrap{padding:20px 16px 96px;max-width:1120px;margin:0 auto;min-width:0}
+.muted{color:var(--grafite-suave)}
+.fade{animation:fadeIn .15s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Brand */
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-word{font-family:var(--serif);font-weight:600;letter-spacing:-.02em;font-size:26px;line-height:1;color:var(--verde-hartura)}
+.brand-word .dot{color:var(--grafite)}
+.brand-sm .brand-word{font-size:22px}
+.brand-lg{flex-direction:column;align-items:center;gap:14px}
+.brand-lg .brand-word{font-size:44px}
+
+/* Shelf line */
+.shelf-title{font-family:var(--serif);font-size:clamp(22px,3vw,28px);font-weight:600;margin:0;color:var(--grafite)}
+.shelf-line{height:2px;background:var(--acafrao);border-radius:2px;margin:6px 0 14px;width:100%}
+
+/* Cards */
+.card{background:#FFFDF8;border:1px solid var(--areia);border-radius:18px;box-shadow:0 1px 2px rgba(34,32,28,.04),0 8px 24px rgba(34,32,28,.06);padding:16px;min-width:0}
+.card-dark{background:var(--verde-hartura);color:#FBF6ED;border-color:var(--verde-hartura)}
+.card-dash{background:transparent;border:2px dashed var(--areia);box-shadow:none;display:flex;align-items:center;justify-content:center;text-align:center;min-height:120px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid transparent;font-weight:600;font-size:15px;transition:background .15s,border-color .15s;text-decoration:none;background:var(--verde-hartura);color:#fff;min-width:0;text-align:center}
+.btn:hover{background:#163a2f}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-sec{background:transparent;border-color:var(--areia);color:var(--verde-hartura);background:#fff}
+.btn-sec:hover{border-color:var(--verde-hartura)}
+.btn-acafrao{background:var(--acafrao);color:var(--grafite);border-color:var(--acafrao)}
+.btn-acafrao:hover{background:#dd9a2d}
+.btn-txt{background:transparent;color:var(--verde-broto-texto);padding:6px 4px;min-height:44px}
+.btn-txt:hover{text-decoration:underline}
+.btn-danger-txt{background:transparent;color:var(--terracota-texto);padding:6px 4px;min-height:44px}
+.btn-sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn-ico{min-width:44px;min-height:44px;padding:0;border-radius:12px;background:transparent;color:var(--grafite-suave);border:1px solid transparent}
+.btn-ico:hover{background:var(--areia);color:var(--grafite)}
+.btn-round{width:44px;height:44px;border-radius:50%;padding:0;background:var(--verde-hartura);color:#fff}
+.btn-block{width:100%}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--areia);color:var(--grafite-suave);white-space:nowrap}
+.badge-verde{background:#E4EEDC;color:var(--verde-broto-texto)}
+.badge-acafrao{background:#FBEBCB;color:#7A5314}
+.badge-terra{background:#F6DDD3;color:var(--terracota-texto)}
+.badge-hartura{background:var(--verde-hartura);color:#fff}
+.tag-validade{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:8px;white-space:nowrap}
+
+/* Chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin;min-width:0;-webkit-overflow-scrolling:touch}
+.chips-wrap{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--areia);background:#fff;color:var(--grafite-suave);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--verde-hartura);color:#fff;border-color:var(--verde-hartura)}
+.chip .n{font-variant-numeric:tabular-nums;opacity:.85}
+.chip-form{height:36px;font-size:14px}
+.chip-form[aria-pressed="true"]{background:var(--verde-hartura);color:#fff}
+
+/* Inputs */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.label{font-size:14px;font-weight:600;color:var(--grafite)}
+.helper{font-size:12px;color:var(--grafite-suave)}
+.input{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--areia);background:#fff;color:var(--grafite);font-size:15px}
+.input:focus{border-color:var(--verde-hartura);outline:2px solid var(--verde-hartura);outline-offset:1px}
+.search{position:relative;max-width:520px;width:100%}
+.search .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:var(--icon-md);height:var(--icon-md);color:var(--grafite-suave)}
+.search .input{padding-left:42px}
+
+/* Stepper */
+.stepper{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--areia);border-radius:12px;padding:2px}
+.stepper button{width:32px;height:32px;border-radius:8px;border:none;background:var(--areia);display:inline-flex;align-items:center;justify-content:center;color:var(--grafite)}
+.stepper button .ico{width:16px;height:16px}
+.stepper span{min-width:44px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;font-size:14px}
+.stepper .unit{font-weight:500;font-size:12px;color:var(--grafite-suave);min-width:0;margin-left:2px}
+
+/* Toggle */
+.toggle{position:relative;width:44px;height:26px;border-radius:999px;border:none;background:var(--areia);flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.toggle[aria-checked="true"]{background:var(--verde-hartura)}
+.toggle[aria-checked="true"]::after{transform:translateX(18px)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--areia)}
+
+/* Group header */
+.group-head{display:flex;align-items:center;gap:10px;margin:24px 0 8px;min-width:0}
+.group-ico{width:28px;height:28px;border-radius:8px;background:var(--areia);display:flex;align-items:center;justify-content:center;flex:none;color:var(--verde-hartura)}
+.group-name{font-size:15px;font-weight:600;margin:0;min-width:0}
+.group-count{font-size:12px;color:var(--grafite-suave);margin-left:auto;white-space:nowrap}
+
+/* Item row */
+.row-item{display:flex;align-items:center;gap:10px;background:#FFFDF8;border:1px solid var(--areia);border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:64px;min-width:0;position:relative}
+.row-item.alerta{border-left:3px solid var(--terracota-texto)}
+.row-main{flex:1;min-width:0}
+.row-name{font-size:15px;font-weight:600;overflow-wrap:break-word;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row-meta{font-size:12px;color:var(--grafite-suave);margin-top:2px;overflow-wrap:break-word}
+.row-actions{display:flex;align-items:center;gap:4px;flex:none}
+.row-controls{display:flex;align-items:center;gap:8px;flex:none}
+.qty-group{display:inline-flex;align-items:center;gap:4px;flex:none}
+.del-btn{width:36px;height:36px;min-height:44px;min-width:44px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--terracota-texto);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.del-btn:hover,.del-btn:focus-visible{background:#F6DDD3;border-color:var(--terracota-texto)}
+.del-ctx{background:var(--areia);border:1px solid var(--areia);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;min-width:0}
+.del-ctx-txt{min-width:0}
+.del-ctx-txt strong{display:block;font-size:15px;font-weight:600;overflow-wrap:break-word}
+.del-ctx-txt span{display:block;font-size:12px;color:var(--grafite-suave)}
+.btn-destrutivo{background:var(--terracota-texto);color:#fff;border-color:var(--terracota-texto);font-size:16px;font-weight:600}
+.btn-destrutivo:hover{background:#8E3D24}
+.dialog-foot .btn-txt-danger{margin-right:auto;background:transparent;color:var(--terracota-texto);padding:6px 4px;min-height:44px}
+@media (max-width:419px){.row-item{flex-wrap:wrap}.row-controls{width:100%;justify-content:flex-end}}
+.qty-group button{width:32px;height:32px;border-radius:8px;border:none;background:var(--areia);display:inline-flex;align-items:center;justify-content:center;color:var(--grafite)}
+.qty-group button .ico{width:16px;height:16px}
+.qty-group span{min-width:40px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;font-size:13px}
+.edit-btn{width:36px;height:36px;min-height:44px;min-width:44px;border-radius:12px;border:none;background:transparent;color:var(--grafite-suave);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.edit-btn:hover{background:var(--areia);color:var(--grafite)}
+.row-name-btn{background:none;border:none;padding:0;text-align:left;font:inherit;font-size:15px;font-weight:600;color:var(--grafite);min-width:0;overflow-wrap:break-word}
+.filter-block{background:rgba(241,231,214,.35);border:1px solid var(--areia);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.filter-row{display:flex;flex-direction:column;gap:6px;min-width:0}
+.filter-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--grafite-suave)}
+.filter-chips{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.fchip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--areia);background:var(--branco);color:var(--grafite);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.fchip .n{font-size:12px;color:var(--grafite-suave);font-variant-numeric:tabular-nums}
+.fchip[aria-pressed="true"][data-tone="all"]{background:var(--verde-hartura);border-color:var(--verde-hartura);color:#fff}
+.fchip[aria-pressed="true"][data-tone="all"] .n{color:#fff;opacity:.8}
+.fchip[aria-pressed="true"][data-tone="local"]{background:var(--verde-hartura);border-color:var(--verde-hartura);color:#fff}
+.fchip[aria-pressed="true"][data-tone="local"] .n{color:#fff;opacity:.8}
+.fchip .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.fchip[aria-pressed="true"][data-tone="expired"]{background:#F6DDD3;border:1.5px solid var(--terracota-texto);color:var(--terracota-texto)}
+.fchip[aria-pressed="true"][data-tone="today"]{background:#F6DDD3;border:1.5px solid var(--terracota);color:var(--terracota-texto)}
+.fchip[aria-pressed="true"][data-tone="soon"]{background:#FBEBCB;border:1.5px solid var(--acafrao);color:var(--grafite)}
+.fchip[aria-pressed="true"][data-tone="ok"]{background:#E4EEDC;border:1.5px solid var(--verde-broto-texto);color:var(--verde-broto-texto)}
+.active-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ftoken{height:28px;padding:0 4px 0 10px;border-radius:999px;background:var(--branco);border:1px solid var(--areia);font-size:12px;display:inline-flex;align-items:center;gap:4px;color:var(--grafite)}
+.ftoken button{width:24px;height:24px;border:none;background:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--grafite-suave)}
+.ftoken button:hover{background:var(--areia)}
+.link-btn{background:none;border:none;color:var(--verde-hartura);text-decoration:underline;font-weight:600;font-size:14px;min-height:44px;padding:0 4px}
+.row-main{min-width:0}
+@media (min-width:1024px){.filter-block{padding:16px}.filter-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.filter-row{flex-direction:row;align-items:center;gap:14px}.filter-row .filter-label{width:96px;flex:none}.filter-row .filter-chips{flex:1}}
+@media (max-width:639px){.filter-grid{display:flex;flex-direction:column;gap:14px}}
+.tag-recipe{font-size:11px;background:#E4EEDC;color:var(--verde-broto-texto);padding:1px 6px;border-radius:6px;font-weight:600}
+
+/* Stock card */
+.stock-card{display:flex;flex-direction:column;gap:14px}
+.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+.counter{background:rgba(251,246,237,.1);border:1px solid rgba(251,246,237,.2);border-radius:14px;padding:10px;text-align:left;color:#FBF6ED;min-width:0}
+.counter:hover{background:rgba(251,246,237,.18)}
+.counter .num{font-family:var(--serif);font-size:clamp(22px,4vw,28px);font-weight:600;line-height:1}
+.counter .lbl{font-size:11px;opacity:.9;margin-top:4px;overflow-wrap:break-word}
+.seg-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:rgba(251,246,237,.15)}
+.seg-bar span{display:block;height:100%}
+.alert-band{background:rgba(192,91,60,.22);border:1px solid rgba(192,91,60,.5);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;color:#FBF6ED}
+.alert-band p{margin:0;font-size:14px;flex:1 1 220px;min-width:0}
+
+/* Mascot */
+.fulo{width:56px;height:56px;flex:none}
+.fulo-lg{width:40px;height:40px;flex:none}
+.hint{display:flex;gap:14px;align-items:center}
+
+/* Recipe */
+.recipe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.recipe-card{padding:0;overflow:hidden;cursor:pointer;transition:transform .15s}
+.recipe-card:hover{transform:translateY(-2px)}
+.recipe-img{height:140px;position:relative;overflow:hidden}
+.recipe-body{padding:14px;display:flex;flex-direction:column;gap:6px}
+.recipe-title{font-family:var(--serif);font-size:18px;font-weight:600;margin:0;overflow-wrap:break-word}
+.recipe-meta{display:flex;gap:10px;font-size:12px;color:var(--grafite-suave);flex-wrap:wrap}
+
+/* Lists */
+.lists-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.list-card{border-left:3px solid transparent;display:flex;flex-direction:column;gap:10px;min-width:0;position:relative}
+.list-card.recente{border-left-color:var(--verde-hartura)}
+.list-name{font-family:var(--serif);font-size:18px;font-weight:600;margin:0;overflow-wrap:break-word}
+.preview{list-style:none;padding:0;margin:0;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.preview li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.list-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:auto}
+.menu{position:absolute;top:10px;right:10px}
+.menu-pop{position:absolute;top:44px;right:0;background:#fff;border:1px solid var(--areia);border-radius:12px;box-shadow:0 8px 24px rgba(34,32,28,.12);min-width:180px;z-index:20;padding:6px}
+.menu-pop button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px;border:none;background:none;border-radius:8px;font-size:14px}
+.menu-pop button:hover{background:var(--areia)}
+.menu-pop button:disabled{color:var(--grafite-suave);cursor:not-allowed;background:none}
+
+/* Market overlay */
+.overlay{position:fixed;inset:0;background:var(--creme);z-index:9999;display:flex;flex-direction:column;overflow:hidden}
+.market-col{width:100%;max-width:640px;margin:0 auto;height:100%;display:flex;flex-direction:column;min-height:0}
+.market-head{padding:16px;border-bottom:1px solid var(--areia);background:var(--creme)}
+.market-count{font-family:var(--serif);font-size:clamp(28px,5vw,40px);font-weight:600;margin:4px 0}
+.progress{height:8px;border-radius:999px;background:var(--areia);overflow:hidden}
+.progress span{display:block;height:100%;background:var(--verde-broto);transition:width .2s;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+.market-body{flex:1;overflow-y:auto;padding:8px 16px}
+.mrow{min-height:64px;display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;background:#FFFDF8;border:1px solid var(--areia);margin-bottom:8px;cursor:pointer;width:100%;text-align:left;transition:opacity .15s}
+.mrow .cb{width:28px;height:28px;border-radius:50%;border:2px solid var(--verde-hartura);flex:none;display:flex;align-items:center;justify-content:center;background:#fff}
+.mrow[aria-checked="true"] .cb{background:var(--verde-hartura);color:#fff}
+.mrow[aria-checked="true"] .mname{text-decoration:line-through;opacity:.5}
+.mrow[aria-checked="true"]{opacity:.55}
+.mname{font-size:17px;font-weight:600;min-width:0;overflow-wrap:break-word}
+.mmeta{font-size:13px;color:var(--grafite-suave)}
+.market-foot{border-top:1px solid var(--areia);background:#FFFDF8;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.market-add{padding:12px 16px;border-top:1px solid var(--areia);background:#fff;display:flex;flex-direction:column;gap:10px}
+
+/* Sheets */
+.sheet-back{position:fixed;inset:0;background:rgba(34,32,28,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10000;padding:0}
+.sheet-back.top{z-index:10100}
+.sheet{background:var(--creme);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px;max-height:90vh;overflow-y:auto;animation:up .18s ease}
+@media (min-width:768px){.sheet-back{align-items:center;padding:20px}.sheet{border-radius:18px}}
+@keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+
+/* Dialog */
+.dialog-back{position:fixed;inset:0;background:rgba(34,32,28,.45);display:flex;align-items:center;justify-content:center;z-index:10000;padding:16px}
+.dialog-back.top{z-index:10200}
+.dialog{background:var(--creme);width:100%;max-width:480px;border-radius:18px;padding:20px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.dialog-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* Toast */
+.toast-wrap{position:fixed;left:50%;transform:translateX(-50%);bottom:104px;z-index:10500;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px);pointer-events:none}
+@media (min-width:1024px){.toast-wrap{bottom:24px;left:calc(50% + 120px)}}
+.toast{background:var(--grafite);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);pointer-events:auto;animation:up .18s ease}
+.toast button{margin-left:auto;background:none;border:none;color:var(--acafrao);font-weight:600;font-size:14px;min-height:36px;padding:4px 8px}
+
+/* Navigation */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#FFFDF8;border-top:1px solid var(--areia);display:grid;grid-template-columns:repeat(5,1fr);z-index:800;padding:4px 0 env(safe-area-inset-bottom)}
+.nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;background:none;border:none;color:var(--grafite-suave);font-size:11px;font-weight:600;min-width:0}
+.nav-btn[aria-current="page"]{color:var(--verde-hartura)}
+.nav-btn[aria-current="page"] .ico{stroke-width:2.2}
+.rail{display:none}
+@media (min-width:1024px){
+.bottom-nav{display:none}
+.rail{display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:240px;background:#FFFDF8;border-right:1px solid var(--areia);padding:24px 16px;z-index:800;gap:4px}
+.rail-link{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;background:none;border:none;color:var(--grafite-suave);font-weight:600;font-size:15px;text-align:left}
+.rail-link:hover{background:var(--areia)}
+.rail-link[aria-current="page"]{background:var(--verde-hartura);color:#fff}
+.app-main{margin-left:240px}
+}
+@media (max-width:1023px){.rail{display:none}.app-main{margin-left:0}.bottom-nav{display:grid}}
+.mobile-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--creme);border-bottom:1px solid var(--areia);gap:10px}
+@media (min-width:1024px){.mobile-head{display:none}}
+.desk-grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:1024px){.desk-grid{grid-template-columns:repeat(12,1fr)}.desk-8{grid-column:span 8;min-width:0}.desk-4{grid-column:span 4;min-width:0}}
+.page-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px;min-width:0}
+.page-head > div{min-width:0}
+.eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#E4EEDC;color:var(--verde-broto-texto);margin-bottom:8px}
+.section{margin-bottom:28px;min-width:0}
+.hdr-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.empty{text-align:center;padding:24px 12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.empty p{margin:0;font-size:15px;font-weight:600}
+.empty small{color:var(--grafite-suave)}
+.fazer-rail-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar-sec{display:flex;gap:2px}
+.bar-sec span{display:block;height:100%}
+.mark-band{background:var(--areia);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ghost-row{opacity:.6}
+.sw{width:44px;height:44px;border-radius:12px;flex:none}
+.brand-mark-lg{width:96px;height:96px}
+.principle{display:flex;gap:10px;align-items:flex-start}
+.check-row{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 0}
+.check-box{width:24px;height:24px;border-radius:6px;border:2px solid var(--verde-hartura);background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.check-box[aria-checked="true"]{background:var(--verde-hartura);color:#fff}
+.icon-chip{width:28px;height:28px;border-radius:8px;background:var(--areia);display:inline-flex;align-items:center;justify-content:center;color:var(--verde-hartura);flex:none}
+.stat-val{font-family:var(--serif);font-size:clamp(28px,4vw,36px);font-weight:600;color:var(--verde-hartura);line-height:1}
+.table-simple{width:100%;border-collapse:collapse;font-size:14px}
+.table-simple th,.table-simple td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--areia);overflow-wrap:break-word}
+.table-simple th{font-size:12px;color:var(--grafite-suave);font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<!-- Shell -->
+<aside class="rail" aria-label="Navegação principal">
+  <div style="margin-bottom:28px;padding:0 4px">
+    <div class="brand" id="rail-brand"></div>
+  </div>
+  <div id="rail-links"></div>
+</aside>
+
+<div class="app-main">
+  <header class="mobile-head" id="mobile-head"></header>
+  <main class="wrap" id="app" tabindex="-1"></main>
+</div>
+
+<nav class="bottom-nav" id="bottom-nav" aria-label="Navegação"></nav>
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+<div id="layers"></div>
+
+<script>
+/* ============ ICONS ============ */
+const ICONS = {
+  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  book:'<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pencil:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  more:'<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>',
+  arrowL:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  cart:'<path d="M3 4h2l2.4 11h11L21 7H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  check:'<path d="M5 12l5 5L20 7"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  leaf:'<path d="M11 20A7 7 0 0 1 4 13c0-6 6-9 16-9 0 10-3 16-9 16z"/><path d="M4 20c3-4 6-7 10-9"/>',
+  archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',
+  refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',
+  sparkle:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+  store:'<path d="M4 9l1-5h14l1 5"/><path d="M4 9v11h16V9M4 9a3 3 0 0 0 6 0 3 3 0 0 0 4 0 3 3 0 0 0 6 0"/>',
+  print:'<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+  shelf:'<path d="M5 3v18M19 3v18M5 11h14"/>'
+};
+function ic(name,cls='ico-sm'){return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]||''}</svg>`}
+
+/* ============ BRAND ============ */
+function symbolSVG(size, mono){
+  const c = mono ? '#FFFFFF' : 'currentColor';
+  const shelfFood = mono ? '#FFFFFF' : 'currentColor';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="13" y="12" width="4" height="40" rx="2"/>
+    <rect x="47" y="12" width="4" height="40" rx="2"/>
+    <rect x="13" y="36" width="38" height="4" rx="1"/>
+    <path d="M16 42h32" stroke-width="1.5"/>
+    <rect x="18" y="22" width="9" height="13" rx="2.5"/>
+    <path d="M18 24h9" stroke-width="1.5"/>
+    <path d="M19 22h7" stroke-width="2"/>
+    <rect x="29" y="18" width="8" height="17"/>
+    <ellipse cx="33" cy="35" rx="4" ry="1.2"/>
+    <circle cx="44" cy="27" r="5" fill="${shelfFood}" fill-opacity=".15"/>
+    <path d="M44 22c0-2 1-3 2-3" stroke-width="1.5"/>
+    <path d="M45 19c2-2 4-1 4 0-1 2-3 2-4 0z" stroke-width="1.5"/>
+  </svg>`;
+}
+function brandHTML(size, wordSize, cls=''){
+  return `<span class="brand ${cls}" style="color:var(--verde-hartura)">${symbolSVG(size)}<span class="brand-word" style="font-size:${wordSize}px">hartura<span class="dot">.</span></span></span>`;
+}
+function mascotSVG(variant='padrao', size=56){
+  let eyes, mouth, sprout='';
+  if(variant==='curioso'){
+    eyes=`<circle cx="38" cy="50" r="4" fill="#22201C"/><circle cx="60" cy="48" r="4.5" fill="#22201C"/>`;
+    mouth=`<circle cx="50" cy="63" r="3" fill="none" stroke="#22201C" stroke-width="2"/>`;
+    sprout=`<path d="M48 22 Q52 10 64 12" stroke="#7FA86A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M58 10 q6-6 12 0 q-6 6-12 0z" fill="#7FA86A"/>`;
+  } else if(variant==='comemorando'){
+    eyes=`<path d="M34 50 q4-5 8 0" stroke="#22201C" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M54 50 q4-5 8 0" stroke="#22201C" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+    mouth=`<path d="M38 62 q12 12 24 0 z" fill="#22201C"/>`;
+    sprout=`<path d="M48 22 Q44 8 36 6" stroke="#7FA86A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M48 22 Q56 8 64 6" stroke="#7FA86A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 6 q-4-4 0-6 q4 2 0 6z" fill="#7FA86A"/><path d="M64 6 q4-4 0-6 q-4 2 0 6z" fill="#7FA86A"/>`;
+  } else if(variant==='atento'){
+    eyes=`<circle cx="38" cy="50" r="3.5" fill="#22201C"/><circle cx="58" cy="50" r="3.5" fill="#22201C"/><path d="M32 42 L44 46" stroke="#22201C" stroke-width="2" stroke-linecap="round"/><path d="M64 46 L56 42" stroke="#22201C" stroke-width="2" stroke-linecap="round"/>`;
+    mouth=`<path d="M42 64 L56 64" stroke="#22201C" stroke-width="2.5" stroke-linecap="round"/>`;
+    sprout=`<path d="M48 22 Q52 12 60 14" stroke="#7FA86A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M56 12 q5-5 10 0 q-5 5-10 0z" fill="#7FA86A"/>`;
+  } else {
+    eyes=`<circle cx="38" cy="50" r="3.5" fill="#22201C"/><circle cx="58" cy="50" r="3.5" fill="#22201C"/>`;
+    mouth=`<path d="M40 60 q9 8 18 0" stroke="#22201C" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+    sprout=`<path d="M48 22 Q44 10 36 10" stroke="#7FA86A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 10 q-5-5 0-8 q5 4 0 8z" fill="#7FA86A"/><path d="M48 22 Q54 12 62 14" stroke="#7FA86A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M62 14 q5-5 0-8 q-5 4 0 8z" fill="#7FA86A"/>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+    ${sprout}
+    <rect x="8" y="28" width="80" height="20" rx="8" fill="#FFFFFF" opacity="0"/>
+    <path d="M18 36 q0-6 6-6 h44 q6 0 6 6 v32 q0 14 -14 14 h-28 q-14 0 -14 -14 z" fill="#F1E7D6" stroke="#1E4A3C" stroke-width="2.5"/>
+    <rect x="16" y="30" width="64" height="10" rx="4" fill="#E9A93C" stroke="#1E4A3C" stroke-width="2.5"/>
+    <path d="M24 36 v6" stroke="#22201C" stroke-width="1.5" opacity=".5"/>
+    <path d="M26 46 q2 10 0 20" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    <ellipse cx="32" cy="66" rx="4" ry="3" fill="#C05B3C" opacity=".35"/>
+    <ellipse cx="66" cy="66" rx="4" ry="3" fill="#C05B3C" opacity=".35"/>
+    ${eyes}${mouth}
+    <path d="M18 56 q-8 4 -6 12" stroke="#1E4A3C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M78 56 q8 4 6 12" stroke="#1E4A3C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* ============ STATE ============ */
+const LOCAIS = ['Geladeira','Freezer','Despensa','Higiene e limpeza'];
+const LOCAL_ICON = {'Geladeira':'box','Freezer':'box','Despensa':'store','Higiene e limpeza':'leaf'};
+const CORREDORES = ['Hortifruti','Mercearia','Frios','Higiene e limpeza'];
+const UNIDADES = ['un','kg','g','L','ml','maço','pacote','caixa','dúzia','fatia'];
+const DIAS_ESTIMADOS = {'Geladeira':7,'Freezer':30,'Despensa':60,'Higiene e limpeza':180};
+const TODAY = '01/12/2026';
+
+function it(nome,quantidade,unidade,local,status,validade,extra={}){
+  return {id:uid(),nome,quantidade,unidade,local,status,validade,estimada:false,...extra};
+}
+let _id=100; function uid(){return 'i'+(++_id)}
+
+const state = {
+  telaAtual:'inicio',
+  nivelLista:'raiz',
+  filtroLocal:'Todos',
+  filtroStatus:'Todos',
+  listaAtivaId:null,
+  ultimaListaId:'l1',
+  busca:'',
+  receitaAberta:null,
+  receitaFiltro:'Todos',
+  receitaBusca:'',
+  arquivadaAbertaId:null,
+  mercado:null,
+  processando:false,
+  estoque:[
+    it('Espinafre',2,'maço','Geladeira','today','Vence hoje · 01/12'),
+    it('Pão amanhecido',6,'fatia','Despensa','today','Vence hoje · 01/12'),
+    it('Iogurte natural',1,'un','Geladeira','expired','Vencido há 2 dias'),
+    it('Tomate',300,'g','Geladeira','expired','Vencido há 1 dia'),
+    it('Leite',1,'L','Geladeira','soon','Vence em 3 dias'),
+    it('Queijo minas',300,'g','Geladeira','soon','Vence em 3 dias'),
+    it('Cenoura',500,'g','Geladeira','ok','Em dia'),
+    it('Banana',1,'dúzia','Geladeira','ok','Em dia'),
+    it('Manteiga',200,'g','Geladeira','ok','Em dia'),
+    it('Alho',1,'un','Geladeira','ok','Em dia'),
+    it('Frango',1,'kg','Freezer','ok','Em dia'),
+    it('Carne moída',500,'g','Freezer','ok','Em dia'),
+    it('Ervilha',400,'g','Freezer','ok','Em dia'),
+    it('Arroz',1,'kg','Despensa','soon','Vence em 3 dias'),
+    it('Feijão',1,'kg','Despensa','ok','Em dia'),
+    it('Café',500,'g','Despensa','ok','Em dia'),
+    it('Azeite',500,'ml','Despensa','ok','Em dia'),
+    it('Ovos',1,'dúzia','Despensa','ok','Em dia'),
+    it('Detergente',1,'un','Higiene e limpeza','ok','Em dia'),
+    it('Papel toalha',2,'un','Higiene e limpeza','ok','Em dia'),
+  ],
+  listas:[
+    {id:'l1',nome:'Feira da semana',exemplo:true,itens:[
+      {id:uid(),nome:'Espinafre',quantidade:2,unidade:'maço',corredor:'Hortifruti',destino:'Geladeira',receita:true},
+      {id:uid(),nome:'Banana',quantidade:1,unidade:'dúzia',corredor:'Hortifruti',destino:'Geladeira',receita:false},
+      {id:uid(),nome:'Tomate',quantidade:500,unidade:'g',corredor:'Hortifruti',destino:'Geladeira',receita:false},
+      {id:uid(),nome:'Pão de forma',quantidade:1,unidade:'un',corredor:'Mercearia',destino:'Despensa',receita:false},
+      {id:uid(),nome:'Arroz integral',quantidade:1,unidade:'kg',corredor:'Mercearia',destino:'Despensa',receita:true},
+      {id:uid(),nome:'Leite',quantidade:2,unidade:'L',corredor:'Frios',destino:'Geladeira',receita:true},
+      {id:uid(),nome:'Queijo minas',quantidade:300,unidade:'g',corredor:'Frios',destino:'Geladeira',receita:false},
+      {id:uid(),nome:'Detergente',quantidade:1,unidade:'un',corredor:'Higiene e limpeza',destino:'Higiene e limpeza',receita:false},
+    ]},
+    {id:'l2',nome:'Reposição da despensa',exemplo:true,itens:[
+      {id:uid(),nome:'Azeite',quantidade:500,unidade:'ml',corredor:'Mercearia',destino:'Despensa',receita:false},
+      {id:uid(),nome:'Feijão',quantidade:1,unidade:'kg',corredor:'Mercearia',destino:'Despensa',receita:false},
+      {id:uid(),nome:'Café',quantidade:500,unidade:'g',corredor:'Mercearia',destino:'Despensa',receita:false},
+      {id:uid(),nome:'Papel toalha',quantidade:2,unidade:'un',corredor:'Higiene e limpeza',destino:'Higiene e limpeza',receita:false},
+      {id:uid(),nome:'Ovos',quantidade:1,unidade:'dúzia',corredor:'Frios',destino:'Geladeira',receita:false},
+    ]},
+  ],
+  arquivadas:[
+    {id:'a1',nome:'Compra do mês passado',arquivadaEm:'28/11/2026',totalComprado:12,resumoDestino:'Geladeira 5 · Despensa 5 · Higiene 2',itens:[
+      {nome:'Leite',quantidade:2,unidade:'L',corredor:'Frios',destino:'Geladeira'},
+      {nome:'Queijo minas',quantidade:300,unidade:'g',corredor:'Frios',destino:'Geladeira'},
+      {nome:'Iogurte natural',quantidade:2,unidade:'un',corredor:'Frios',destino:'Geladeira'},
+      {nome:'Manteiga',quantidade:200,unidade:'g',corredor:'Frios',destino:'Geladeira'},
+      {nome:'Cenoura',quantidade:500,unidade:'g',corredor:'Hortifruti',destino:'Geladeira'},
+      {nome:'Banana',quantidade:1,unidade:'dúzia',corredor:'Hortifruti',destino:'Geladeira'},
+      {nome:'Arroz',quantidade:1,unidade:'kg',corredor:'Mercearia',destino:'Despensa'},
+      {nome:'Feijão',quantidade:1,unidade:'kg',corredor:'Mercearia',destino:'Despensa'},
+      {nome:'Café',quantidade:500,unidade:'g',corredor:'Mercearia',destino:'Despensa'},
+      {nome:'Azeite',quantidade:500,unidade:'ml',corredor:'Mercearia',destino:'Despensa'},
+      {nome:'Detergente',quantidade:1,unidade:'un',corredor:'Higiene e limpeza',destino:'Higiene e limpeza'},
+      {nome:'Papel toalha',quantidade:2,unidade:'un',corredor:'Higiene e limpeza',destino:'Higiene e limpeza'},
+    ]},
+  ],
+  receitas:[
+    {id:'r1',nome:'Torta de pão amanhecido com espinafre',tempo:35,porcoes:4,nivel:'Fácil',tags:['Aproveita tudo','Vegetariano'],usa:4,cor:'#7FA86A',sym:'leaf',ingr:['Pão amanhecido','Espinafre','Ovos','Queijo minas'],faltam:['Leite','Cebola'],dicas:'Use o pão mais velho: ele absorve melhor o leite e não desmancha.',passos:['Molhe o pão no leite morno por 5 min.','Refogue o espinafre picado com alho.','Misture os ovos, o pão e o queijo.','Asse a 200 °C por 25 min até dourar.']},
+    {id:'r2',nome:'Bolo de banana e aveia',tempo:45,porcoes:8,nivel:'Fácil',tags:['Vegetariano'],usa:2,cor:'#E9A93C',sym:'fruit',ingr:['Banana','Ovos','Manteiga'],faltam:['Aveia','Canela'],dicas:'Bananas bem maduras dão mais doçura e dispensam açúcar.',passos:['Amasse as bananas com um garfo.','Bata os ovos com a manteiga derretida.','Misture tudo com a aveia.','Asse a 180 °C por 40 min.']},
+    {id:'r3',nome:'Risoto de cenoura e queijo minas',tempo:30,porcoes:3,nivel:'Médio',tags:['Vegetariano','Rápido'],usa:3,cor:'#E9A93C',sym:'pot',ingr:['Arroz','Cenoura','Queijo minas'],faltam:['Caldo de legumes'],dicas:'Mexa o arroz até ficar translúcido antes de adicionar o caldo.',passos:['Refogue a cebola na manteiga.','Adicione o arroz e toste.','Acrescente o caldo aos poucos.','Finalize com cenoura ralada e queijo.']},
+    {id:'r4',nome:'Omelete de espinafre e tomate',tempo:15,porcoes:2,nivel:'Fácil',tags:['Rápido','Sem forno','Vegetariano'],usa:3,cor:'#7FA86A',sym:'egg',ingr:['Ovos','Espinafre','Tomate'],faltam:[],dicas:'Frite em fogo baixo com tampa para ficar macia por dentro.',passos:['Bata os ovos com sal.','Refogue espinafre e tomate.','Despeje os ovos e tampe.','Dobre e sirva quente.']},
+    {id:'r5',nome:'Grão-de-bico crocante',tempo:25,porcoes:2,nivel:'Fácil',tags:['Rápido','Sem forno','Vegetariano'],usa:1,cor:'#C05B3C',sym:'bean',ingr:['Feijão'],faltam:['Grão-de-bico','Páprica'],dicas:'Seque bem antes de fritar para ficar crocante.',passos:['Escorra e seque o grão.','Tempere com sal e páprica.','Frite em óleo quente até dourar.']},
+    {id:'r6',nome:'Sopa de legumes com casca',tempo:40,porcoes:4,nivel:'Fácil',tags:['Aproveita tudo','Vegetariano'],usa:4,cor:'#7FA86A',sym:'pot',ingr:['Cenoura','Tomate','Alho','Arroz'],faltam:['Batata'],dicas:'Cascas de legumes bem lavadas dão sabor e reduzem desperdício.',passos:['Refogue alho e tomate.','Adicione cenoura, cascas e água.','Cozinhe por 30 min e bata.']},
+  ],
+};
+
+/* ============ HELPERS ============ */
+const pluralUnit=(u,q)=>{
+  const fixed=['kg','g','L','ml'];
+  if(fixed.includes(u))return u;
+  if(q===1)return u;
+  if(u==='maço')return 'maços';
+  if(u==='dúzia')return 'dúzias';
+  if(u==='fatia')return 'fatias';
+  if(u==='pacote')return 'pacotes';
+  if(u==='caixa')return 'caixas';
+  return u;
+};
+const fmtQ=(q)=>String(q).replace('.',',');
+const qu=(q,u)=>`${fmtQ(q)} ${pluralUnit(u,q)}`;
+function toast(msg,opts={}){
+  const t=document.createElement('div');t.className='toast';
+  t.innerHTML=(opts.mascot?mascotSVG('comemorando',36):'')+`<span style="flex:1">${esc(msg)}</span>`;
+  if(opts.action){
+    const b=document.createElement('button');b.type='button';b.textContent=opts.action.label;
+    b.addEventListener('click',()=>{opts.action.fn();t.remove()});t.appendChild(b);
+  }
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>t.remove(),4200);
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const sumBy=(arr,fn)=>arr.reduce((a,x)=>a+fn(x),0);
+function counts(list){
+  return {
+    total:list.length,
+    expired:list.filter(i=>i.status==='expired').length,
+    today:list.filter(i=>i.status==='today').length,
+    soon:list.filter(i=>i.status==='soon').length,
+    ok:list.filter(i=>i.status==='ok').length,
+  };
+}
+function filteredStock(){
+  return state.estoque.filter(i=>{
+    const okL=state.filtroLocal==='Todos'||i.local===state.filtroLocal;
+    const okS=state.filtroStatus==='Todos'||statusLabelFilter(i.status)===state.filtroStatus;
+    return okL&&okS;
+  });
+}
+function statusLabelFilter(s){
+  return {expired:'Vencidos',today:'Vence hoje',soon:'A vencer',ok:'Em dia'}[s];
+}
+const STATUS_ORDER={expired:0,today:1,soon:2,ok:3};
+function statusTag(item){
+  const map={
+    ok:['Em dia','badge-verde'],
+    soon:['Vence em 3 dias','badge-acafrao'],
+    today:['Vence hoje · 01/12','badge-terra'],
+    expired:[item.validade,'badge-terra'],
+  };
+  const [txt,cls]=map[item.status];
+  return `<span class="tag-validade ${cls}">${esc(txt)}</span>`;
+}
+const LOCAL_ORDER=['Geladeira','Freezer','Despensa','Higiene e limpeza'];
+function groupBy(list,key,order){
+  const m={};order.forEach(o=>m[o]=[]);
+  list.forEach(x=>{(m[x[key]]=m[x[key]]||[]).push(x)});
+  return order.filter(o=>m[o]&&m[o].length).map(o=>({name:o,items:m[o]}));
+}
+function listaAtiva(){return state.listas.find(l=>l.id===state.listaAtivaId)}
+function countsTotals(){
+  const c=counts(state.estoque);return c;
+}
+function changeScreen(name){
+  state.telaAtual=name;
+  if(name!=='listas')state.nivelLista='raiz';
+  render();window.scrollTo({top:0});
+}
+
+/* ============ NAV ============ */
+const NAV=[
+  {id:'inicio',label:'Início',icon:'home'},
+  {id:'estoque',label:'Estoque',icon:'box'},
+  {id:'receitas',label:'Receitas',icon:'book'},
+  {id:'listas',label:'Listas',icon:'list'},
+  {id:'perfil',label:'Perfil',icon:'user'},
+];
+function renderNav(){
+  const rail=document.getElementById('rail-brand');
+  rail.innerHTML=symbolSVG(36)+`<span class="brand-word" style="font-size:26px">hartura<span class="dot">.</span></span>`;
+  rail.style.color='var(--verde-hartura)';
+  document.getElementById('rail-links').innerHTML=NAV.map(n=>`<button type="button" class="rail-link" data-action="nav" data-tela="${n.id}" aria-current="${state.telaAtual===n.id?'page':'false'}">${ic(n.icon,'ico-lg')}${n.label}</button>`).join('');
+  document.getElementById('bottom-nav').innerHTML=NAV.map(n=>`<button type="button" class="nav-btn" data-action="nav" data-tela="${n.id}" aria-current="${state.telaAtual===n.id?'page':'false'}">${ic(n.icon,'ico-lg')}<span>${n.label}</span></button>`).join('');
+  document.getElementById('mobile-head').innerHTML=`<span style="color:var(--verde-hartura)" class="brand brand-sm">${symbolSVG(30)}<span class="brand-word" style="font-size:22px">hartura<span class="dot">.</span></span></span><span class="badge badge-verde">${countsTotals().total} itens no estoque</span>`;
+}
+
+/* ============ RENDER ROOT ============ */
+function render(){
+  renderNav();
+  const app=document.getElementById('app');
+  const views={inicio:viewInicio,estoque:viewEstoque,receitas:viewReceitas,listas:viewListas,perfil:viewPerfil,marca:viewMarca};
+  const fn=views[state.telaAtual]||viewInicio;
+  const html=fn();
+  app.innerHTML=`<div class="fade">${html}</div>`;
+  afterRender();
+}
+
+/* ============ VIEW: INICIO ============ */
+function viewInicio(){
+  const c=countsTotals();
+  const alertTxt=state.estoque.filter(i=>i.status==='expired'||i.status==='today').map(i=>i.nome);
+  const hour=new Date().getHours();
+  const greet=hour<12?'Bom dia':hour<18?'Boa tarde':'Boa noite';
+  const attention=c.soon+c.today+c.expired;
+  const pct=(n)=>(n/c.total*100).toFixed(2);
+  const locals=LOCAIS.map(l=>({l,n:state.estoque.filter(i=>i.local===l).length}));
+  const fulo=attention>0?'curioso':'comemorando';
+  const hintTxt=c.expired>0?`Dica: ${c.expired} itens já venceram. Use-os primeiro ou descarte com cuidado.`:c.today>0?'Dica: o espinafre e o pão vencem hoje. Que tal uma torta?':'Tudo em dia. Bom sinal para planejar a próxima feira.';
+  const lists=state.listas;
+  return `
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">${ic('sparkle','ico-xs')} Painel de hoje</span>
+      <h1 class="shelf-title">${greet}, Mari</h1>
+      <p class="muted" style="margin:4px 0 0;font-size:14px">${attention} itens precisam de atenção esta semana</p>
+    </div>
+  </div>
+  <div class="desk-grid">
+    <section class="card card-dark desk-8 stock-card" aria-labelledby="estoque-h">
+      <div class="hdr-row">
+        <div>
+          <h2 id="estoque-h" class="serif" style="margin:0;font-size:24px;font-weight:600">Seu estoque</h2>
+          <p style="margin:2px 0 0;font-size:14px;opacity:.85">${state.estoque.length} itens guardados</p>
+        </div>
+        <span class="badge" style="background:rgba(251,246,237,.15);color:#FBF6ED">${c.total} un e kg</span>
+      </div>
+      <div class="counters">
+        <button type="button" class="counter" data-action="filtro-status" data-status="Em dia"><span class="num">${c.ok}</span><span class="lbl">Em dia</span></button>
+        <button type="button" class="counter" data-action="filtro-status" data-status="A vencer"><span class="num">${c.soon}</span><span class="lbl">A vencer</span></button>
+        <button type="button" class="counter" data-action="filtro-status" data-status="Vence hoje"><span class="num">${c.today}</span><span class="lbl">Vence hoje</span></button>
+        <button type="button" class="counter" data-action="filtro-status" data-status="Vencidos"><span class="num">${c.expired}</span><span class="lbl">Vencidos</span></button>
+      </div>
+      <div class="seg-bar" role="img" aria-label="Proporção de validade">
+        <span style="width:${pct(c.ok)}%;background:#7FA86A"></span>
+        <span style="width:${pct(c.soon)}%;background:#E9A93C"></span>
+        <span style="width:${pct(c.today)}%;background:#C05B3C"></span>
+        <span style="width:${pct(c.expired)}%;background:#A64A2E"></span>
+      </div>
+      <p style="margin:0;font-size:12px;opacity:.85">Proporção de validade dos 20 itens. Dados de exemplo.</p>
+      <div class="chips" style="gap:6px">
+        ${locals.map(x=>`<button type="button" class="chip" data-action="filtro-local" data-local="${x.l}" style="background:rgba(251,246,237,.12);color:#FBF6ED;border-color:rgba(251,246,237,.3)">${ic(LOCAL_ICON[x.l],'ico-xs')} ${x.l === 'Higiene e limpeza' ? 'Higiene' : x.l} <span class="n">${x.n}</span></button>`).join('')}
+      </div>
+      ${(c.expired+c.today)>0?`<div class="alert-band">${ic('alert','ico-md')}<p>Iogurte e tomate já venceram. Espinafre e pão vencem hoje.</p><button type="button" class="btn btn-acafrao btn-sm" data-action="colocar-lista">Colocar na lista</button></div>`:''}
+      <div class="fazer-rail-row">
+        <button type="button" class="btn btn-sec" data-action="nav" data-tela="estoque" style="background:#FBF6ED;color:var(--verde-hartura)">Abrir estoque</button>
+        <button type="button" class="btn btn-sec" data-action="abrir-dialog-estoque" style="background:transparent;color:#FBF6ED;border-color:rgba(251,246,237,.5)">${ic('plus','ico-sm')} Adicionar item</button>
+      </div>
+    </section>
+    <aside class="card desk-4 hint" style="align-items:flex-start;flex-direction:column">
+      <div style="display:flex;gap:14px;align-items:center">${mascotSVG(fulo,56)}
+      <div style="min-width:0"><p style="margin:0;font-weight:600">Dica do Fulô</p>
+      <p class="muted" style="margin:2px 0 0;font-size:14px">${hintTxt}</p></div></div>
+    </aside>
+  </div>
+
+  <section class="section" style="margin-top:28px" aria-labelledby="listas-h">
+    <div class="hdr-row"><div style="min-width:0"><h2 id="listas-h" class="shelf-title">Listas de compras</h2><div class="shelf-line"></div></div>
+    <button type="button" class="btn btn-sec btn-sm" data-action="nova-lista">${ic('plus','ico-xs')} Nova lista</button></div>
+    <p class="muted" style="margin:0 0 12px;font-size:14px">Listas ativas, com prévia dos itens pendentes.</p>
+    <div class="lists-grid">
+      ${lists.map(l=>{
+        const prev=l.itens.slice(0,3);
+        return `<article class="card list-card ${l.id===state.ultimaListaId?'recente':''}">
+          <h3 class="list-name">${esc(l.nome)}</h3>
+          <p class="muted" style="margin:0;font-size:13px">${l.itens.length} itens${l.itens.some(x=>x.receita)?' · '+l.itens.filter(x=>x.receita).length+' de receita':''}</p>
+          <ul class="preview">${prev.map(p=>`<li>${esc(p.nome)} · ${qu(p.quantidade,p.unidade)}</li>`).join('')}</ul>
+          <div class="list-foot">
+            <button type="button" class="btn btn-sec btn-sm" data-action="abrir-lista" data-id="${l.id}">Abrir lista</button>
+            <button type="button" class="btn-txt" data-action="ir-compras" data-id="${l.id}">Ir às compras</button>
+          </div>
+        </article>`;}).join('')}
+      <button type="button" class="card card-dash" data-action="nova-lista" style="cursor:pointer;color:var(--verde-hartura);font-weight:600">${ic('plus','ico-md')} Criar nova lista</button>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="busca-h">
+    <h2 id="busca-h" class="shelf-title" style="font-size:22px">O que você quer cozinhar?</h2>
+    <div class="shelf-line" style="max-width:520px"></div>
+    <label class="search" style="display:block"><span class="sr-only">Buscar receita</span>${ic('search','ico-md')}<input class="input" id="busca-home" type="search" placeholder="Ex.: torta, omelete, sopa" value="${esc(state.busca)}"></label>
+    <p class="helper" style="margin:6px 0 0">Digite para filtrar as receitas abaixo.</p>
+    <div class="recipe-grid" id="home-recipes" style="margin-top:12px">${recipeCardsHTML(filterRecipes(state.busca,'Todos').slice(0,3))}</div>
+  </section>
+
+  <section class="section" aria-labelledby="aprov-h">
+    <h2 id="aprov-h" class="shelf-title" style="font-size:20px">Para aproveitar</h2>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">Receitas que usam seus itens mais próximos do vencimento.</p>
+    <div class="recipe-grid">${recipeCardsHTML(state.receitas.filter(r=>r.usa>=3).slice(0,2),true)}</div>
+    <button type="button" class="btn-txt" data-action="nav" data-tela="receitas" style="margin-top:8px">Ver todas as receitas</button>
+  </section>
+  <footer class="shell-footer muted" style="font-size:12px;margin-top:24px;text-align:center">hartura. · Protótipo com dados de exemplo</footer>`;
+}
+
+/* ============ VIEW: ESTOQUE ============ */
+function viewEstoque(){
+  const base=state.estoque;
+  const cntStatus=(st)=>{
+    const f=base.filter(i=>state.filtroLocal==='Todos'||i.local===state.filtroLocal);
+    return st==='Todos'?f.length:f.filter(i=>statusLabelFilter(i.status)===st).length;
+  };
+  const list=filteredStock().slice().sort((a,b)=>STATUS_ORDER[a.status]-STATUS_ORDER[b.status]);
+  const filtered=state.filtroLocal!=='Todos'||state.filtroStatus!=='Todos';
+  const groups=groupBy(list,'local',LOCAIS);
+  const statuses=['Todos','Vencidos','Vence hoje','A vencer','Em dia'];
+  const dotOf={'Vencidos':'#A64A2E','Vence hoje':'#C05B3C','A vencer':'#E9A93C','Em dia':'#4A6B3E'};
+  const toneOf={'Todos':'all','Vencidos':'expired','Vence hoje':'today','A vencer':'soon','Em dia':'ok'};
+  const localIcon=(l)=>ic(LOCAL_ICON[l]||'box','ico-xs');
+  return `
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">${ic('box','ico-xs')} Estoque</span>
+      <h1 class="shelf-title">Estoque</h1>
+      <div class="shelf-line" style="max-width:120px"></div>
+      <p class="muted" style="margin:0;font-size:14px">Filtre por local e por status. Os dois filtros combinam.</p>
+    </div>
+    <button type="button" class="btn" data-action="abrir-dialog-estoque">${ic('plus','ico-sm')} Adicionar item</button>
+  </div>
+  <div class="filter-block">
+    <div class="filter-grid" style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <div class="filter-row">
+        <span class="filter-label">Onde está</span>
+        <div class="filter-chips" role="group" aria-label="Filtrar por local">
+          ${['Todos',...LOCAIS].map(l=>`<button type="button" class="fchip" data-action="filtro-local" data-local="${l}" data-tone="${l==='Todos'?'all':'local'}" aria-pressed="${state.filtroLocal===l}">${l==='Todos'?'':localIcon(l)}${l}<span class="n">${l==='Todos'?base.length:base.filter(i=>i.local===l).length}</span></button>`).join('')}
+        </div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Validade</span>
+        <div class="filter-chips" role="group" aria-label="Filtrar por validade">
+          ${statuses.map(s=>`<button type="button" class="fchip" data-action="filtro-status" data-status="${s}" data-tone="${toneOf[s]}" aria-pressed="${state.filtroStatus===s}">${s==='Todos'?'':`<span class="dot" style="background:${dotOf[s]}"></span>`}${s}<span class="n">${cntStatus(s)}</span></button>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+  ${filtered?`<div class="active-line"><span class="muted" style="font-size:14px">Mostrando ${list.length} de ${base.length} itens</span>${state.filtroLocal!=='Todos'?`<span class="ftoken">${state.filtroLocal} <button type="button" data-action="remover-filtro-local" aria-label="Remover filtro ${state.filtroLocal}">${ic('x','ico-xs')}</button></span>`:''}${state.filtroStatus!=='Todos'?`<span class="ftoken">${state.filtroStatus} <button type="button" data-action="remover-filtro-status" aria-label="Remover filtro ${state.filtroStatus}">${ic('x','ico-xs')}</button></span>`:''}<button type="button" class="link-btn" data-action="limpar-filtros">Limpar filtros</button></div>`:''}
+  <p class="muted" style="font-size:12px;margin:12px 0 0">Ordenação: vence primeiro.</p>
+  ${list.length===0?`<div class="card empty" style="margin-top:12px">${mascotSVG('curioso',80)}<p>Nenhum item com esse filtro</p><small>Tente outro local ou status.</small><button type="button" class="btn btn-sec btn-sm" data-action="limpar-filtros">Limpar filtros</button></div>`:
+    groups.map(g=>`
+    <div class="group-head"><span class="group-ico">${ic(LOCAL_ICON[g.name],'ico-md')}</span><h3 class="group-name">${g.name}</h3><span class="group-count">${g.items.length} itens</span></div>
+    ${g.items.map(i=>`
+      <div class="row-item ${(i.status==='expired'||i.status==='today')?'alerta':''}">
+        <div class="row-main">
+          <button type="button" class="row-name-btn" data-action="editar-estoque" data-id="${i.id}">${esc(i.nome)}</button>${i.estimada?' <span class="badge badge-acafrao" style="font-size:11px">validade estimada</span>':''}
+          <div class="row-meta">${qu(i.quantidade,i.unidade)} · → ${i.local}</div>
+          <div style="margin-top:6px">${statusTag(i)}</div>
+        </div>
+        <div class="row-controls">
+          <div class="qty-group" aria-label="Ajustar quantidade de ${esc(i.nome)}">
+            <button type="button" data-action="estoque-qty" data-id="${i.id}" data-d="-1" aria-label="Diminuir ${esc(i.nome)}">${ic('minus','ico-sm')}</button>
+            <span>${fmtQ(i.quantidade)} ${pluralUnit(i.unidade,i.quantidade)}</span>
+            <button type="button" data-action="estoque-qty" data-id="${i.id}" data-d="1" aria-label="Aumentar ${esc(i.nome)}">${ic('plus','ico-sm')}</button>
+          </div>
+          <button type="button" class="edit-btn" data-action="editar-estoque" data-id="${i.id}" aria-label="Editar ${esc(i.nome)}">${ic('pencil','ico-sm')}</button>
+          <button type="button" class="del-btn" data-action="excluir-item" data-id="${i.id}" aria-label="Excluir ${esc(i.nome)}">${ic('trash','ico-sm')}</button>
+        </div>
+      </div>`).join('')}`).join('')}
+  <footer class="shell-footer muted" style="font-size:12px;margin-top:24px;text-align:center">Validade estimada quando o item não tem data informada. Dados de exemplo.</footer>`;
+}
+
+/* ============ VIEW: RECEITAS ============ */
+function filterRecipes(busca,filtro){
+  const q=(busca||'').toLowerCase().trim();
+  return state.receitas.filter(r=>{
+    const okQ=!q||r.nome.toLowerCase().includes(q);
+    const okF=filtro==='Todos'||r.tags.includes(filtro);
+    return okQ&&okF;
+  });
+}
+function recipeArt(r){
+  const bg=r.cor;
+  const shapes={leaf:'<path d="M20 60 q30-40 60-10 q-30 40-60 10z" fill="#FBF6ED" opacity=".85"/><path d="M30 60 l40-20" stroke="#1E4A3C" stroke-width="2"/>',
+    fruit:'<circle cx="60" cy="50" r="22" fill="#FBF6ED" opacity=".9"/><path d="M60 28 q6-10 14-8" stroke="#1E4A3C" stroke-width="3" fill="none"/>',
+    pot:'<rect x="34" y="40" width="52" height="34" rx="6" fill="#FBF6ED" opacity=".9"/><path d="M30 40 h60" stroke="#1E4A3C" stroke-width="3"/>',
+    egg:'<ellipse cx="60" cy="56" rx="28" ry="18" fill="#FBF6ED" opacity=".92"/><circle cx="60" cy="54" r="8" fill="#E9A93C"/>',
+    bean:'<ellipse cx="60" cy="52" rx="22" ry="14" fill="#FBF6ED" opacity=".9"/><circle cx="52" cy="50" r="3" fill="#C05B3C"/><circle cx="68" cy="54" r="3" fill="#C05B3C"/>'};
+  return `<svg viewBox="0 0 120 100" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true"><rect width="120" height="100" fill="${bg}" opacity=".22"/>${shapes[r.sym]||shapes.leaf}</svg>`;
+}
+function recipeCardsHTML(list,compact){
+  if(!list.length)return `<div class="card empty" style="grid-column:1/-1">${mascotSVG('atento',72)}<p>Nenhuma receita encontrada</p><small>Tente outro termo de busca.</small></div>`;
+  return list.map(r=>`
+    <article class="card recipe-card" data-action="abrir-receita" data-id="${r.id}" tabindex="0" role="button" aria-label="Abrir receita ${esc(r.nome)}">
+      <div class="recipe-img" style="background:${r.cor}22">${recipeArt(r)}</div>
+      <div class="recipe-body">
+        <h3 class="recipe-title">${esc(r.nome)}</h3>
+        <div class="recipe-meta"><span>${ic('clock','ico-xs')} ${r.tempo} min</span><span>${r.porcoes} porções</span><span>${r.nivel}</span></div>
+        <span class="badge badge-verde" style="align-self:flex-start">usa ${r.usa} dos seus itens</span>
+      </div>
+    </article>`).join('');
+}
+function viewReceitas(){
+  const filtros=['Todos','Rápido','Sem forno','Vegetariano','Aproveita tudo'];
+  const list=filterRecipes(state.receitaBusca,state.receitaFiltro);
+  return `
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">${ic('book','ico-xs')} Receitas</span>
+      <h1 class="shelf-title">Receitas</h1>
+      <div class="shelf-line" style="max-width:120px"></div>
+      <p class="muted" style="margin:0;font-size:14px">Receitas que aproveitam o que você já tem em casa.</p>
+    </div>
+  </div>
+  <label class="search" style="display:block;margin-bottom:12px"><span class="sr-only">Buscar receita</span>${ic('search','ico-md')}<input class="input" id="busca-receita" type="search" placeholder="Buscar por nome" value="${esc(state.receitaBusca)}"></label>
+  <div class="chips" role="group" aria-label="Filtros de receita" style="margin-bottom:8px">
+    ${filtros.map(f=>`<button type="button" class="chip" data-action="filtro-receita" data-f="${f}" aria-pressed="${state.receitaFiltro===f}">${f}</button>`).join('')}
+  </div>
+  <p class="muted" style="font-size:14px;margin:8px 0 14px">${list.length} receitas encontradas</p>
+  <div class="recipe-grid">${recipeCardsHTML(list)}</div>
+  <footer class="shell-footer muted" style="font-size:12px;margin-top:24px;text-align:center">Receitas de exemplo.</footer>`;
+}
+function viewReceitaDetalhe(){
+  const r=state.receitas.find(x=>x.id===state.receitaAberta);
+  if(!r)return viewReceitas();
+  const disp=r.ingr;
+  return `
+  <button type="button" class="btn-txt" data-action="voltar-receitas">${ic('arrowL','ico-md')} Voltar às receitas</button>
+  <div class="card" style="padding:0;overflow:hidden;margin-top:12px">
+    <div style="height:200px;background:${r.cor}22">${recipeArt(r)}</div>
+    <div style="padding:18px">
+      <h1 class="shelf-title" style="font-size:clamp(22px,4vw,30px)">${esc(r.nome)}</h1>
+      <div class="chips-wrap" style="margin:8px 0">${r.tags.map(t=>`<span class="badge">${t}</span>`).join('')}</div>
+      <div class="recipe-meta" style="font-size:14px"><span>${ic('clock','ico-xs')} ${r.tempo} min</span><span>${r.porcoes} porções</span><span>Nível ${r.nivel.toLowerCase()}</span></div>
+    </div>
+  </div>
+  <div class="desk-grid" style="margin-top:16px">
+    <section class="card desk-8">
+      <div style="display:flex;gap:12px;align-items:center">${mascotSVG('padrao',40)}<div style="min-width:0"><h2 class="serif" style="margin:0;font-size:20px">Você já tem</h2><p class="muted" style="margin:2px 0 0;font-size:13px">Itens do seu estoque e o que falta.</p></div></div>
+      <div class="chips-wrap" style="margin-top:12px">${disp.map(d=>`<span class="badge badge-verde">${esc(d)}</span>`).join('')}</div>
+      <p class="label" style="margin:14px 0 6px">Faltam ${r.faltam.length} itens</p>
+      <div class="chips-wrap">${r.faltam.map(f=>`<span class="badge badge-acafrao">${esc(f)}</span>`).join('')||'<span class="muted">Nenhum item faltando.</span>'}</div>
+      ${r.faltam.length?`<button type="button" class="btn btn-block" style="margin-top:14px" data-action="add-faltantes" data-id="${r.id}">Adicionar à lista de compras</button>`:''}
+    </section>
+    <aside class="card desk-4">
+      <h3 class="label" style="margin:0 0 6px">Dica de aproveitamento</h3>
+      <p class="muted" style="margin:0;font-size:14px">${esc(r.dicas)}</p>
+    </aside>
+  </div>
+  <section class="card" style="margin-top:16px">
+    <h2 class="serif" style="margin:0 0 10px;font-size:20px">Modo de preparo</h2>
+    <p class="muted" style="margin:0 0 10px;font-size:13px">Marque cada etapa conforme avança.</p>
+    ${r.passos.map((p,i)=>`<label class="check-row" style="cursor:pointer"><input type="checkbox" style="width:22px;height:22px;accent-color:var(--verde-hartura)"><span><strong>Etapa ${i+1}.</strong> ${esc(p)}</span></label>`).join('')}
+  </section>
+  <div class="fazer-rail-row" style="margin-top:16px;justify-content:flex-end">
+    <button type="button" class="btn btn-sec" data-action="salvar-receita">Salvar</button>
+    <button type="button" class="btn" data-action="cozinhar">Começar a cozinhar</button>
+  </div>`;
+}
+
+/* ============ VIEW: LISTAS ============ */
+function viewListas(){
+  if(state.nivelLista==='detalhe')return viewListaDetalhe();
+  if(state.nivelLista==='historico')return viewHistorico();
+  if(state.nivelLista==='arquivadaDetalhe')return viewArquivadaDetalhe();
+  const totalItens=sumBy(state.listas,l=>l.itens.length);
+  return `
+  <div class="page-head">
+    <div style="min-width:0">
+      <span class="eyebrow">${ic('list','ico-xs')} Listas</span>
+      <h1 class="shelf-title">Listas de compras</h1>
+      <div class="shelf-line" style="max-width:160px"></div>
+      <p class="muted" style="margin:0;font-size:14px">${state.listas.length} listas · ${totalItens} itens no total</p>
+    </div>
+    <div class="fazer-rail-row">
+      <button type="button" class="btn btn-sec btn-sm" data-action="ver-historico">${ic('clock','ico-sm')} Histórico (${state.arquivadas.length})</button>
+      <button type="button" class="btn" data-action="nova-lista">${ic('plus','ico-sm')} Nova lista</button>
+    </div>
+  </div>
+  <div class="lists-grid">
+    ${state.listas.map(l=>{
+      const prev=l.itens.slice(0,3);
+      const receitaN=l.itens.filter(x=>x.receita).length;
+      return `<article class="card list-card ${l.id===state.ultimaListaId?'recente':''}" data-lista-card="${l.id}">
+        <div class="menu"><button type="button" class="btn-ico" data-action="menu-lista" data-id="${l.id}" aria-label="Opções da lista ${esc(l.nome)}" aria-expanded="${state.menuAberto===l.id}">${ic('more','ico-sm')}</button>
+          ${state.menuAberto===l.id?`<div class="menu-pop" role="menu">
+            <button type="button" role="menuitem" data-action="renomear-lista" data-id="${l.id}">${ic('pencil','ico-sm')} Renomear</button>
+            <button type="button" role="menuitem" data-action="duplicar-lista" data-id="${l.id}">${ic('copy','ico-sm')} Duplicar</button>
+            <button type="button" role="menuitem" data-action="excluir-lista" data-id="${l.id}" ${l.exemplo?'disabled':''}>${ic('trash','ico-sm')} Excluir${l.exemplo?' · Lista de exemplo':''}</button>
+          </div>`:''}
+        </div>
+        <h3 class="list-name" style="padding-right:36px">${esc(l.nome)}</h3>
+        <p class="muted" style="margin:0;font-size:13px">${l.itens.length} itens${receitaN?' · '+receitaN+' de receita':''}${l.id===state.ultimaListaId?' · <span class="badge badge-verde" style="font-size:11px;padding:1px 8px">última usada</span>':''}</p>
+        <ul class="preview">${prev.map(p=>`<li>${esc(p.nome)} · ${qu(p.quantidade,p.unidade)}</li>`).join('')}</ul>
+        <div class="list-foot">
+          <button type="button" class="btn btn-sec btn-sm" data-action="abrir-lista" data-id="${l.id}">Abrir lista</button>
+          <button type="button" class="btn-txt" data-action="ir-compras" data-id="${l.id}">${ic('cart','ico-sm')} Ir às compras</button>
+        </div>
+      </article>`;}).join('')}
+    <button type="button" class="card card-dash" data-action="nova-lista" style="cursor:pointer;color:var(--verde-hartura);font-weight:600">${ic('plus','ico-md')} Criar nova lista</button>
+  </div>
+  <footer class="shell-footer muted" style="font-size:12px;margin-top:24px;text-align:center">Listas de exemplo. Sem itens marcados até o mercado.</footer>`;
+}
+function viewListaDetalhe(){
+  const l=listaAtiva();
+  if(!l){state.nivelLista='raiz';return viewListas();}
+  const groups=groupBy(l.itens,'corredor',CORREDORES);
+  const editavel=!l.exemplo;
+  return `
+  <div class="page-head">
+    <div style="display:flex;gap:10px;align-items:center;min-width:0;flex:1">
+      <button type="button" class="btn-ico" data-action="voltar-listas" aria-label="Voltar às listas">${ic('arrowL','ico-lg')}</button>
+      <div style="min-width:0">
+        <h1 class="shelf-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${esc(l.nome)} <button type="button" class="btn-ico" data-action="renomear-lista" data-id="${l.id}" aria-label="Renomear lista">${ic('pencil','ico-sm')}</button></h1>
+        <p class="muted" style="margin:2px 0 0;font-size:14px">${l.itens.length} itens · atualizada agora</p>
+      </div>
+    </div>
+    <div class="fazer-rail-row">
+      <button type="button" class="btn btn-sec btn-sm" data-action="renomear-lista" data-id="${l.id}">Renomear</button>
+      ${editavel?`<button type="button" class="btn-danger-txt" data-action="excluir-lista" data-id="${l.id}">Excluir lista</button>`:''}
+      <button type="button" class="btn" data-action="ir-compras" data-id="${l.id}">${ic('cart','ico-sm')} Ir às compras</button>
+    </div>
+  </div>
+  ${state.marcasVisita?`<div class="mark-band"><span>3 itens marcados na última visita ao mercado</span><button type="button" class="btn-txt" data-action="ir-compras" data-id="${l.id}">Retomar no mercado</button></div>`:''}
+  ${l.itens.length===0?`<div class="card empty">${mascotSVG('curioso',80)}<p>Esta lista está vazia</p><small>Adicione o primeiro item para começar.</small><button type="button" class="btn btn-sec btn-sm" data-action="focar-nome">Adicionar primeiro item</button></div>`:
+  groups.map(g=>`
+    <div class="group-head"><span class="group-ico">${ic('leaf','ico-md')}</span><h3 class="group-name">${g.name}</h3><span class="group-count">${g.items.length} itens</span></div>
+    ${g.items.map(x=>`
+      <div class="row-item">
+        <div class="row-main">
+          <div class="row-name">${esc(x.nome)}${x.receita?'<span class="tag-recipe">de receita</span>':''}</div>
+          <div class="row-meta">${qu(x.quantidade,x.unidade)} · → ${x.destino}</div>
+        </div>
+        <div class="stepper">
+          <button type="button" data-action="lista-qty" data-id="${x.id}" data-d="-1" aria-label="Diminuir">${ic('minus','ico-sm')}</button>
+          <span>${fmtQ(x.quantidade)}<span class="unit">${pluralUnit(x.unidade,x.quantidade)}</span></span>
+          <button type="button" data-action="lista-qty" data-id="${x.id}" data-d="1" aria-label="Aumentar">${ic('plus','ico-sm')}</button>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn-ico" data-action="editar-item" data-id="${x.id}" aria-label="Editar ${esc(x.nome)}">${ic('pencil','ico-sm')}</button>
+          <button type="button" class="btn-ico" data-action="remover-item" data-id="${x.id}" aria-label="Remover ${esc(x.nome)}">${ic('trash','ico-sm')}</button>
+        </div>
+      </div>`).join('')}`).join('')}
+  <section class="card" style="margin-top:20px" aria-labelledby="add-h">
+    <h2 id="add-h" class="serif" style="margin:0;font-size:18px">Adicionar item</h2>
+    <p class="muted" style="margin:2px 0 12px;font-size:13px">O item entra no corredor e no destino escolhidos.</p>
+    <form id="form-add-lista" class="stack" style="display:flex;flex-direction:column;gap:12px">
+      <div class="field"><label class="label" for="add-nome">Nome do item</label><input class="input" id="add-nome" placeholder="Ex.: Cebola" autocomplete="off"></div>
+      <div class="desk-grid" style="gap:12px;grid-template-columns:1fr">
+        <div class="field"><span class="label">Quantidade</span><div class="stepper" style="justify-content:space-between"><button type="button" data-action="form-qty" data-d="-1" aria-label="Diminuir">${ic('minus','ico-sm')}</button><span id="add-qty-val">1</span><button type="button" data-action="form-qty" data-d="1" aria-label="Aumentar">${ic('plus','ico-sm')}</button></div></div>
+        <div class="field"><label class="label" for="add-un">Unidade</label><select class="input" id="add-un">${UNIDADES.map(u=>`<option value="${u}">${u}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><span class="label">Corredor</span><div class="chips-wrap" role="group" aria-label="Corredor">${CORREDORES.map((c,i)=>`<button type="button" class="chip chip-form" data-action="form-corredor" data-c="${c}" aria-pressed="${c==='Mercearia'}">${c}</button>`).join('')}</div></div>
+      <div class="field"><span class="label">Destino</span><div class="chips-wrap" role="group" aria-label="Destino">${LOCAIS.map(c=>`<button type="button" class="chip chip-form" data-action="form-destino" data-c="${c}" aria-pressed="${c==='Despensa'}">${c}</button>`).join('')}</div></div>
+      <button type="button" class="btn btn-block" data-action="adicionar-lista" id="btn-add-lista" disabled>Adicionar item</button>
+    </form>
+  </section>
+  ${l.exemplo?'':''}`;
+}
+function viewHistorico(){
+  return `
+  <div class="page-head">
+    <div style="display:flex;gap:10px;align-items:center;min-width:0">
+      <button type="button" class="btn-ico" data-action="voltar-listas" aria-label="Voltar às listas">${ic('arrowL','ico-lg')}</button>
+      <div style="min-width:0"><h1 class="shelf-title">Histórico de listas</h1><p class="muted" style="margin:2px 0 0;font-size:14px">${state.arquivadas.length} lista${state.arquivadas.length===1?'':'s'} arquivada${state.arquivadas.length===1?'':'s'}</p></div>
+    </div>
+  </div>
+  ${state.arquivadas.length===0?`<div class="card empty">${mascotSVG('curioso',80)}<p>Nenhuma lista arquivada ainda</p><small>Quando você arquivar uma lista concluída, ela aparece aqui.</small></div>`:
+  `<div class="lists-grid">${state.arquivadas.map(a=>`
+    <article class="card list-card">
+      <h3 class="list-name">${esc(a.nome)}</h3>
+      <p class="muted" style="margin:0;font-size:12px">Arquivada em ${a.arquivadaEm}</p>
+      <p style="margin:0;font-size:14px">${a.totalComprado} itens comprados</p>
+      <p class="muted" style="margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.resumoDestino)}</p>
+      <div class="list-foot">
+        <button type="button" class="btn btn-sec btn-sm" data-action="ver-arquivada" data-id="${a.id}">Ver itens</button>
+        <button type="button" class="btn-txt" data-action="reativar" data-id="${a.id}">Reativar</button>
+        <button type="button" class="btn-danger-txt" data-action="excluir-arquivada" data-id="${a.id}">Excluir</button>
+      </div>
+    </article>`).join('')}</div>`}`;
+}
+function viewArquivadaDetalhe(){
+  const a=state.arquivadas.find(x=>x.id===state.arquivadaAbertaId);
+  if(!a){state.nivelLista='historico';return viewHistorico();}
+  const groups=groupBy(a.itens,'corredor',CORREDORES);
+  return `
+  <div class="page-head">
+    <div style="display:flex;gap:10px;align-items:center;min-width:0">
+      <button type="button" class="btn-ico" data-action="ver-historico" aria-label="Voltar ao histórico">${ic('arrowL','ico-lg')}</button>
+      <div style="min-width:0"><h1 class="shelf-title">${esc(a.nome)}</h1><p class="muted" style="margin:2px 0 0;font-size:14px">Somente leitura</p></div>
+    </div>
+    <button type="button" class="btn" data-action="reativar" data-id="${a.id}">Reativar lista</button>
+  </div>
+  <div class="mark-band"><span>Lista arquivada em ${a.arquivadaEm} · ${a.totalComprado} itens comprados</span></div>
+  ${groups.map(g=>`
+    <div class="group-head"><span class="group-ico">${ic('leaf','ico-md')}</span><h3 class="group-name">${g.name}</h3><span class="group-count">${g.items.length} itens</span></div>
+    ${g.items.map(x=>`<div class="row-item"><div class="row-main"><div class="row-name">${esc(x.nome)}</div><div class="row-meta">${qu(x.quantidade,x.unidade)} · → ${x.destino}</div></div></div>`).join('')}`).join('')}`;
+}
+function viewPerfil(){
+  return `
+  <div class="page-head"><div><span class="eyebrow">${ic('user','ico-xs')} Perfil</span><h1 class="shelf-title">Perfil e impacto</h1><div class="shelf-line" style="max-width:120px"></div></div></div>
+  <div class="desk-grid">
+    <section class="card desk-8">
+      <div style="display:flex;gap:14px;align-items:center">
+        <div class="icon-chip" style="width:56px;height:56px;border-radius:50%;background:var(--verde-hartura);color:#fff;font-family:var(--serif);font-size:20px;font-weight:600">MR</div>
+        <div style="min-width:0"><h2 class="serif" style="margin:0;font-size:22px">Mari Ramos</h2><p class="muted" style="margin:2px 0 0;font-size:14px;overflow-wrap:break-word">mari.ramos@exemplo.com.br</p></div>
+      </div>
+      <div style="margin-top:14px">
+        ${[['Restrição vegetariana',false],['Evitar lactose',false],['Porções da casa: 4',true],['Notificações de validade',true]].map((s,i)=>`
+          <div class="setting-row"><span style="font-size:15px">${s[0]}</span><button type="button" class="toggle" role="switch" aria-checked="${s[1]}" aria-label="${s[0]}" data-action="toggle-setting"></button></div>`).join('')}
+      </div>
+    </section>
+    <aside class="desk-4" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card"><p class="label" style="margin:0">Desperdício evitado</p><p class="stat-val" style="margin:6px 0 0">7 kg</p><p class="helper" style="margin:4px 0 0">dados de exemplo</p></div>
+      <div class="card"><p class="label" style="margin:0">Compras concluídas</p><p class="stat-val" style="margin:6px 0 0">4</p><p class="helper" style="margin:4px 0 0">dados de exemplo</p></div>
+      <div class="card"><p class="label" style="margin:0">Receitas cozidas</p><p class="stat-val" style="margin:6px 0 0">9</p><p class="helper" style="margin:4px 0 0">dados de exemplo</p></div>
+    </aside>
+  </div>
+  <div class="card" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div style="min-width:0"><p style="margin:0;font-weight:600">Conheça a marca</p><p class="muted" style="margin:2px 0 0;font-size:14px">Símbolo, paleta, tipografia e mascote do hartura.</p></div>
+    <button type="button" class="btn btn-sec" data-action="ir-marca">Abrir tela Marca</button>
+  </div>
+  <footer class="shell-footer muted" style="font-size:12px;margin-top:24px;text-align:center">Indicadores de exemplo.</footer>`;
+}
+function viewMarca(){
+  const paleta=[['Verde hartura','#1E4A3C','#FFFFFF'],['Verde broto','#7FA86A','#22201C'],['Verde broto texto','#4A6B3E','#FFFFFF'],['Açafrão','#E9A93C','#22201C'],['Terracota','#C05B3C','#FFFFFF'],['Terracota texto','#A64A2E','#FFFFFF'],['Creme','#FBF6ED','#22201C'],['Areia','#F1E7D6','#22201C'],['Grafite','#22201C','#FFFFFF'],['Grafite suave','#6B655C','#FFFFFF']];
+  return `
+  <div class="page-head"><div><span class="eyebrow">${ic('sparkle','ico-xs')} Marca</span><h1 class="shelf-title">hartura.</h1><div class="shelf-line" style="max-width:120px"></div></div></div>
+  <section class="card" style="text-align:center;padding:28px 16px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--verde-hartura)">
+      ${symbolSVG(96)}
+      <div class="brand-word" style="font-size:44px">hartura<span class="dot">.</span></div>
+    </div>
+    <p style="margin:18px auto 0;max-width:520px;font-size:15px">Um H feito de prateleira, com alimentos apoiados nela. Cuidar da despensa é o começo de cada refeição.</p>
+    <p class="muted" style="margin:10px auto 0;max-width:520px;font-size:14px">O ponto final encerra a frase como uma refeição concluída: é a marca da saciedade, o próprio significado de hartura.</p>
+  </section>
+  <div class="desk-grid" style="margin-top:16px">
+    <section class="card desk-8"><h2 class="serif" style="margin:0 0 10px;font-size:20px">Versões</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+        <div style="text-align:center;color:var(--verde-hartura)">${symbolSVG(64)}<p class="helper" style="margin:4px 0 0">Cor</p></div>
+        <div style="background:var(--verde-hartura);padding:12px;border-radius:14px;text-align:center;color:#fff">${symbolSVG(64,true)}<p style="margin:4px 0 0;font-size:12px">Monocromática</p></div>
+        <div style="text-align:center;color:var(--verde-hartura)">${symbolSVG(24)}<p class="helper" style="margin:4px 0 0">Mínimo 24px</p></div>
+      </div>
+    </section>
+    <section class="card desk-4"><h2 class="serif" style="margin:0 0 6px;font-size:20px">Tipografia</h2>
+      <p class="serif" style="margin:0;font-size:28px;font-weight:600">Fraunces 600</p><p class="muted" style="margin:4px 0 0;font-size:14px">Títulos, wordmark e números grandes.</p>
+      <p style="margin:10px 0 0;font-size:15px;font-weight:600">Plus Jakarta Sans</p><p class="muted" style="margin:2px 0 0;font-size:13px">Interface, textos e rótulos.</p></section>
+  </div>
+  <section class="card" style="margin-top:16px"><h2 class="serif" style="margin:0 0 10px;font-size:20px">Paleta</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+      ${paleta.map(p=>`<div style="display:flex;gap:10px;align-items:center;min-width:0"><span class="sw" style="background:${p[1]};border:1px solid var(--areia)"></span><div style="min-width:0"><div style="font-size:13px;font-weight:600">${p[0]}</div><div class="muted mono" style="font-size:12px">${p[1]}</div></div></div>`).join('')}
+    </div></section>
+  <section class="card" style="margin-top:16px"><h2 class="serif" style="margin:0 0 10px;font-size:20px">Mascote Fulô</h2>
+    <p class="muted" style="margin:0 0 12px;font-size:14px">Um pote com broto que aparece em dicas e estados vazios. Nunca substitui o logo.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      ${['padrao','curioso','comemorando','atento'].map(v=>`<div style="text-align:center">${mascotSVG(v,80)}<p class="helper" style="margin:4px 0 0;text-transform:capitalize">${v}</p></div>`).join('')}
+    </div>
+    <p class="helper" style="margin:12px 0 0">Use em dicas, estados vazios, toasts de sucesso e 40px no detalhe da receita.</p>
+  </section>
+  <section class="card" style="margin-top:16px"><h2 class="serif" style="margin:0 0 10px;font-size:20px">Contraste verificado</h2>
+    <table class="table-simple"><thead><tr><th>Par</th><th>Razão</th><th>Uso</th></tr></thead><tbody>
+      <tr><td>Grafite sobre creme</td><td>14,9:1</td><td>Texto corrido</td></tr>
+      <tr><td>Verde broto texto sobre creme</td><td>5,4:1</td><td>Texto verde</td></tr>
+      <tr><td>Terracota texto sobre creme</td><td>5,2:1</td><td>Validade crítica</td></tr>
+      <tr><td>Grafite sobre açafrão</td><td>8,7:1</td><td>Botão de destaque</td></tr>
+      <tr><td>Branco sobre verde hartura</td><td>10,5:1</td><td>Ação primária</td></tr>
+    </tbody></table></section>
+  <section class="card" style="margin-top:16px"><h2 class="serif" style="margin:0 0 10px;font-size:20px">Quatro princípios</h2>
+    <div class="desk-grid" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div class="principle">${ic('check','ico-md')}<div><strong>Prateleira</strong><p class="muted" style="margin:2px 0 0;font-size:14px">Organização visível do que se tem.</p></div></div>
+      <div class="principle">${ic('leaf','ico-md')}<div><strong>Frescor</strong><p class="muted" style="margin:2px 0 0;font-size:14px">Verdes calmos, sem alarme.</p></div></div>
+      <div class="principle">${ic('alert','ico-md')}<div><strong>Clareza</strong><p class="muted" style="margin:2px 0 0;font-size:14px">Validade dita com precisão.</p></div></div>
+      <div class="principle">${ic('home','ico-md')}<div><strong>Acolhimento</strong><p class="muted" style="margin:2px 0 0;font-size:14px">Direto, sem culpa.</p></div></div>
+    </div></section>
+  <button type="button" class="btn btn-sec" style="margin-top:16px" data-action="nav" data-tela="perfil">Voltar ao perfil</button>`;
+}
+
+/* ============ DIALOGS ============ */
+function openLayer(html,z='top',onMount){
+  const back=document.createElement('div');
+  back.className=`dialog-back ${z}`;back.innerHTML=html;
+  back.dataset.layer='dialog';
+  document.getElementById('layers').appendChild(back);
+  const first=back.querySelector('input,button,select');
+  if(first)first.focus();
+  back.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){back.dispatchEvent(new CustomEvent('esc',{bubbles:false}));}
+    if(e.key==='Tab'){trapFocus(e,back);}
+  });
+  if(onMount)onMount(back);
+  return back;
+}
+function closeLayer(el){if(el&&el.parentNode)el.parentNode.removeChild(el);}
+function trapFocus(e,root){
+  const f=[...root.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled);
+  if(!f.length)return;
+  const first=f[0],last=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+}
+function dialogEstoque(){
+  const back=openLayer(`
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-est-h">
+    <h2 id="dlg-est-h" class="serif" style="margin:0;font-size:22px">Adicionar item ao estoque</h2>
+    <p class="muted" style="margin:4px 0 14px;font-size:14px">O item entra no local escolhido com validade estimada.</p>
+    <form id="form-est" style="display:flex;flex-direction:column;gap:14px">
+      <div class="field"><label class="label" for="est-nome">Nome</label><input class="input" id="est-nome" required placeholder="Ex.: Manteiga"><span class="helper">Use o nome como aparece na embalagem.</span></div>
+      <div class="field"><span class="label">Quantidade</span><div class="stepper"><button type="button" data-d="-1" data-qty-est aria-label="Diminuir">${ic('minus','ico-sm')}</button><span id="est-qty">1</span><button type="button" data-d="1" data-qty-est aria-label="Aumentar">${ic('plus','ico-sm')}</button></div></div>
+      <div class="field"><label class="label" for="est-un">Unidade</label><select class="input" id="est-un">${UNIDADES.map(u=>`<option value="${u}">${u}</option>`).join('')}</select></div>
+      <div class="field"><label class="label" for="est-val">Validade</label><input class="input" id="est-val" type="date"><span class="helper">Opcional. Sem data, a validade é estimada pelo local.</span></div>
+      <div class="field"><span class="label">Local</span><div class="chips-wrap" role="group" aria-label="Local obrigatório">${LOCAIS.map((l,i)=>`<button type="button" class="chip chip-form" data-local-pick="${l}" aria-pressed="${i===0}">${l}</button>`).join('')}</div></div>
+      <div class="dialog-foot"><button type="button" class="btn btn-sec" data-close>Cancelar</button><button type="submit" class="btn">Guardar item</button></div>
+    </form>
+  </div>`,'top',(root)=>{
+    let qty=1,local='Geladeira';
+    const q=root.querySelector('#est-qty');
+    root.querySelectorAll('[data-qty-est]').forEach(b=>b.addEventListener('click',()=>{qty=Math.max(1,qty+Number(b.dataset.d));q.textContent=qty}));
+    root.querySelectorAll('[data-local-pick]').forEach(b=>b.addEventListener('click',()=>{local=b.dataset.localPick;root.querySelectorAll('[data-local-pick]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+    root.querySelector('[data-close]').addEventListener('click',()=>closeLayer(root));
+    root.addEventListener('esc',()=>closeLayer(root));
+    root.addEventListener('click',e=>{if(e.target===root)closeLayer(root)});
+    root.querySelector('#form-est').addEventListener('submit',e=>{
+      e.preventDefault();
+      const nome=root.querySelector('#est-nome').value.trim();
+      if(!nome){toast('Informe o nome do item.');return}
+      const un=root.querySelector('#est-un').value;
+      const val=root.querySelector('#est-val').value;
+      let status='ok',validade='Em dia',estimada=true;
+      if(val){
+        const d=new Date(val+'T00:00:00');const hoje=new Date('2026-12-01T00:00:00');
+        const diff=Math.round((d-hoje)/86400000);
+        if(diff<0){status='expired';validade=`Vencido há ${-diff} dias`}
+        else if(diff===0){status='today';validade=`Vence hoje · 01/12`}
+        else if(diff<=3){status='soon';validade=`Vence em ${diff} dias`}
+        estimada=false;
+      } else {
+        const d=DIAS_ESTIMADOS[local];
+        validade=`Vence em ${d} dias`;
+        status=d<=3?'soon':'ok';
+        if(status==='ok')validade='Em dia';
+      }
+      state.estoque.unshift({id:uid(),nome,quantidade:qty,unidade:un,local,status,validade,estimada});
+      closeLayer(root);
+      render();
+      toast(`Item guardado na ${local}`,{mascot:true});
+    });
+  });
+}
+function dialogNovaLista(){
+  const back=openLayer(`
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-nl-h">
+    <h2 id="dlg-nl-h" class="serif" style="margin:0;font-size:22px">Nova lista</h2>
+    <p class="muted" style="margin:4px 0 14px;font-size:14px">Dê um nome e comece pelos itens que precisa comprar.</p>
+    <form id="form-nl" style="display:flex;flex-direction:column;gap:14px">
+      <div class="field"><label class="label" for="nl-nome">Nome da lista</label><input class="input" id="nl-nome" placeholder="Ex.: Churrasco de sábado" autocomplete="off"><span class="helper">Um nome curto ajuda a encontrar depois.</span></div>
+      <div class="chips-wrap" role="group" aria-label="Sugestões de nome">${['Feira da semana','Reposição','Churrasco','Café da manhã'].map(s=>`<button type="button" class="chip chip-form" data-sug="${s}">${s}</button>`).join('')}</div>
+      <div class="dialog-foot"><button type="button" class="btn btn-sec" data-close>Cancelar</button><button type="submit" class="btn">Criar lista</button></div>
+    </form>
+  </div>`,'top',(root)=>{
+    root.querySelector('[data-close]').addEventListener('click',()=>closeLayer(root));
+    root.addEventListener('esc',()=>closeLayer(root));
+    root.addEventListener('click',e=>{if(e.target===root)closeLayer(root)});
+    root.querySelectorAll('[data-sug]').forEach(b=>b.addEventListener('click',()=>{root.querySelector('#nl-nome').value=b.dataset.sug}));
+    root.querySelector('#form-nl').addEventListener('submit',e=>{
+      e.preventDefault();
+      const nome=root.querySelector('#nl-nome').value.trim()||'Nova lista';
+      const nova={id:uid(),nome,exemplo:false,itens:[]};
+      state.listas.push(nova);
+      state.listaAtivaId=nova.id;state.ultimaListaId=nova.id;
+      state.telaAtual='listas';state.nivelLista='detalhe';
+      closeLayer(root);render();
+      toast(`Lista "${nome}" criada`);
+    });
+  });
+}
+function dialogRenomear(id){
+  const l=state.listas.find(x=>x.id===id);if(!l)return;
+  const root=openLayer(`
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-rn-h">
+    <h2 id="dlg-rn-h" class="serif" style="margin:0;font-size:22px">Renomear lista</h2>
+    <form id="form-rn" style="display:flex;flex-direction:column;gap:14px;margin-top:12px">
+      <div class="field"><label class="label" for="rn-nome">Nome</label><input class="input" id="rn-nome" value="${esc(l.nome)}" required></div>
+      <div class="dialog-foot"><button type="button" class="btn btn-sec" data-close>Cancelar</button><button type="submit" class="btn">Salvar nome</button></div>
+    </form></div>`,'top',(r)=>{
+    r.querySelector('[data-close]').addEventListener('click',()=>closeLayer(r));
+    r.addEventListener('esc',()=>closeLayer(r));
+    r.querySelector('#form-rn').addEventListener('submit',e=>{e.preventDefault();const v=r.querySelector('#rn-nome').value.trim();if(v)l.nome=v;state.menuAberto=null;closeLayer(r);render();toast('Lista renomeada');});
+  });
+}
+function dialogEditarItem(id){
+  const l=listaAtiva();const x=l&&l.itens.find(i=>i.id===id);if(!x)return;
+  const root=openLayer(`
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-ei-h">
+    <h2 id="dlg-ei-h" class="serif" style="margin:0;font-size:22px">Editar item</h2>
+    <form id="form-ei" style="display:flex;flex-direction:column;gap:14px;margin-top:12px">
+      <div class="field"><label class="label" for="ei-nome">Nome</label><input class="input" id="ei-nome" value="${esc(x.nome)}" required></div>
+      <div class="desk-grid" style="grid-template-columns:1fr 1fr;gap:12px">
+        <div class="field"><label class="label" for="ei-q">Quantidade</label><input class="input" id="ei-q" type="number" min="0.1" step="0.1" value="${x.quantidade}"></div>
+        <div class="field"><label class="label" for="ei-u">Unidade</label><select class="input" id="ei-u">${UNIDADES.map(u=>`<option ${u===x.unidade?'selected':''} value="${u}">${u}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label class="label" for="ei-c">Corredor</label><select class="input" id="ei-c">${CORREDORES.map(c=>`<option ${c===x.corredor?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="field"><label class="label" for="ei-d">Destino</label><select class="input" id="ei-d">${LOCAIS.map(c=>`<option ${c===x.destino?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="dialog-foot"><button type="button" class="btn btn-sec" data-close>Cancelar</button><button type="submit" class="btn">Salvar</button></div>
+    </form></div>`,'top',(r)=>{
+    r.querySelector('[data-close]').addEventListener('click',()=>closeLayer(r));
+    r.addEventListener('esc',()=>closeLayer(r));
+    r.querySelector('#form-ei').addEventListener('submit',e=>{
+      e.preventDefault();
+      x.nome=r.querySelector('#ei-nome').value.trim()||x.nome;
+      x.quantidade=Math.max(0.1,Number(r.querySelector('#ei-q').value)||1);
+      x.unidade=r.querySelector('#ei-u').value;
+      x.corredor=r.querySelector('#ei-c').value;
+      x.destino=r.querySelector('#ei-d').value;
+      closeLayer(r);render();toast('Item atualizado');
+    });
+  });
+}
+function confirmDialog(title,text,okLabel,onOk,danger){
+  const root=openLayer(`
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-cf-h">
+    <h2 id="dlg-cf-h" class="serif" style="margin:0;font-size:20px">${title}</h2>
+    <p class="muted" style="margin:6px 0 0;font-size:14px">${text}</p>
+    <div class="dialog-foot"><button type="button" class="btn btn-sec" data-close>Cancelar</button><button type="button" class="${danger?'btn btn-danger-txt':'btn'}" data-ok style="${danger?'background:var(--terracota-texto);color:#fff':''}">${okLabel}</button></div>
+  </div>`,'top',(r)=>{
+    r.querySelector('[data-close]').addEventListener('click',()=>closeLayer(r));
+    r.addEventListener('esc',()=>closeLayer(r));
+    r.querySelector('[data-ok]').addEventListener('click',()=>{closeLayer(r);onOk();});
+  });
+}
+
+function dialogConfirmarExclusao(id,origemEl){
+  const x=state.estoque.find(i=>i.id===id);if(!x)return;
+  const root=openLayer(`
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-ex-h">
+    <h2 id="dlg-ex-h" class="serif" style="margin:0;font-size:22px">Excluir item?</h2>
+    <p class="muted" style="margin:6px 0 14px;font-size:14px">O item sai do seu estoque. Essa ação pode ser desfeita logo depois.</p>
+    <div class="del-ctx">
+      <div class="del-ctx-txt"><strong>${esc(x.nome)}</strong><span>${qu(x.quantidade,x.unidade)} · ${x.local}</span></div>
+      <span class="tag-validade ${x.status==='ok'?'badge-verde':x.status==='soon'?'badge-acafrao':'badge-terra'}">${esc(x.validade)}</span>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-sec" data-close>Cancelar</button>
+      <button type="button" class="btn btn-destrutivo" data-ok>Excluir item</button>
+    </div>
+  </div>`,'top',(r)=>{
+    const fechar=()=>{closeLayer(r);if(origemEl&&origemEl.isConnected)origemEl.focus();};
+    r.querySelector('[data-close]').addEventListener('click',fechar);
+    r.addEventListener('esc',fechar);
+    r.addEventListener('click',e=>{if(e.target===r)fechar();});
+    r.querySelector('[data-ok]').addEventListener('click',()=>{
+      closeLayer(r);
+      excluirEstoque(id);
+    });
+  });
+}
+let undoBuf=null,undoTimer=null;
+function excluirEstoque(id){
+  const idx=state.estoque.findIndex(i=>i.id===id);if(idx<0)return;
+  const [copia]=state.estoque.splice(idx,1);
+  undoBuf={item:{...copia},index:idx};
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(()=>{undoBuf=null;},6000);
+  render();
+  toastUndo('Item excluído',()=>desfazerExclusao());
+}
+function desfazerExclusao(){
+  if(!undoBuf)return;
+  const pos=Math.min(undoBuf.index,state.estoque.length);
+  state.estoque.splice(pos,0,undoBuf.item);
+  undoBuf=null;clearTimeout(undoTimer);
+  render();
+  toast('Exclusão desfeita');
+}
+function toastUndo(msg,fn){
+  const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');
+  t.innerHTML=`<span style="flex:1">${esc(msg)}</span>`;
+  const b=document.createElement('button');b.type='button';b.textContent='Desfazer';
+  b.style.minHeight='44px';
+  b.addEventListener('click',()=>{fn();t.remove();});
+  t.appendChild(b);
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>t.remove(),6000);
+}
+function dialogEditarEstoque(id){
+  const x=state.estoque.find(i=>i.id===id);if(!x)return;
+  const sel=(v)=>v;
+  let qty=x.quantidade, unit=x.unidade, local=x.local;
+  const root=openLayer(`
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-ee-h">
+    <h2 id="dlg-ee-h" class="serif" style="margin:0;font-size:22px">Editar item</h2>
+    <p class="muted" style="margin:4px 0 14px;font-size:14px">Ajuste quantidade, unidade, validade ou onde ele está guardado.</p>
+    <form id="form-ee" style="display:flex;flex-direction:column;gap:14px">
+      <div class="field"><label class="label" for="ee-nome">Nome</label><input class="input" id="ee-nome" value="${esc(x.nome)}" required></div>
+      <div class="field"><span class="label">Quantidade</span>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="stepper"><button type="button" data-ee="qty" data-d="-1" aria-label="Diminuir">${ic('minus','ico-sm')}</button>
+          <input class="input" id="ee-q" type="number" min="1" step="1" value="${qty}" style="width:90px;min-height:36px"><button type="button" data-ee="qty" data-d="1" aria-label="Aumentar">${ic('plus','ico-sm')}</button></div>
+        </div>
+      </div>
+      <div class="field"><span class="label">Unidade</span><div class="filter-chips" role="group" aria-label="Unidade">${UNIDADES.map(u=>`<button type="button" class="chip chip-form" data-ee="unit" data-v="${u}" aria-pressed="${u===unit}">${u}</button>`).join('')}</div></div>
+      <div class="field"><label class="label" for="ee-val">Validade</label><input class="input" id="ee-val" type="date" value="${x.dataValidade||''}"><span class="helper">Deixe em branco para estimar pelo local.</span></div>
+      <div class="field"><span class="label">Local</span><div class="filter-chips" role="group" aria-label="Local">${LOCAIS.map(l=>`<button type="button" class="chip chip-form" data-ee="local" data-v="${l}" aria-pressed="${l===local}">${ic(LOCAL_ICON[l],'ico-xs')} ${l}</button>`).join('')}</div></div>
+      <div class="dialog-foot"><button type="button" class="btn-txt-danger" data-ee="excluir">Excluir item</button><button type="button" class="btn btn-sec" data-close>Cancelar</button><button type="submit" class="btn" id="ee-save">Salvar alterações</button></div>
+    </form>
+  </div>`,'top',(r)=>{
+    const nome=r.querySelector('#ee-nome');
+    const save=r.querySelector('#ee-save');
+    const upd=()=>{save.disabled=!nome.value.trim()};
+    nome.addEventListener('input',upd);upd();
+    r.querySelector('[data-close]').addEventListener('click',()=>closeLayer(r));
+    r.addEventListener('esc',()=>closeLayer(r));
+    r.addEventListener('click',e=>{
+      const b=e.target.closest('[data-ee]');if(!b)return;
+      const k=b.dataset.ee;
+      if(k==='excluir'){closeLayer(r);dialogConfirmarExclusao(x.id,b);return;}
+      if(k==='qty'){qty=Math.max(1,qty+Number(b.dataset.d));r.querySelector('#ee-q').value=qty;return;}
+      if(k==='unit'){unit=b.dataset.v;r.querySelectorAll('[data-ee="unit"]').forEach(x2=>x2.setAttribute('aria-pressed',x2===b));return;}
+      if(k==='local'){local=b.dataset.v;r.querySelectorAll('[data-ee="local"]').forEach(x2=>x2.setAttribute('aria-pressed',x2===b));}
+    });
+    r.querySelector('#form-ee').addEventListener('submit',e=>{
+      e.preventDefault();
+      const n=nome.value.trim();if(!n)return;
+      const qv=Math.max(1,Number(r.querySelector('#ee-q').value)||qty);
+      const val=r.querySelector('#ee-val').value;
+      x.nome=n;x.quantidade=qv;x.unidade=unit;x.local=local;
+      if(val){
+        x.dataValidade=val;x.estimada=false;
+        const d=new Date(val+'T00:00:00');const hoje=new Date('2026-12-01T00:00:00');
+        const diff=Math.round((d-hoje)/86400000);
+        if(diff<0){x.status='expired';x.validade=`Vencido há ${-diff} dias`}
+        else if(diff===0){x.status='today';x.validade='Vence hoje · 01/12'}
+        else if(diff<=3){x.status='soon';x.validade=`Vence em ${diff} dias`}
+        else {x.status='ok';x.validade='Em dia'}
+      } else {
+        x.dataValidade=null;x.estimada=true;
+        const d=DIAS_ESTIMADOS[local];
+        x.status=d<=3?'soon':'ok';
+        x.validade=d<=3?`Vence em ${d} dias`:'Em dia';
+      }
+      closeLayer(r);render();toast('Item atualizado');
+    });
+    nome.focus();
+  });
+}
+/* ============ LIST ACTIONS ============ */
+function addListaItemFromForm(){
+  const l=listaAtiva();if(!l)return;
+  const nome=document.getElementById('add-nome').value.trim();
+  if(!nome)return;
+  const q=Number(document.getElementById('add-qty-val').textContent)||1;
+  const un=document.getElementById('add-un').value;
+  const corr=formState.corredor, dest=formState.destino;
+  l.itens.push({id:uid(),nome,quantidade:q,unidade:un,corredor:corr,destino:dest,receita:false});
+  render();toast(`${nome} adicionado à lista`);
+}
+const formState={qty:1,corredor:'Mercearia',destino:'Despensa'};
+
+/* ============ MERCADO ============ */
+function abrirMercado(listaId){
+  const l=state.listas.find(x=>x.id===listaId);if(!l)return;
+  state.mercado={listaId,marcados:new Set(),addOpen:false,addQty:1,addCorr:'Mercearia',addDest:'Despensa'};
+  state.ultimaListaId=l.id;
+  renderMercado();
+}
+function fecharMercado(force){
+  state.mercado=null;
+  document.querySelectorAll('.overlay').forEach(o=>o.remove());
+}
+function renderMercado(){
+  const m=state.mercado;if(!m)return;
+  const l=state.listas.find(x=>x.id===m.listaId);
+  const total=l.itens.length;
+  const done=m.marcados.size;
+  const pct=total?Math.round(done/total*100):0;
+  const pend=l.itens;
+  let ov=document.querySelector('.overlay');
+  if(!ov){ov=document.createElement('div');ov.className='overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Modo mercado');document.getElementById('layers').appendChild(ov);}
+  ov.innerHTML=`
+  <div class="market-col" style="min-height:0">
+    <header class="market-head">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0">
+        <button type="button" class="btn-ico" data-mk="sair" aria-label="Sair do modo mercado">${ic('x','ico-lg')}</button>
+        <span class="muted" style="font-size:14px;overflow-wrap:break-word;min-width:0;text-align:right">${esc(l.nome)}</span>
+      </div>
+      <p class="market-count">${done} de ${total} comprados</p>
+      <div class="progress" aria-hidden="true"><span style="width:${pct}%"></span></div>
+    </header>
+    <div class="market-body">
+      ${pend.length===0?`<div class="empty">${mascotSVG('curioso',80)}<p>Esta lista está vazia</p></div>`:pend.map(x=>{
+        const c=m.marcados.has(x.id);
+        return `<button type="button" class="mrow" role="checkbox" aria-checked="${c}" data-mk="toggle" data-id="${x.id}" style="${c?'':''}">
+          <span class="cb" aria-hidden="true">${c?ic('check','ico-sm'):''}</span>
+          <span style="flex:1;min-width:0"><span class="mname" style="display:block">${esc(x.nome)}</span><span class="mmeta" style="display:block">${qu(x.quantidade,x.unidade)} · → ${x.destino}</span></span>
+        </button>`;}).join('')}
+    </div>
+    ${m.addOpen?`<section class="market-add" aria-label="Adicionar item durante o mercado">
+      <div class="field"><label class="label" for="mk-nome">Nome</label><input class="input" id="mk-nome" placeholder="Ex.: Sabão em pó" autocomplete="off"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <div class="stepper"><button type="button" data-mk="qty" data-d="-1" aria-label="Diminuir">${ic('minus','ico-sm')}</button><span>${m.addQty}</span><button type="button" data-mk="qty" data-d="1" aria-label="Aumentar">${ic('plus','ico-sm')}</button></div>
+        <select class="input" id="mk-un" style="width:auto;flex:1;min-width:120px">${UNIDADES.map(u=>`<option>${u}</option>`).join('')}</select>
+      </div>
+      <div class="chips" role="group" aria-label="Corredor">${CORREDORES.map(c=>`<button type="button" class="chip chip-form" data-mk="corr" data-c="${c}" aria-pressed="${m.addCorr===c}">${c}</button>`).join('')}</div>
+      <div class="chips" role="group" aria-label="Destino">${LOCAIS.map(c=>`<button type="button" class="chip chip-form" data-mk="dest" data-c="${c}" aria-pressed="${m.addDest===c}">${c}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn btn-sec btn-sm" data-mk="add-cancel">Cancelar</button><button type="button" class="btn btn-sm" data-mk="add-ok">Adicionar</button></div>
+    </section>`:''}
+    <footer class="market-foot">
+      <span class="muted" style="font-size:14px">${done} marcados</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-sec btn-sm" data-mk="add-open">${ic('plus','ico-sm')} Adicionar item</button>
+        <button type="button" class="btn btn-sm" data-mk="finalizar" ${done===0?'disabled':''}>${done===0?'Marque o que você comprou':'Finalizar compra'}</button>
+      </div>
+    </footer>
+  </div>`;
+  ov.dataset.mercado='1';
+}
+
+/* ============ FINALIZAÇÃO ============ */
+function abrirFinalizacao(){
+  const m=state.mercado;if(!m)return;
+  const l=state.listas.find(x=>x.id===m.listaId);
+  const comprados=l.itens.filter(x=>m.marcados.has(x.id));
+  if(comprados.length===0){toast('Marque ao menos um item.');return}
+  const byDest={};comprados.forEach(x=>byDest[x.destino]=(byDest[x.destino]||0)+1);
+  const resumo=Object.entries(byDest).map(([k,v])=>`${k} ${v}`).join(' · ');
+  const root=openLayer(`
+  <div class="sheet-back" role="dialog" aria-modal="true" aria-labelledby="fin1-h" style="z-index:10100">
+    <div class="sheet" style="max-width:520px">
+      <h2 id="fin1-h" class="serif" style="margin:0;font-size:22px">${comprados.length} ${comprados.length===1?'item comprado':'itens comprados'}</h2>
+      <p class="muted" style="margin:4px 0 12px;font-size:14px">Resumo por destino: ${resumo}</p>
+      <div class="setting-row"><span style="font-size:15px">Adicionar ao estoque</span><button type="button" class="toggle" role="switch" aria-checked="true" id="tg-estoque" aria-label="Adicionar ao estoque"></button></div>
+      <p class="helper" style="margin:8px 0 0">A validade será estimada pelo local e você pode ajustar depois.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+        <button type="button" class="btn btn-block" id="fin-ok">Confirmar e atualizar estoque</button>
+        <button type="button" class="btn btn-sec btn-block" id="fin-cancel">Cancelar</button>
+      </div>
+    </div>
+  </div>`,'top',(r)=>{
+    const tg=r.querySelector('#tg-estoque');
+    tg.addEventListener('click',()=>tg.setAttribute('aria-checked',tg.getAttribute('aria-checked')==='true'?'false':'true'));
+    r.querySelector('#fin-cancel').addEventListener('click',()=>closeLayer(r));
+    r.addEventListener('esc',()=>closeLayer(r));
+    r.querySelector('#fin-ok').addEventListener('click',()=>{
+      if(state.processando)return;state.processando=true;
+      const addStock=tg.getAttribute('aria-checked')==='true';
+      closeLayer(r);
+      try{
+        if(addStock){
+          comprados.forEach(x=>{
+            const ex=state.estoque.find(e=>e.nome.toLowerCase()===x.nome.toLowerCase()&&e.local===x.destino&&e.unidade===x.unidade);
+            if(ex){ex.quantidade=ex.quantidade+x.quantidade;}
+            else{
+              const d=DIAS_ESTIMADOS[x.destino]||60;
+              state.estoque.push({id:uid(),nome:x.nome,quantidade:x.quantidade,unidade:x.unidade,local:x.destino,status:d<=3?'soon':'ok',validade:d<=3?`Vence em ${d} dias`:'Em dia',estimada:true});
+            }
+          });
+        }
+        l.itens=l.itens.filter(x=>!m.marcados.has(x.id));
+        m.marcados=new Set();
+        perguntarArquivo(l,comprados,resumo,addStock);
+      } finally {state.processando=false;}
+    });
+  });
+}
+function perguntarArquivo(l,comprados,resumoFin,addStock){
+  const byDest={};comprados.forEach(x=>byDest[x.destino]=(byDest[x.destino]||0)+1);
+  const resumo=Object.entries(byDest).map(([k,v])=>`${k} ${v}`).join(' · ');
+  openLayer(`
+  <div class="sheet-back top" role="dialog" aria-modal="true" aria-labelledby="arq-h" style="z-index:10300">
+    <div class="sheet" style="max-width:520px">
+      <h2 id="arq-h" class="serif" style="margin:0;font-size:22px">Lista concluída</h2>
+      <p style="margin:6px 0 0;font-size:15px">Os itens foram para o estoque. Quer guardar esta lista no histórico?</p>
+      <p class="muted" style="margin:8px 0 0;font-size:14px">${comprados.length} itens comprados · ${resumo}</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+        <button type="button" class="btn btn-block" id="arq-sim">Arquivar lista</button>
+        <button type="button" class="btn btn-sec btn-block" id="arq-nao">Manter ativa</button>
+      </div>
+    </div>
+  </div>`,'top',(r)=>{
+    r.querySelector('#arq-sim').addEventListener('click',()=>{
+      state.arquivadas.unshift({id:uid(),nome:l.nome,arquivadaEm:TODAY.slice(0,10),totalComprado:comprados.length,resumoDestino:resumo,itens:comprados.map(x=>({nome:x.nome,quantidade:x.quantidade,unidade:x.unidade,corredor:x.corredor,destino:x.destino}))});
+      state.listas=state.listas.filter(x=>x.id!==l.id);
+      if(state.ultimaListaId===l.id)state.ultimaListaId=state.listas[0]?.id;
+      closeLayer(r);
+      fecharMercado(true);
+      state.telaAtual='listas';state.nivelLista='raiz';render();
+      toast('Lista arquivada. Você encontra ela no histórico.',{action:{label:'Ver histórico',fn:()=>{state.telaAtual='listas';state.nivelLista='historico';render();}}});
+    });
+    r.querySelector('#arq-nao').addEventListener('click',()=>{
+      closeLayer(r);
+      fecharMercado(true);
+      render();
+      toast(`Estoque atualizado: ${comprados.length} itens guardados`,{action:{label:'Ver estoque',fn:()=>{state.filtroLocal='Todos';state.filtroStatus='Todos';changeScreen('estoque')}}});
+    });
+  });
+}
+function tentarSairMercado(){
+  openLayer(`
+  <div class="dialog-back top" style="z-index:10400" role="dialog" aria-modal="true">
+  <div class="dialog" aria-labelledby="sair-h">
+    <h2 id="sair-h" class="serif" style="margin:0;font-size:20px">Sair sem finalizar?</h2>
+    <p class="muted" style="margin:6px 0 0;font-size:14px">Suas marcações ficam salvas na lista.</p>
+    <div class="dialog-foot"><button type="button" class="btn btn-sec" data-close>Continuar comprando</button><button type="button" class="btn" data-ok>Sair do mercado</button></div>
+  </div></div>`,'top',(r)=>{
+    // wrap: openLayer already adds dialog-back; use inner dialog
+    const back=r;
+    back.querySelector('[data-close]').addEventListener('click',()=>closeLayer(back));
+    back.querySelector('[data-ok]').addEventListener('click',()=>{closeLayer(back);fecharMercado(true);render();});
+    back.addEventListener('esc',()=>closeLayer(back));
+  });
+}
+
+/* ============ DELEGATED EVENTS ============ */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-action],[data-mk]');
+  if(!t)return;
+  const a=t.dataset.action;
+  if(t.dataset.mk){handleMarket(t);return;}
+  switch(a){
+    case 'nav':
+      state.menuAberto=null;
+      state.receitaAberta=null;
+      state.nivelLista='raiz';
+      state.telaAtual=t.dataset.tela;
+      render();break;
+    case 'filtro-local':
+      state.filtroLocal=t.dataset.local;
+      if(state.telaAtual==='inicio'){state.telaAtual='estoque';}
+      else if(state.telaAtual==='estoque'){/* stay */}
+      render();break;
+    case 'filtro-status':
+      state.filtroStatus=t.dataset.status;
+      if(state.telaAtual!=='estoque'){state.telaAtual='estoque';state.filtroLocal='Todos';}
+      render();break;
+    case 'limpar-filtros':
+      state.filtroLocal='Todos';state.filtroStatus='Todos';render();break;
+    case 'remover-filtro-local':
+      state.filtroLocal='Todos';render();break;
+    case 'remover-filtro-status':
+      state.filtroStatus='Todos';render();break;
+    case 'editar-estoque':
+      dialogEditarEstoque(t.dataset.id);break;
+    case 'excluir-item':
+      dialogConfirmarExclusao(t.dataset.id,t);break;
+    case 'desfazer-exclusao':
+      desfazerExclusao();break;
+    case 'estoque-qty':{
+      const it=state.estoque.find(x=>x.id===t.dataset.id);if(it){it.quantidade=Math.max(0,+(it.quantidade+Number(t.dataset.d)*(it.unidade==='kg'||it.unidade==='L'?0.5:1)).toFixed(2));if(it.quantidade===0){state.estoque=state.estoque.filter(x=>x!==it);toast('Item removido do estoque');}}
+      render();break;}
+    case 'colocar-lista':{
+      const alvo=state.listas.find(l=>l.id===state.ultimaListaId)||state.listas[0];
+      if(!alvo){toast('Crie uma lista primeiro.');break;}
+      const itens=state.estoque.filter(i=>i.status==='expired'||i.status==='today');
+      itens.forEach(i=>alvo.itens.push({id:uid(),nome:i.nome,quantidade:i.quantidade,unidade:i.unidade,corredor:corredorDe(i.local),destino:i.local,receita:false}));
+      toast(`${itens.length} itens colocados em "${alvo.nome}"`);
+      render();break;}
+    case 'abrir-dialog-estoque':
+      dialogEstoque();break;
+    case 'nova-lista':
+      dialogNovaLista();break;
+    case 'abrir-lista':
+      state.listaAtivaId=t.dataset.id;state.ultimaListaId=t.dataset.id;state.telaAtual='listas';state.nivelLista='detalhe';state.menuAberto=null;render();break;
+    case 'ir-compras':
+      state.ultimaListaId=t.dataset.id;state.menuAberto=null;abrirMercado(t.dataset.id);break;
+    case 'voltar-listas':
+      state.nivelLista='raiz';state.menuAberto=null;render();break;
+    case 'ver-historico':
+      state.telaAtual='listas';state.nivelLista='historico';render();break;
+    case 'ver-arquivada':
+      state.arquivadaAbertaId=t.dataset.id;state.nivelLista='arquivadaDetalhe';render();break;
+    case 'reativar':{
+      const a2=state.arquivadas.find(x=>x.id===t.dataset.id);if(!a2)break;
+      const nova={id:uid(),nome:a2.nome,exemplo:false,itens:a2.itens.map(x=>({id:uid(),nome:x.nome,quantidade:x.quantidade,unidade:x.unidade,corredor:x.corredor,destino:x.destino,receita:false}))};
+      state.listas.unshift(nova);state.ultimaListaId=nova.id;
+      state.arquivadas=state.arquivadas.filter(x=>x.id!==a2.id);
+      state.nivelLista='raiz';state.telaAtual='listas';
+      render();toast('Lista reativada',{mascot:true});break;}
+    case 'excluir-arquivada':
+      confirmDialog('Excluir lista arquivada?','Ela sai do histórico e não pode ser recuperada.','Excluir',()=>{state.arquivadas=state.arquivadas.filter(x=>x.id!==t.dataset.id);render();toast('Lista excluída do histórico');},true);break;
+    case 'menu-lista':
+      state.menuAberto=state.menuAberto===t.dataset.id?null:t.dataset.id;render();break;
+    case 'renomear-lista':
+      state.menuAberto=null;dialogRenomear(t.dataset.id);break;
+    case 'duplicar-lista':{
+      const o=state.listas.find(x=>x.id===t.dataset.id);if(!o)break;
+      const c={id:uid(),nome:o.nome+' (cópia)',exemplo:false,itens:o.itens.map(x=>({...x,id:uid()}))};
+      state.listas.push(c);state.menuAberto=null;render();toast('Lista duplicada');break;}
+    case 'excluir-lista':{
+      const l=state.listas.find(x=>x.id===t.dataset.id);if(!l||l.exemplo){toast('Listas de exemplo não podem ser excluídas.');break;}
+      confirmDialog('Excluir lista?',`"${l.nome}" será removida das listas ativas.`,'Excluir',()=>{state.listas=state.listas.filter(x=>x.id!==l.id);state.menuAberto=null;state.nivelLista='raiz';render();toast('Lista excluída');},true);break;}
+    case 'lista-qty':{
+      const l=listaAtiva();const x=l&&l.itens.find(i=>i.id===t.dataset.id);
+      if(x){x.quantidade=Math.max(0.5,+(x.quantidade+Number(t.dataset.d)*(x.unidade==='kg'||x.unidade==='L'?0.5:1)).toFixed(2));render();}
+      break;}
+    case 'remover-item':{
+      const l=listaAtiva();if(!l)break;
+      const x=l.itens.find(i=>i.id===t.dataset.id);
+      confirmDialog('Remover item?',`"${x?x.nome:''}" sai desta lista.`,'Remover',()=>{l.itens=l.itens.filter(i=>i.id!==t.dataset.id);render();toast('Item removido');},true);break;}
+    case 'editar-item':
+      dialogEditarItem(t.dataset.id);break;
+    case 'form-qty':
+      formState.qty=Math.max(1,formState.qty+Number(t.dataset.d));
+      document.getElementById('add-qty-val').textContent=formState.qty;break;
+    case 'form-corredor':
+      formState.corredor=t.dataset.c;
+      document.querySelectorAll('[data-action="form-corredor"]').forEach(b=>b.setAttribute('aria-pressed',b===t));break;
+    case 'form-destino':
+      formState.destino=t.dataset.c;
+      document.querySelectorAll('[data-action="form-destino"]').forEach(b=>b.setAttribute('aria-pressed',b===t));break;
+    case 'adicionar-lista':
+      addListaItemFromForm();break;
+    case 'focar-nome':{
+      const n=document.getElementById('add-nome');if(n)n.focus();break;}
+    case 'abrir-receita':
+      state.receitaAberta=t.dataset.id;state.telaAtual='receitas';
+      document.getElementById('app').innerHTML=`<div class="fade">${viewReceitaDetalhe()}</div>`;
+      state.receitaVista=true;break;
+    case 'voltar-receitas':
+      state.receitaAberta=null;render();break;
+    case 'add-faltantes':{
+      const r=state.receitas.find(x=>x.id===t.dataset.id);
+      const alvo=state.listas.find(l=>l.id===state.ultimaListaId)||state.listas[0];
+      if(!alvo){toast('Crie uma lista primeiro.');break;}
+      r.faltam.forEach(f=>alvo.itens.push({id:uid(),nome:f,quantidade:1,unidade:'un',corredor:'Mercearia',destino:'Despensa',receita:true}));
+      toast(`${r.faltam.length} itens adicionados à lista`);
+      document.getElementById('app').innerHTML=`<div class="fade">${viewReceitaDetalhe()}</div>`;break;}
+    case 'salvar-receita':
+      toast('Receita salva nos seus favoritos');break;
+    case 'cozinhar':
+      toast('Bom preparo! Marque as etapas conforme avança.',{mascot:true});break;
+    case 'filtro-receita':
+      state.receitaFiltro=t.dataset.f;render();break;
+    case 'ir-marca':
+      state.telaAtual='marca';render();break;
+    case 'toggle-setting':{
+      const on=t.getAttribute('aria-checked')==='true';t.setAttribute('aria-checked',on?'false':'true');toast('Preferência atualizada');break;}
+    case 'marca-x':break;
+  }
+});
+
+function corredorDe(local){
+  return {'Geladeira':'Frios','Freezer':'Frios','Despensa':'Mercearia','Higiene e limpeza':'Higiene e limpeza'}[local]||'Mercearia';
+}
+
+function handleMarket(t){
+  const m=state.mercado;if(!m)return;
+  const k=t.dataset.mk;
+  if(k==='sair'){
+    if(m.marcados.size===0){fecharMercado(true);render();}
+    else tentarSairMercado();
+    return;
+  }
+  if(k==='toggle'){
+    const id=t.dataset.id;
+    if(m.marcados.has(id))m.marcados.delete(id);else m.marcados.add(id);
+    renderMercado();return;
+  }
+  if(k==='add-open'){m.addOpen=!m.addOpen;renderMercado();const n=document.getElementById('mk-nome');if(n)n.focus();return;}
+  if(k==='add-cancel'){m.addOpen=false;renderMercado();return;}
+  if(k==='qty'){m.addQty=Math.max(1,m.addQty+Number(t.dataset.d));renderMercado();return;}
+  if(k==='corr'){m.addCorr=t.dataset.c;renderMercado();return;}
+  if(k==='dest'){m.addDest=t.dataset.c;renderMercado();return;}
+  if(k==='add-ok'){
+    const nome=document.getElementById('mk-nome').value.trim();
+    if(!nome){toast('Informe o nome do item.');return}
+    const l=state.listas.find(x=>x.id===m.listaId);
+    const un=document.getElementById('mk-un').value;
+    l.itens.push({id:uid(),nome,quantidade:m.addQty,unidade:un,corredor:m.addCorr,destino:m.addDest,receita:false});
+    m.addOpen=false;m.addQty=1;
+    renderMercado();
+    toast(`${nome} adicionado à lista`);
+    return;
+  }
+  if(k==='finalizar'){abrirFinalizacao();return;}
+}
+
+/* Busca delegada */
+document.addEventListener('input',e=>{
+  if(e.target.id==='busca-home'){
+    state.busca=e.target.value;
+    const box=document.getElementById('home-recipes');
+    if(box)box.innerHTML=recipeCardsHTML(filterRecipes(state.busca,'Todos').slice(0,3));
+  }
+  if(e.target.id==='busca-receita'){
+    state.receitaBusca=e.target.value;
+    const app=document.getElementById('app');
+    const pos=e.target.selectionStart;
+    render();
+    const n=document.getElementById('busca-receita');
+    if(n){n.focus();n.setSelectionRange(pos,pos);}
+  }
+});
+
+/* Keyboard: Enter on recipe cards, Esc on market */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.matches&&e.target.matches('.recipe-card')){e.target.click();}
+  if(e.key==='Escape'&&state.mercado){
+    const open=document.querySelector('.sheet-back,.dialog-back');
+    if(open&&open.dataset.layer!=='market'){ /* handled by layer */ }
+    if(!document.querySelector('.dialog-back,.sheet-back')){
+      if(state.mercado.marcados.size===0){fecharMercado(true);render();}
+      else tentarSairMercado();
+    }
+  }
+});
+
+/* After render hooks: wire the Adicionar item form on Listas detalhe */
+function afterRender(){
+  if(state.telaAtual==='listas'&&state.nivelLista==='detalhe'){
+    const n=document.getElementById('add-nome');
+    const btn=document.getElementById('btn-add-lista');
+    if(n&&btn){
+      const upd=()=>{btn.disabled=!n.value.trim()};
+      n.addEventListener('input',upd);upd();
+      n.addEventListener('keydown',e=>{if(e.key==='Enter'&&n.value.trim()){e.preventDefault();addListaItemFromForm();}});
+    }
+    const sel=document.getElementById('add-un');
+    if(sel)sel.value='un';
+  }
+  const dialogOpenBtn=document.querySelector('[data-action="abrir-dialog-estoque"]');
+  void dialogOpenBtn;
+}
+
+/* Menu outside click closes */
+document.addEventListener('click',e=>{
+  if(state.menuAberto && !e.target.closest('.menu')){state.menuAberto=null;render();}
+});
+
+/* Mark a note that market view is a layer */
+document.addEventListener('DOMContentLoaded',()=>{
+  state.telaAtual='inicio';
+  render();
+});
+if(document.readyState!=='loading'){render();}
+</script>
+</body>
+</html>
