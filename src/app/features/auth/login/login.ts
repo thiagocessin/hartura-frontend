@@ -1,5 +1,8 @@
-import { Component, ElementRef, OnInit, ViewChild, signal } from '@angular/core';
-import { GOOGLE_CLIENT_ID } from '../../../core/app-config';
+import { Component, ElementRef, OnInit, ViewChild, signal, inject } from '@angular/core';
+import { Router } from '@angular/router';import { GOOGLE_CLIENT_ID } from '../../../core/app-config';
+import { HttpErrorResponse } from '@angular/common/http';
+import { finalize, switchMap } from 'rxjs';
+import { AuthService } from '../../../core/auth.service';
 
 interface GoogleCredentialResponse {
   credential: string;
@@ -20,6 +23,7 @@ declare global {
               theme: 'outline';
               size: 'large';
               text: 'signin_with';
+              width: number;
             },
           ): void;
         };
@@ -38,6 +42,33 @@ export class Login implements OnInit {
   private googleButton!: ElementRef<HTMLDivElement>;
 
   protected readonly message = signal('');
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly loading = signal(false);
+
+  private login(idToken: string): void {
+  if (this.loading()) return;
+
+  this.loading.set(true);
+  this.message.set('Entrando...');
+
+  this.auth.loginWithGoogle(idToken).pipe(
+    switchMap(() => this.auth.getMe()),
+    finalize(() => this.loading.set(false)),
+  ).subscribe({
+    next: (user) => {
+      this.message.set(`Login confirmado. Olá, ${user.name}!`);
+      void this.router.navigate(['/inicio']);
+    },
+    error: (error: unknown) => {
+      if (error instanceof HttpErrorResponse && error.status === 0) {
+        this.message.set('Não foi possível conectar ao backend. Verifique a conexão e o CORS.');
+      } else {
+        this.message.set('Não foi possível concluir o login. Tente novamente.');
+      }
+    },
+  });
+}
 
   ngOnInit(): void {
     const googleId = window.google?.accounts.id;
@@ -55,7 +86,7 @@ export class Login implements OnInit {
           return;
         }
 
-        this.message.set('Conta selecionada. Vamos conectar ao backend na próxima etapa.');
+        this.login(response.credential);
       },
     });
 
@@ -63,6 +94,7 @@ export class Login implements OnInit {
       theme: 'outline',
       size: 'large',
       text: 'signin_with',
+      width: 200,
     });
   }
 }

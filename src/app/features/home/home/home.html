@@ -1,0 +1,154 @@
+@if (loading()) {
+  <main class="loading-page" aria-live="polite">
+    <div class="skeleton skeleton-title"></div>
+    <div class="skeleton skeleton-card"></div>
+  </main>
+} @else if (error()) {
+  <main class="loading-page error-state" role="alert">
+    <h1>Não foi possível carregar o início</h1>
+    <p>{{ error() }}</p>
+  </main>
+} @else if (user(); as profile) {
+  <aside class="rail" aria-label="Navegação principal">
+    <a class="rail-brand" href="/inicio" aria-label="Hartura — início">
+      <span class="brand-symbol" aria-hidden="true">H</span>
+      <span>hartura<span class="brand-dot">.</span></span>
+    </a>
+
+    <nav class="rail-links">
+      <button type="button" class="rail-link active">
+        <span aria-hidden="true">⌂</span>
+        Início
+      </button>
+      <button type="button" class="rail-link">
+        <span aria-hidden="true">□</span>
+        Estoque
+      </button>
+      <button type="button" class="rail-link">
+        <span aria-hidden="true">▣</span>
+        Receitas
+      </button>
+      <button type="button" class="rail-link">
+        <span aria-hidden="true">☷</span>
+        Listas
+      </button>
+      <button type="button" class="rail-link">
+        <span aria-hidden="true">○</span>
+        Perfil
+      </button>
+    </nav>
+  </aside>
+
+  <div class="app-main">
+    <header class="mobile-head">
+      <a class="mobile-brand" href="/inicio">
+        <span class="brand-symbol small" aria-hidden="true">H</span>
+        <span>hartura<span class="brand-dot">.</span></span>
+      </a>
+      <span class="stock-badge">20 itens no estoque</span>
+    </header>
+
+    <main class="home-page">
+      <section class="page-head">
+        <div>
+          <span class="eyebrow">✦ Painel de hoje</span>
+          <h1>{{ greeting() }}, {{ profile.name.split(' ')[0] }}</h1>
+          <p>6 itens precisam de atenção</p>
+        </div>
+      </section>
+
+<div class="dashboard-grid">
+  <section class="stock-card" aria-labelledby="stock-title">
+    <div class="stock-header">
+      <div>
+        <h2 id="stock-title">Seu estoque</h2>
+        <p>{{ stock.total }} itens guardados</p>
+      </div>
+      <span class="stock-total">{{ stock.total }} un e kg</span>
+    </div>
+
+    <div class="stock-counters">
+      <button type="button" class="stock-counter">
+        <strong>{{ stock.ok }}</strong>
+        <span>Em dia</span>
+      </button>
+      <button type="button" class="stock-counter">
+        <strong>{{ stock.low }}</strong>
+        <span>Acabando</span>
+      </button>
+      <button type="button" class="stock-counter">
+        <strong>{{ stock.critical }}</strong>
+        <span>Crítico</span>
+      </button>
+    </div>
+
+    <div
+      class="stock-bar"
+      role="img"
+      aria-label="Proporção de status do estoque"
+    >
+      <span class="bar-ok"></span>
+      <span class="bar-low"></span>
+      <span class="bar-critical"></span>
+    </div>
+
+    <p class="stock-caption">Situação dos {{ stock.total }} itens da despensa.</p>
+
+    <div class="location-chips">
+      @for (location of stock.locations; track location.name) {
+        <button type="button" class="location-chip">
+          {{ location.name }}
+          <span>{{ location.total }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="stock-alert">
+      <span aria-hidden="true">!</span>
+      <p>2 itens estão críticos e 4 estão acabando.</p>
+      <button type="button">Colocar na lista</button>
+    </div>
+
+    <div class="stock-actions">
+      <button type="button" class="button button-light">Abrir estoque</button>
+      <button type="button" class="button button-outline-light">
+        + Adicionar item
+      </button>
+    </div>
+  </section>
+
+  <aside class="hint-card" aria-label="Dica do Fulô">
+    <div class="hint-mark" aria-hidden="true">F</div>
+    <div>
+      <strong>Dica do Fulô</strong>
+      <p>
+        Dica: confira os itens críticos e reposicione os prioritários.
+      </p>
+    </div>
+  </aside>
+</div>    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button type="button" class="nav-btn active" aria-current="page">
+      <span aria-hidden="true">⌂</span>
+      <small>Início</small>
+    </button>
+    <button type="button" class="nav-btn">
+      <span aria-hidden="true">□</span>
+      <small>Estoque</small>
+    </button>
+    <button type="button" class="nav-btn">
+      <span aria-hidden="true">▣</span>
+      <small>Receitas</small>
+    </button>
+    <button type="button" class="nav-btn">
+      <span aria-hidden="true">☷</span>
+      <small>Listas</small>
+    </button>
+    <button type="button" class="nav-btn">
+      <span aria-hidden="true">○</span>
+      <small>Perfil</small>
+    </button>
+  </nav>
+}
