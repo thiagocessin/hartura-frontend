@@ -1,4 +1,4 @@
-import { Component, inject, signal,computed } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import {
   Router,
   RouterLink,
@@ -24,8 +24,8 @@ export interface NavItem {
 export class Shell {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-    private readonly pantry = inject(PantryService);
-
+  private readonly pantry = inject(PantryService);
+  
 
   protected readonly nav: NavItem[] = [
     { path: '/inicio', label: 'Início', icon: 'home' },
@@ -35,16 +35,13 @@ export class Shell {
     { path: '/perfil', label: 'Perfil', icon: 'user' },
   ];
 
-   constructor() {
-    // NOVO: uma requisição por sessão, na entrada da área logada.
+  constructor() {
     this.pantry.resumo().subscribe({ error: () => {} });
   }
 
-  // TODO: trocar por EstoqueService.total() quando a tela de estoque existir.
-  // null = não mostra o badge no header mobile.
   protected readonly stockTotal = computed(
-      () => this.pantry.summary()?.total ?? null,
-    );
+    () => this.pantry.summary()?.total ?? null,
+  );
   protected logout(): void {
     this.auth
       .logout()

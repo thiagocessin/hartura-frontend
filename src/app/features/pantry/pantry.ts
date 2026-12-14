@@ -1,17 +1,18 @@
 import {
   Component,
+  ElementRef,
   OnInit,
+  ViewChild,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs';
+import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { PantryService, mensagemDeErro } from './pantry.service';
 import {
   LOCATION_LABEL,
   PANTRY_LOCATIONS,
-  PANTRY_STATUSES,
   PantryItem,
   PantryLocation,
   PantryStatus,
@@ -31,7 +32,9 @@ export class Pantry implements OnInit {
   /* Estado da lista vem do service — é o mesmo que o card da home lê. */
   protected readonly items = this.pantry.items;
   protected readonly summary = this.pantry.summary;
+  protected readonly carregado = this.pantry.carregado;
   protected readonly loading = this.pantry.loading;
+  protected readonly refreshing = this.pantry.refreshing;
   protected readonly error = this.pantry.error;
 
   /* Contadores do topo — derivados do summary, não da lista filtrada. */
@@ -51,12 +54,13 @@ export class Pantry implements OnInit {
 
   /* Rótulos expostos ao template */
   protected readonly locais = PANTRY_LOCATIONS;
-  protected readonly statusTodos = PANTRY_STATUSES;
   protected readonly rotuloLocal = LOCATION_LABEL;
   protected readonly rotuloStatus = STATUS_LABEL;
 
   /* Termo de busca com debounce — não dispara request por tecla. */
   private readonly busca$ = new Subject<string>();
+  @ViewChild('campoBusca')
+  private campoBusca?: ElementRef<HTMLInputElement>;
 
   /* Chips de local com contagem real vinda de summary.porLocation. */
   protected readonly porLocal = computed(() => {
@@ -70,7 +74,7 @@ export class Pantry implements OnInit {
   });
 
   protected readonly vazio = computed(
-    () => !this.loading() && this.items().length === 0,
+    () => this.carregado() && this.items().length === 0,
   );
 
   protected readonly temFiltro = computed(
@@ -80,47 +84,50 @@ export class Pantry implements OnInit {
   constructor() {
     this.busca$
       .pipe(
-        debounceTime(350),
+        debounceTime(300),
         distinctUntilChanged(),
-        tap((termo) => this.busca.set(termo)),
-        switchMap(() => this.recarregar().pipe(catchError(() => EMPTY))),
+        switchMap(() => this.recarregar()),
         takeUntilDestroyed(),
       )
       .subscribe();
   }
 
   ngOnInit(): void {
-    this.recarregar().subscribe({
-      error: () => {
-        /* a mensagem já foi para o signal `error` dentro do service */
-      },
-    });
+    this.recarregar(true).subscribe();
   }
 
   protected aoBuscar(event: Event): void {
-    this.busca$.next((event.target as HTMLInputElement).value);
+    const valor = (event.target as HTMLInputElement).value;
+    this.busca.set(valor);
+    this.busca$.next(valor);
   }
 
-  protected limparBusca(campo: HTMLInputElement): void {
-    campo.value = '';
+  protected limparBusca(): void {
+    if (this.campoBusca) {
+      this.campoBusca.nativeElement.value = '';
+    }
+    this.busca.set('');
     this.busca$.next('');
   }
 
   protected filtrarStatus(valor: PantryStatus | ''): void {
     this.filtroStatus.set(valor);
-    this.recarregar().subscribe({ error: () => {} });
+    this.recarregar().subscribe();
   }
 
   protected filtrarLocal(valor: PantryLocation | ''): void {
     this.filtroLocal.set(valor);
-    this.recarregar().subscribe({ error: () => {} });
+    this.recarregar().subscribe();
   }
 
   protected limparFiltros(): void {
     this.filtroStatus.set('');
     this.filtroLocal.set('');
     this.busca.set('');
-    this.recarregar().subscribe({ error: () => {} });
+    if (this.campoBusca) {
+      this.campoBusca.nativeElement.value = '';
+    }
+    this.recarregar().subscribe();
   }
 
   /**
@@ -205,13 +212,25 @@ export class Pantry implements OnInit {
     }).format(Number(valor ?? 0));
   }
 
-  private recarregar() {
-    return this.pantry.carregar({
-      status: this.filtroStatus() || undefined,
-      location: this.filtroLocal() || undefined,
-      q: this.busca().trim() || undefined,
-      sort: 'name,asc',
-    });
+  private recarregar(incluirResumo = false) {
+    return this.pantry
+      .carregar(
+        {
+          status: this.filtroStatus() || undefined,
+          location: this.filtroLocal() || undefined,
+          q: this.busca().trim() || undefined,
+          sort: 'name,asc',
+        },
+        incluirResumo,
+      )
+      .pipe(
+        catchError((err) => {
+          if (this.pantry.carregado()) {
+            this.aviso.set(mensagemDeErro(err));
+          }
+          return EMPTY;
+        }),
+      );
   }
 
   private atualizarResumo(): void {

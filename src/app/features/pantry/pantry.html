@@ -1,16 +1,24 @@
-@if (loading()) {
+@if (!carregado() && error()) {
+  <main class="pantry-page error-state" role="alert">
+    <h1>Não foi possível carregar o estoque</h1>
+    <p>{{ error() }}</p>
+  </main>
+} @else if (!carregado()) {
   <main class="pantry-page" aria-live="polite">
     <div class="skeleton skeleton-title"></div>
     <div class="skeleton skeleton-stats"></div>
     <div class="skeleton skeleton-list"></div>
   </main>
-} @else if (error()) {
-  <main class="pantry-page error-state" role="alert">
-    <h1>Não foi possível carregar o estoque</h1>
-    <p>{{ error() }}</p>
-  </main>
 } @else {
   <main class="pantry-page">
+    @if (refreshing()) {
+      <div
+        class="refresh-bar"
+        role="progressbar"
+        aria-label="Atualizando a lista"
+      ></div>
+    }
+
     <section class="page-head">
       <div>
         <span class="eyebrow">✦ Estoque</span>
@@ -70,14 +78,14 @@
         class="input"
         placeholder="Buscar item pelo nome"
         aria-label="Buscar item pelo nome"
-        [value]="busca()"
+        autocomplete="off"
         (input)="aoBuscar($event)"
       />
       @if (busca()) {
         <button
           type="button"
           class="search-clear"
-          (click)="limparBusca(campoBusca)"
+          (click)="limparBusca()"
           aria-label="Limpar busca"
         >
           ×
@@ -106,107 +114,109 @@
       </button>
     }
 
-    <!-- Lista -->
-    @if (items().length > 0) {
-      <ul class="pantry-list">
-        @for (item of items(); track item.id) {
-          <li class="pantry-item">
-            <div class="item-top">
-              <div class="item-id">
-                <strong>{{ item.name }}</strong>
-                <p class="item-meta">
-                  <span class="item-qtd">
-                    {{ formatarQuantidade(item.quantity) }} {{ item.unit }}
-                  </span>
-                  @if (item.category) {
+    <div class="pantry-results" [attr.aria-busy]="refreshing()">
+      <!-- Lista -->
+      @if (items().length > 0) {
+        <ul class="pantry-list">
+          @for (item of items(); track item.id) {
+            <li class="pantry-item">
+              <div class="item-top">
+                <div class="item-id">
+                  <strong>{{ item.name }}</strong>
+                  <p class="item-meta">
+                    <span class="item-qtd">
+                      {{ formatarQuantidade(item.quantity) }} {{ item.unit }}
+                    </span>
+                    @if (item.category) {
+                      <span class="dot" aria-hidden="true">·</span>
+                      <span>{{ item.category }}</span>
+                    }
                     <span class="dot" aria-hidden="true">·</span>
-                    <span>{{ item.category }}</span>
-                  }
-                  <span class="dot" aria-hidden="true">·</span>
-                  <span>{{ rotuloLocal[item.location] }}</span>
+                    <span>{{ rotuloLocal[item.location] }}</span>
+                  </p>
+                </div>
+
+                <span class="badge" [class]="'badge badge-' + item.status.toLowerCase()">
+                  {{ rotuloStatus[item.status] }}
+                </span>
+              </div>
+
+              @if (item.minQuantity > 0) {
+                <p class="item-min">
+                  Mínimo: {{ formatarQuantidade(item.minQuantity) }} {{ item.unit }}
                 </p>
-              </div>
-
-              <span class="badge" [class]="'badge badge-' + item.status.toLowerCase()">
-                {{ rotuloStatus[item.status] }}
-              </span>
-            </div>
-
-            @if (item.minQuantity > 0) {
-              <p class="item-min">
-                Mínimo: {{ formatarQuantidade(item.minQuantity) }} {{ item.unit }}
-              </p>
-            }
-
-            <div class="item-actions">
-              <div class="qtd-control" role="group" aria-label="Ajustar quantidade">
-                <button
-                  type="button"
-                  (click)="ajustar(item, -1)"
-                  [disabled]="item.quantity <= 0"
-                  [attr.aria-label]="'Diminuir quantidade de ' + item.name"
-                >
-                  −
-                </button>
-                <span>{{ formatarQuantidade(item.quantity) }}</span>
-                <button
-                  type="button"
-                  (click)="ajustar(item, 1)"
-                  [attr.aria-label]="'Aumentar quantidade de ' + item.name"
-                >
-                  +
-                </button>
-              </div>
-
-              <button
-                type="button"
-                class="button button-ghost"
-                (click)="repor(item)"
-                [attr.aria-label]="'Repor ' + item.name + ' na lista ativa'"
-              >
-                Repor
-              </button>
-
-              @if (confirmando() !== item.id) {
-                <button
-                  type="button"
-                  class="icon-btn"
-                  (click)="pedirConfirmacao(item.id)"
-                  [attr.aria-label]="'Remover ' + item.name"
-                >
-                  ×
-                </button>
               }
-            </div>
 
-            <!-- Confirmação inline, no lugar do window.confirm -->
-            @if (confirmando() === item.id) {
-              <div class="confirm" role="alertdialog" aria-label="Confirmar remoção">
-                <p>Remover <strong>{{ item.name }}</strong> do estoque?</p>
-                <div class="confirm-actions">
-                  <button type="button" class="button button-danger" (click)="remover(item)">
-                    Remover
+              <div class="item-actions">
+                <div class="qtd-control" role="group" aria-label="Ajustar quantidade">
+                  <button
+                    type="button"
+                    (click)="ajustar(item, -1)"
+                    [disabled]="item.quantity <= 0"
+                    [attr.aria-label]="'Diminuir quantidade de ' + item.name"
+                  >
+                    −
                   </button>
-                  <button type="button" class="button button-ghost" (click)="cancelarRemocao()">
-                    Cancelar
+                  <span>{{ formatarQuantidade(item.quantity) }}</span>
+                  <button
+                    type="button"
+                    (click)="ajustar(item, 1)"
+                    [attr.aria-label]="'Aumentar quantidade de ' + item.name"
+                  >
+                    +
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  class="button button-ghost"
+                  (click)="repor(item)"
+                  [attr.aria-label]="'Repor ' + item.name + ' na lista ativa'"
+                >
+                  Repor
+                </button>
+
+                @if (confirmando() !== item.id) {
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    (click)="pedirConfirmacao(item.id)"
+                    [attr.aria-label]="'Remover ' + item.name"
+                  >
+                    ×
+                  </button>
+                }
               </div>
-            }
-          </li>
-        }
-      </ul>
-    } @else if (vazio() && !temFiltro()) {
-      <div class="empty card">
-        <h2>Sua despensa está vazia</h2>
-        <p>Os itens que você marcar como comprados entram aqui automaticamente.</p>
-      </div>
-    } @else if (vazio()) {
-      <div class="empty card">
-        <h2>Nenhum item encontrado</h2>
-        <p>Nenhum item combina com os filtros atuais.</p>
-        <button type="button" class="button" (click)="limparFiltros()">Limpar filtros</button>
-      </div>
-    }
+
+              <!-- Confirmação inline, no lugar do window.confirm -->
+              @if (confirmando() === item.id) {
+                <div class="confirm" role="alertdialog" aria-label="Confirmar remoção">
+                  <p>Remover <strong>{{ item.name }}</strong> do estoque?</p>
+                  <div class="confirm-actions">
+                    <button type="button" class="button button-danger" (click)="remover(item)">
+                      Remover
+                    </button>
+                    <button type="button" class="button button-ghost" (click)="cancelarRemocao()">
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (!temFiltro()) {
+        <div class="empty card">
+          <h2>Sua despensa está vazia</h2>
+          <p>Os itens que você marcar como comprados entram aqui automaticamente.</p>
+        </div>
+      } @else {
+        <div class="empty card">
+          <h2>Nenhum item encontrado</h2>
+          <p>Nenhum item combina com os filtros atuais.</p>
+          <button type="button" class="button" (click)="limparFiltros()">Limpar filtros</button>
+        </div>
+      }
+    </div>
   </main>
 }

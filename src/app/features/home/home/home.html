@@ -9,23 +9,19 @@
     <p>{{ error() }}</p>
   </main>
 } @else if (user(); as profile) {
-  <!-- REMOVIDO: <aside class="rail"> ... </aside> — agora vem da shell -->
-  <!-- REMOVIDO: <div class="app-main"> — agora vem da shell -->
-  <!-- REMOVIDO: <header class="mobile-head"> ... </header> — agora vem da shell -->
-  <!-- REMOVIDO: <nav class="bottom-nav"> ... </nav> — agora vem da shell -->
-
-  <!-- ALTERADO: o <main> agora é o elemento raiz deste template;
-       tudo que é moldura fica na shell -->
   <main class="home-page">
     <section class="page-head">
       <div>
         <span class="eyebrow">✦ Painel de hoje</span>
-        <!-- ALTERADO: profile.name.split(' ')[0] → firstName(profile.name) -->
         <h1>{{ greeting() }}, {{ firstName(profile.name) }}</h1>
-        <!-- ALTERADO: texto fixo "6 itens precisam de atenção" → calculado -->
+        <!-- ALTERADO: só mostra a contagem quando o resumo já chegou -->
         <p>
-          {{ attention() }}
-          {{ attention() === 1 ? 'item precisa' : 'itens precisam' }} de atenção
+          @if (estoquePronto()) {
+            {{ attention() }}
+            {{ attention() === 1 ? 'item precisa' : 'itens precisam' }} de atenção
+          } @else {
+            Verificando o estoque…
+          }
         </p>
       </div>
     </section>
@@ -35,35 +31,33 @@
         <div class="stock-header">
           <div>
             <h2 id="stock-title">Seu estoque</h2>
-            <!-- ALTERADO: stock.total → stock().total (signal) -->
-            <p>{{ stock().total }} itens guardados</p>
+            <p>
+              {{ estoquePronto() ? total() : '—' }}
+              {{ total() === 1 ? 'item guardado' : 'itens guardados' }}
+            </p>
           </div>
-          <!-- ALTERADO: stock.total → stock().total -->
-          <span class="stock-total">{{ stock().total }} un e kg</span>
+          <!-- ALTERADO: "un e kg" não somava nada; agora conta os locais com item -->
+          <span class="stock-total">
+            {{ locaisComItens() }}
+            {{ locaisComItens() === 1 ? 'local' : 'locais' }}
+          </span>
         </div>
 
         <div class="stock-counters">
-          <!-- ALTERADO: eram <button> sem ação; agora <div>, pois não há filtro ainda.
-               Volta a ser <button> quando a tela de estoque existir e o filtro funcionar -->
           <div class="stock-counter">
-            <!-- ALTERADO: stock.ok → stock().ok -->
-            <strong>{{ stock().ok }}</strong>
+            <strong>{{ estoquePronto() ? emDia() : '—' }}</strong>
             <span>Em dia</span>
           </div>
           <div class="stock-counter">
-            <!-- ALTERADO: stock.low → stock().low -->
-            <strong>{{ stock().low }}</strong>
+            <strong>{{ estoquePronto() ? acabando() : '—' }}</strong>
             <span>Acabando</span>
           </div>
           <div class="stock-counter">
-            <!-- ALTERADO: stock.critical → stock().critical -->
-            <strong>{{ stock().critical }}</strong>
+            <strong>{{ estoquePronto() ? criticos() : '—' }}</strong>
             <span>Crítico</span>
           </div>
         </div>
 
-        <!-- ALTERADO: as larguras eram fixas no CSS (70%/20%/10%);
-             agora vêm de segments() e são recalculadas a cada mudança em stock -->
         <div
           class="stock-bar"
           role="img"
@@ -74,26 +68,31 @@
           <span class="bar-critical" [style.width.%]="segments().critical"></span>
         </div>
 
-        <!-- ALTERADO: stock.total → stock().total -->
-        <p class="stock-caption">Situação dos {{ stock().total }} itens da despensa.</p>
+        @if (estoquePronto()) {
+          <p class="stock-caption">
+            Situação {{ total() === 1 ? 'do item' : 'dos ' + total() + ' itens' }}
+            da despensa.
+          </p>
+        }
 
         <div class="location-chips">
-          <!-- ALTERADO: stock.locations → stock().locations -->
-          @for (location of stock().locations; track location.name) {
+          <!-- ALTERADO: location.name → location.label (LOCATION_LABEL) -->
+          @for (local of porLocal(); track local.local) {
             <button type="button" class="location-chip">
-              {{ location.name }}
-              <span>{{ location.total }}</span>
+              {{ local.label }}
+              <span>{{ local.total }}</span>
             </button>
           }
         </div>
 
-        <div class="stock-alert">
-          <span aria-hidden="true">!</span>
-          <!-- ALTERADO: texto fixo "2 itens estão críticos e 4 estão acabando"
-               → alertText(), que monta a frase com plural correto -->
-          <p>{{ alertText() }}</p>
-          <button type="button">Colocar na lista</button>
-        </div>
+        <!-- ALTERADO: a faixa só aparece quando há algo a alertar -->
+        @if (attention() > 0) {
+          <div class="stock-alert">
+            <span aria-hidden="true">!</span>
+            <p>{{ alertText() }}</p>
+            <a class="stock-alert-link" routerLink="/estoque">Ver itens</a>
+          </div>
+        }
 
         <div class="stock-actions">
           <a class="button button-light" routerLink="/estoque">Abrir estoque</a>

@@ -16,8 +16,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/home/home/home').then((m) => m.Home),
       },
-      // NOVO: tela de estoque. Entra como filha da shell, então já nasce
-      // protegida pelo authGuard e com a nav montada em volta.
       {
         path: 'estoque',
         loadComponent: () =>

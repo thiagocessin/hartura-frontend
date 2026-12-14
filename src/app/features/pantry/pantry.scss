@@ -5,9 +5,46 @@
 }
 
 .pantry-page {
+  position: relative;
   width: min(100%, 1120px);
   margin: 0 auto;
   padding: 24px 16px 96px;
+}
+
+.refresh-bar {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  left: 16px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(127, 168, 106, 0.22);
+}
+
+.refresh-bar::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  border-radius: 999px;
+  background: var(--verde-broto);
+  content: '';
+  animation: pantry-progress 0.9s ease-in-out infinite;
+}
+
+@keyframes pantry-progress {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.pantry-results {
+  min-height: 220px;
 }
 
 /* ---------- Carregamento e erro ---------- */
@@ -500,6 +537,11 @@
 @media (min-width: 1024px) {
   .pantry-page {
     padding: 28px 32px 64px;
+  }
+
+  .refresh-bar {
+    right: 32px;
+    left: 32px;
   }
 
   .pantry-list {

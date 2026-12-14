@@ -1,10 +1,20 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, forkJoin, tap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  finalize,
+  forkJoin,
+  map,
+  tap,
+  throwError,
+} from 'rxjs';
 import { API_BASE_URL } from '../../core/app-config';
 import { SpringPage } from '../../core/spring-page.model';
 import {
   CreatePantryRequest,
+  LOCATION_LABEL,
+  PANTRY_LOCATIONS,
   PantryItem,
   PantryQuery,
   PantrySummary,
@@ -22,7 +32,9 @@ export class PantryService {
   readonly items = signal<PantryItem[]>([]);
   readonly summary = signal<PantrySummary | null>(null);
   readonly total = signal(0);
+  readonly carregado = signal(false);
   readonly loading = signal(false);
+  readonly refreshing = signal(false);
   readonly error = signal('');
 
   /* Derivados do summary — é ele que a home usa para o card verde. */
@@ -31,6 +43,16 @@ export class PantryService {
   readonly acabando = computed(() => this.summary()?.porStatus?.['LOW'] ?? 0);
   readonly criticos = computed(() => this.summary()?.porStatus?.['CRITICAL'] ?? 0);
   readonly precisamAtencao = computed(() => this.acabando() + this.criticos());
+
+    /* Os quatro locais sempre aparecem, mesmo com zero itens.
+     Fica no service porque a home e a despensa mostram os mesmos chips. */
+  readonly porLocal = computed(() =>
+    PANTRY_LOCATIONS.map((local) => ({
+      local,
+      label: LOCATION_LABEL[local],
+      total: this.summary()?.porLocation?.[local] ?? 0,
+    })),
+  );
 
   /** GET /api/pantry — devolve Page<PantryItem> e alimenta `items`. */
   listar(query: PantryQuery = {}): Observable<SpringPage<PantryItem>> {
@@ -51,24 +73,45 @@ export class PantryService {
       .pipe(tap((summary) => this.summary.set(summary)));
   }
 
-  /** GET /api/pantry + GET /api/pantry/summary em paralelo. */
-  carregar(query: PantryQuery = {}): Observable<{
+  /** Carrega a página e, quando solicitado, o summary global em paralelo. */
+  carregar(query: PantryQuery = {}, incluirResumo = false): Observable<{
     page: SpringPage<PantryItem>;
-    summary: PantrySummary;
+    summary: PantrySummary | null;
   }> {
-    this.loading.set(true);
+    const primeiraCarga = !this.carregado();
+
+    if (primeiraCarga) {
+      this.loading.set(true);
+    } else {
+      this.refreshing.set(true);
+    }
+
     this.error.set('');
 
-    return forkJoin({
-      page: this.listar(query),
-      summary: this.resumo(),
-    }).pipe(
-      tap({
-        next: () => this.loading.set(false),
-        error: (err) => {
-          this.error.set(mensagemDeErro(err));
-          this.loading.set(false);
-        },
+    const requisicao: Observable<{
+      page: SpringPage<PantryItem>;
+      summary: PantrySummary | null;
+    }> = incluirResumo
+      ? forkJoin({
+          page: this.listar(query),
+          summary: this.resumo(),
+        })
+      : this.listar(query).pipe(
+          map((page) => ({
+            page,
+            summary: null,
+          })),
+        );
+
+    return requisicao.pipe(
+      tap(() => this.carregado.set(true)),
+      catchError((err: unknown) => {
+        this.error.set(mensagemDeErro(err));
+        return throwError(() => err);
+      }),
+      finalize(() => {
+        this.loading.set(false);
+        this.refreshing.set(false);
       }),
     );
   }
@@ -121,6 +164,9 @@ export class PantryService {
     this.items.set([]);
     this.summary.set(null);
     this.total.set(0);
+    this.carregado.set(false);
+    this.loading.set(false);
+    this.refreshing.set(false);
     this.error.set('');
   }
 
