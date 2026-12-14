@@ -8,6 +8,8 @@ import {
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { PantryService } from '../../features/pantry/pantry.service';
+import { SessionService } from '../../core/session.service';
+
 
 export interface NavItem {
   path: string;
@@ -24,7 +26,8 @@ export interface NavItem {
 export class Shell {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly pantry = inject(PantryService);
+ private readonly pantry = inject(PantryService); // se ainda não adicionou
+  private readonly session = inject(SessionService);
   
 
   protected readonly nav: NavItem[] = [
@@ -45,7 +48,12 @@ export class Shell {
   protected logout(): void {
     this.auth
       .logout()
-      .pipe(finalize(() => void this.router.navigate(['/login'])))
+      .pipe(
+        finalize(() => {
+          this.session.limparEstado();
+          void this.router.navigate(['/login']);
+        }),
+      )
       .subscribe({ error: () => {} });
   }
 }

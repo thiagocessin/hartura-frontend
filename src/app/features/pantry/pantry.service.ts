@@ -1,5 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { SessionService } from '../../core/session.service';
+
 import {
   Observable,
   catchError,
@@ -26,7 +28,15 @@ import {
 @Injectable({ providedIn: 'root' })
 export class PantryService {
   private readonly http = inject(HttpClient);
+  private readonly session = inject(SessionService);
   private readonly base = `${API_BASE_URL}/api/pantry`;
+
+  constructor() {
+    // Sem isso, os itens do usuário anterior continuam em memória depois
+    // do logout — e como `carregado` fica true, a próxima pessoa nem vê
+    // o skeleton: vê a lista alheia.
+    this.session.registrarReset(() => this.resetar());
+  }
 
   /* Estado compartilhado. A tela de estoque e o card da home leem os mesmos sinais. */
   readonly items = signal<PantryItem[]>([]);
