@@ -1,18 +1,31 @@
-import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
-import { AuthService } from './core/auth.service';
+import { Routes } from '@angular/router';
+import { authGuard } from './core/auth.guard';
 import { Login } from './features/auth/login/login';
-import { Home } from './features/home/home/home';
+import { Shell } from './layout/shell/shell';
 
-const authGuard: CanActivateFn = () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-
-  return auth.hasSession() ? true : router.createUrlTree(['/login']);
-};
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: Login },
-  { path: 'inicio', component: Home, canActivate: [authGuard] },
+  {
+    path: '',
+    component: Shell,
+    canActivate: [authGuard],
+    children: [
+     
+      {
+        path: 'inicio',
+        loadComponent: () =>
+          import('./features/home/home/home').then((m) => m.Home),
+      },
+      // NOVO: esqueleto das próximas telas — descomente quando cada uma existir
+      // {
+      //   path: 'estoque',
+      //   loadComponent: () =>
+      //     import('./features/estoque/estoque/estoque').then((m) => m.Estoque),
+      // },
+    ],
+  },
+  // NOVO: rota inexistente cai em /inicio em vez de tela em branco
+  { path: '**', redirectTo: 'inicio' },
 ];

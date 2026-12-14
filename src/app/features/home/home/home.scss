@@ -1,83 +1,13 @@
+// REMOVIDO: `a { color; text-decoration }` → agora está em src/app/styles/_ui.scss
+// REMOVIDO: `.page-head` e `.page-head h1/p` → global
+// REMOVIDO: `.eyebrow` → global
+// REMOVIDO: regra `@media (max-width:639px) { .page-head { align-items: flex-start } }` → global
+// REMOVIDO: bloco `.button { min-height/padding/border-radius/font-size/font-weight }` → global
+
 :host {
   display: block;
-  max-width: 100%;
-  min-height: 100vh;
-  overflow-x: clip;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.rail {
-  display: none;
-}
-
-.app-main {
   min-width: 0;
-  min-height: 100vh;
-}
-
-.mobile-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--areia);
-  background: var(--creme);
-}
-
-.mobile-brand,
-.rail-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--verde-hartura);
-  font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.brand-symbol {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 11px;
-  color: var(--creme);
-  background: var(--verde-hartura);
-  font-family: var(--serif);
-}
-
-.brand-symbol.small {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  font-size: 16px;
-}
-
-.brand-dot {
-  color: var(--grafite);
-}
-
-.stock-badge,
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.stock-badge {
-  padding: 4px 9px;
-  color: var(--verde-broto-texto);
-  background: #e4eedc;
-  white-space: nowrap;
+  max-width: 100%;
 }
 
 .home-page {
@@ -86,80 +16,7 @@ a {
   padding: 24px 16px 96px;
 }
 
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.eyebrow {
-  margin-bottom: 9px;
-  padding: 4px 10px;
-  color: var(--verde-broto-texto);
-  background: #e4eedc;
-}
-
-.page-head h1 {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: clamp(28px, 5vw, 36px);
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.page-head p {
-  margin: 6px 0 0;
-  color: var(--grafite-suave);
-  font-size: 14px;
-}
-
-.bottom-nav {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 20;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 4px 0 max(4px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--areia);
-  background: #fffdf8;
-}
-
-.nav-btn,
-.rail-link {
-  border: 0;
-  color: var(--grafite-suave);
-  background: transparent;
-  font-weight: 600;
-}
-
-.nav-btn {
-  display: flex;
-  min-height: 56px;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.nav-btn > span {
-  font-size: 22px;
-  line-height: 1;
-}
-
-.nav-btn small {
-  font-size: 11px;
-}
-
-.nav-btn.active,
-.rail-link.active {
-  color: var(--verde-hartura);
-}
+// ---------- Estados de carregamento e erro ----------
 
 .loading-page {
   width: min(100%, 1120px);
@@ -193,6 +50,14 @@ a {
   color: var(--grafite-suave);
 }
 
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
+// ---------- Grid do dashboard ----------
+
 .dashboard-grid {
   display: grid;
   gap: 16px;
@@ -204,6 +69,8 @@ a {
   padding: 18px;
   border-radius: 18px;
 }
+
+// ---------- Card verde do estoque ----------
 
 .stock-card {
   display: flex;
@@ -245,6 +112,8 @@ a {
   white-space: nowrap;
 }
 
+// ---------- Contadores ----------
+
 .stock-counters {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -257,20 +126,18 @@ a {
   padding: 11px;
   border: 1px solid rgba(251, 246, 237, 0.2);
   border-radius: 14px;
-  color: var(--creme);
   background: rgba(251, 246, 237, 0.1);
   flex-direction: column;
   align-items: flex-start;
-  text-align: left;
 }
 
-.stock-counter:hover {
-  background: rgba(251, 246, 237, 0.18);
-}
+// REMOVIDO: `.stock-counter:hover { background: rgba(251,246,237,.18) }`
+// Os contadores viraram <div> no passo 10 — não são mais clicáveis.
 
 .stock-counter strong {
+  // ALTERADO: font-size fixo (28px) → clamp(), para não estourar em telas estreitas
   font-family: var(--serif);
-  font-size: 28px;
+  font-size: clamp(22px, 5vw, 28px);
   font-weight: 600;
   line-height: 1;
 }
@@ -283,6 +150,8 @@ a {
   opacity: 0.9;
 }
 
+// ---------- Barra de proporção ----------
+
 .stock-bar {
   display: flex;
   height: 10px;
@@ -291,18 +160,18 @@ a {
   background: rgba(251, 246, 237, 0.15);
 }
 
+// ALTERADO: as larguras saíram daqui (eram 70% / 20% / 10% fixos).
+// Agora vêm de segments() via [style.width.%] no home.html.
+// Sobrou só a cor de cada segmento.
 .bar-ok {
-  width: 70%;
   background: var(--verde-broto);
 }
 
 .bar-low {
-  width: 20%;
   background: var(--acafrao);
 }
 
 .bar-critical {
-  width: 10%;
   background: var(--terracota-texto);
 }
 
@@ -311,6 +180,8 @@ a {
   font-size: 12px;
   opacity: 0.85;
 }
+
+// ---------- Chips de local ----------
 
 .location-chips {
   display: flex;
@@ -337,15 +208,17 @@ a {
   opacity: 0.8;
 }
 
+// ---------- Faixa de alerta ----------
+
 .stock-alert {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  min-width: 0;
   padding: 12px;
   border: 1px solid rgba(192, 91, 60, 0.55);
   border-radius: 14px;
   background: rgba(192, 91, 60, 0.22);
-  min-width: 0;
 }
 
 .stock-alert > span {
@@ -367,7 +240,8 @@ a {
 }
 
 .stock-alert button {
-  min-height: 36px;
+  // ALTERADO: 36px → 44px. É área de toque, precisa do mínimo recomendado.
+  min-height: 44px;
   padding: 6px 11px;
   border: 0;
   border-radius: 10px;
@@ -378,6 +252,8 @@ a {
   white-space: nowrap;
 }
 
+// ---------- Ações ----------
+
 .stock-actions {
   display: flex;
   flex-wrap: wrap;
@@ -385,14 +261,7 @@ a {
   min-width: 0;
 }
 
-.button {
-  min-height: 44px;
-  padding: 9px 15px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
+// MANTIDO: são variantes que só existem sobre o card verde, não são primitivo global
 .button-light {
   border: 1px solid var(--creme);
   color: var(--verde-hartura);
@@ -404,6 +273,8 @@ a {
   color: var(--creme);
   background: transparent;
 }
+
+// ---------- Card da dica ----------
 
 .hint-card {
   display: flex;
@@ -439,32 +310,13 @@ a {
   line-height: 1.5;
 }
 
-@keyframes pulse {
-  to {
-    opacity: 0.5;
-  }
-}
+// ---------- Mobile ----------
+
 @media (max-width: 639px) {
-  .mobile-head {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .mobile-brand {
-    flex: 1 1 auto;
-  }
-
-  .stock-badge {
-    max-width: 100%;
-  }
-
+  // REMOVIDO: `.page-head { align-items: flex-start }` → global
   .home-page {
     padding-right: 12px;
     padding-left: 12px;
-  }
-
-  .page-head {
-    align-items: flex-start;
   }
 
   .stock-card,
@@ -484,30 +336,17 @@ a {
     flex-wrap: wrap;
   }
 
-  .stock-alert p {
-    min-width: 0;
-  }
-
   .stock-alert button {
     width: 100%;
-  }
-
-  .stock-counters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .stock-counter {
     padding: 10px 8px;
   }
 
-  .stock-counter strong {
-    font-size: 24px;
-  }
-
   .location-chips {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    overflow: visible;
   }
 
   .location-chip {
@@ -525,19 +364,9 @@ a {
   }
 }
 
-@media (min-width: 1024px) {
-  .rail {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 30;
-    display: flex;
-    width: 240px;
-    padding: 26px 16px;
-    border-right: 1px solid var(--areia);
-    background: #fffdf8;
-    flex-direction: column;
-  }
+// ---------- Desktop ----------
 
+@media (min-width: 1024px) {
   .dashboard-grid {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
@@ -550,54 +379,8 @@ a {
     grid-column: span 4;
   }
 
-  .stock-counters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .rail-brand {
-    margin: 0 4px 28px;
-    font-size: 26px;
-  }
-
-  .rail-links {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .rail-link {
-    display: flex;
-    min-height: 44px;
-    align-items: center;
-    gap: 12px;
-    padding: 0 12px;
-    border-radius: 12px;
-    text-align: left;
-  }
-
-  .rail-link > span {
-    width: 24px;
-    font-size: 20px;
-    text-align: center;
-  }
-
-  .rail-link:hover {
-    background: var(--areia);
-  }
-
-  .rail-link.active {
-    color: #ffffff;
-    background: var(--verde-hartura);
-  }
-
-  .app-main {
-    margin-left: 240px;
-  }
-
-  .mobile-head,
-  .bottom-nav {
-    display: none;
-  }
+  // REMOVIDO: `.stock-counters { grid-template-columns: repeat(3, minmax(0,1fr)) }`
+  // Era idêntico à regra base — duplicação sem efeito.
 
   .home-page {
     padding: 28px 32px 64px;

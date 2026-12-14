@@ -1,0 +1,206 @@
+/* Primitivos compartilhados entre telas.
+   Saíram do home.scss por dois motivos:
+   1) o budget anyComponentStyle do angular.json (4 kB warning / 8 kB erro);
+   2) estoque, receitas, listas e perfil vão reusar tudo isto. */
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Cabeçalho de página ---------- */
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 20px;
+}
+
+.page-head > div {
+  min-width: 0;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(28px, 5vw, 36px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.page-head p {
+  margin: 6px 0 0;
+  color: var(--grafite-suave);
+  font-size: 14px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-bottom: 9px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--verde-broto-texto);
+  background: #e4eedc;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 639px) {
+  .page-head {
+    align-items: flex-start;
+  }
+}
+
+/* ---------- Superfícies ---------- */
+
+.card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--areia);
+  border-radius: 18px;
+  background: #fffdf8;
+  box-shadow:
+    0 1px 2px rgba(34, 32, 28, 0.04),
+    0 8px 24px rgba(34, 32, 28, 0.06);
+}
+
+/* ---------- Badges ---------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--areia);
+  color: var(--grafite-suave);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-verde {
+  background: #e4eedc;
+  color: var(--verde-broto-texto);
+}
+
+.badge-acafrao {
+  background: #fbebcb;
+  color: #7a5314;
+}
+
+.badge-terra {
+  background: #f6ddd3;
+  color: var(--terracota-texto);
+}
+
+.badge-hartura {
+  background: var(--verde-hartura);
+  color: #ffffff;
+}
+
+/* ---------- Chips (filtros, seleções) ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 14px;
+  border: 1px solid var(--areia);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: var(--grafite);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+  color: #ffffff;
+}
+
+/* ---------- Botões ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--verde-hartura);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.button:hover {
+  background: #163a2f;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* ---------- Formulários (entram em uso nas próximas telas) ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--grafite-suave);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--areia);
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--grafite);
+  font: inherit;
+}
+
+.input::placeholder {
+  color: #a49c8f;
+}

@@ -1,0 +1,79 @@
+<!-- Sprite de ícones: declarado uma vez, referenciado com <use> na rail e na bottom-nav -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24">
+    <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+  </symbol>
+  <symbol id="i-box" viewBox="0 0 24 24">
+    <path d="M3 7l9-4 9 4v10l-9 4-9-4z" />
+    <path d="M3 7l9 4 9-4M12 11v10" />
+  </symbol>
+  <symbol id="i-book" viewBox="0 0 24 24">
+    <path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z" />
+    <path d="M8 3v18" />
+  </symbol>
+  <symbol id="i-list" viewBox="0 0 24 24">
+    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+  </symbol>
+  <symbol id="i-user" viewBox="0 0 24 24">
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </symbol>
+</svg>
+
+<!-- Rail lateral: só aparece a partir de 1024px -->
+<aside class="rail" aria-label="Navegação principal">
+  <a class="rail-brand" routerLink="/inicio" aria-label="Hartura — início">
+    <span class="brand-symbol" aria-hidden="true">H</span>
+    <span>hartura<span class="brand-dot">.</span></span>
+  </a>
+
+  <nav class="rail-links">
+    @for (item of nav; track item.path) {
+      <a
+        class="rail-link"
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+      >
+        <svg class="ico" aria-hidden="true"><use [attr.href]="'#i-' + item.icon" /></svg>
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+
+  <button type="button" class="rail-logout" (click)="logout()">Sair</button>
+</aside>
+
+<div class="app-main">
+  <!-- Header mobile: escondido a partir de 1024px -->
+  <header class="mobile-head">
+    <a class="mobile-brand" routerLink="/inicio">
+      <span class="brand-symbol small" aria-hidden="true">H</span>
+      <span>hartura<span class="brand-dot">.</span></span>
+    </a>
+
+    @if (stockTotal() !== null) {
+      <span class="stock-badge">{{ stockTotal() }} itens no estoque</span>
+    }
+  </header>
+
+  <!-- É aqui que cada tela é injetada -->
+  <router-outlet />
+</div>
+
+<!-- Bottom-nav: só aparece abaixo de 1024px -->
+<nav class="bottom-nav" aria-label="Navegação principal">
+  @for (item of nav; track item.path) {
+    <a
+      class="nav-btn"
+      [routerLink]="item.path"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+    >
+      <svg class="ico" aria-hidden="true"><use [attr.href]="'#i-' + item.icon" /></svg>
+      <small>{{ item.label }}</small>
+    </a>
+  }
+</nav>
