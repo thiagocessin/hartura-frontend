@@ -1,0 +1,515 @@
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pantry-page {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: 24px 16px 96px;
+}
+
+/* ---------- Carregamento e erro ---------- */
+
+.skeleton {
+  border-radius: 18px;
+  background: #e8ddcb;
+  animation: pantry-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.skeleton-title {
+  width: min(340px, 80%);
+  height: 60px;
+  margin-bottom: 20px;
+}
+
+.skeleton-stats {
+  width: 100%;
+  height: 76px;
+  margin-bottom: 16px;
+}
+
+.skeleton-list {
+  width: 100%;
+  height: 260px;
+}
+
+/* Nome próprio para não colidir com o @keyframes pulse do home.scss —
+   keyframes não são encapsulados pelo Angular. */
+@keyframes pantry-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
+.error-state h1 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+}
+
+.error-state p {
+  color: var(--grafite-suave);
+}
+
+/* ---------- Faixa de aviso ---------- */
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid #e2d4bd;
+  border-radius: 12px;
+  background: var(--areia);
+}
+
+.aviso p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 9px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.aviso-close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--grafite-suave);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.aviso-close:hover {
+  background: rgba(34, 32, 28, 0.06);
+}
+
+/* ---------- Contadores / filtro de status ---------- */
+
+.pantry-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.stat {
+  display: flex;
+  min-width: 0;
+  min-height: 76px;
+  padding: 12px;
+  border: 1px solid var(--areia);
+  border-radius: 16px;
+  background: #fffdf8;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.stat strong {
+  font-family: var(--serif);
+  font-size: clamp(22px, 5vw, 28px);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.stat span {
+  color: var(--grafite-suave);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stat-ok strong {
+  color: var(--verde-broto-texto);
+}
+
+.stat-low strong {
+  color: #7a5314;
+}
+
+.stat-critical strong {
+  color: var(--terracota-texto);
+}
+
+/* Estado ativo vence as cores por status: mesma especificidade + ordem posterior */
+.stat[aria-pressed='true'] {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+}
+
+.stat[aria-pressed='true'] strong,
+.stat[aria-pressed='true'] span {
+  color: var(--creme);
+}
+
+/* ---------- Busca ---------- */
+
+.pantry-search {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.pantry-search .input {
+  padding-right: 44px;
+}
+
+/* O WebKit desenha um "×" nativo no type=search; sem isso ficam dois. */
+.pantry-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--grafite-suave);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.search-clear:hover {
+  background: rgba(34, 32, 28, 0.06);
+}
+
+/* ---------- Chips de local ---------- */
+
+.pantry-locais {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.chip-count {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--areia);
+  color: var(--grafite-suave);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.chip[aria-pressed='true'] .chip-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.limpar-filtros {
+  display: inline-flex;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 0;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--verde-broto-texto);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Lista ---------- */
+
+.pantry-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pantry-item {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--areia);
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 1px 2px rgba(34, 32, 28, 0.04);
+}
+
+.item-top {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.item-id {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.item-id strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 0;
+  color: var(--grafite-suave);
+  font-size: 12px;
+}
+
+.item-qtd {
+  color: var(--grafite);
+  font-weight: 600;
+}
+
+.dot {
+  opacity: 0.55;
+}
+
+/* O badge é gerado por 'badge-' + status.toLowerCase() no template */
+.pantry-item .badge {
+  flex: none;
+}
+
+.badge-ok {
+  background: #e4eedc;
+  color: var(--verde-broto-texto);
+}
+
+.badge-low {
+  background: #fbebcb;
+  color: #7a5314;
+}
+
+.badge-critical {
+  background: #f6ddd3;
+  color: var(--terracota-texto);
+}
+
+.item-min {
+  margin: -4px 0 0;
+  color: var(--grafite-suave);
+  font-size: 12px;
+}
+
+/* ---------- Ações do item ---------- */
+
+.item-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qtd-control {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--areia);
+  border-radius: 12px;
+  background: #fffdf8;
+}
+
+.qtd-control button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--grafite);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.qtd-control button:hover:not(:disabled) {
+  background: var(--areia);
+}
+
+.qtd-control button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.qtd-control span {
+  min-width: 44px;
+  overflow: hidden;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Variantes com prefixo .button para vencer o .button:hover global */
+.button.button-ghost {
+  border-color: var(--areia);
+  background: #fffdf8;
+  color: var(--grafite);
+}
+
+.button.button-ghost:hover {
+  background: var(--areia);
+}
+
+.button.button-danger {
+  background: var(--terracota);
+  color: #ffffff;
+}
+
+.button.button-danger:hover {
+  background: #a84a2f;
+}
+
+.icon-btn {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--areia);
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--grafite-suave);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.icon-btn:hover {
+  border-color: var(--terracota);
+  color: var(--terracota-texto);
+}
+
+/* ---------- Confirmação inline ---------- */
+
+.confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(192, 91, 60, 0.45);
+  border-radius: 12px;
+  background: #fbeee8;
+}
+
+.confirm p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Estado vazio ---------- */
+
+/* Combina com .card no HTML — aqui só o que é próprio do vazio */
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 28px 20px;
+}
+
+.empty h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.empty p {
+  max-width: 42ch;
+  margin: 0 0 6px;
+  color: var(--grafite-suave);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 639px) {
+  .pantry-page {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .stat {
+    min-height: 68px;
+    padding: 10px 8px;
+  }
+
+  .stat span {
+    font-size: 11px;
+  }
+
+  /* Ações em duas linhas: controle de quantidade inteiro, depois os botões */
+  .item-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 6px;
+  }
+
+  .qtd-control {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .qtd-control span {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------- Desktop ---------- */
+
+@media (min-width: 1024px) {
+  .pantry-page {
+    padding: 28px 32px 64px;
+  }
+
+  .pantry-list {
+    gap: 12px;
+  }
+}
+
+/* Duas colunas só quando há largura real para os botões não se espremerem */
+@media (min-width: 1200px) {
+  .pantry-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,5 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth.service';
+import { RouterLink } from '@angular/router';
+
 
 interface StockSummary {
   total: number;
@@ -11,7 +13,7 @@ interface StockSummary {
 
 @Component({
   selector: 'app-home',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })

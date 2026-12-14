@@ -1,0 +1,212 @@
+@if (loading()) {
+  <main class="pantry-page" aria-live="polite">
+    <div class="skeleton skeleton-title"></div>
+    <div class="skeleton skeleton-stats"></div>
+    <div class="skeleton skeleton-list"></div>
+  </main>
+} @else if (error()) {
+  <main class="pantry-page error-state" role="alert">
+    <h1>Não foi possível carregar o estoque</h1>
+    <p>{{ error() }}</p>
+  </main>
+} @else {
+  <main class="pantry-page">
+    <section class="page-head">
+      <div>
+        <span class="eyebrow">✦ Estoque</span>
+        <h1>Sua despensa</h1>
+        <p>
+          {{ total() }} {{ total() === 1 ? 'item guardado' : 'itens guardados' }}
+        </p>
+      </div>
+    </section>
+
+    <!-- Faixa de aviso das ações (repor, remover, erro de PATCH) -->
+    @if (aviso()) {
+      <div class="aviso" role="status">
+        <p>{{ aviso() }}</p>
+        <button type="button" class="aviso-close" (click)="fecharAviso()" aria-label="Fechar aviso">×</button>
+      </div>
+    }
+
+    <!-- Contadores: também funcionam como filtro de status -->
+    <section class="pantry-stats" aria-label="Resumo do estoque">
+      <button
+        type="button"
+        class="stat stat-ok"
+        [attr.aria-pressed]="filtroStatus() === 'OK'"
+        (click)="filtrarStatus(filtroStatus() === 'OK' ? '' : 'OK')"
+      >
+        <strong>{{ emDia() }}</strong>
+        <span>{{ rotuloStatus['OK'] }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="stat stat-low"
+        [attr.aria-pressed]="filtroStatus() === 'LOW'"
+        (click)="filtrarStatus(filtroStatus() === 'LOW' ? '' : 'LOW')"
+      >
+        <strong>{{ acabando() }}</strong>
+        <span>{{ rotuloStatus['LOW'] }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="stat stat-critical"
+        [attr.aria-pressed]="filtroStatus() === 'CRITICAL'"
+        (click)="filtrarStatus(filtroStatus() === 'CRITICAL' ? '' : 'CRITICAL')"
+      >
+        <strong>{{ criticos() }}</strong>
+        <span>{{ rotuloStatus['CRITICAL'] }}</span>
+      </button>
+    </section>
+
+    <!-- Busca -->
+    <div class="pantry-search" role="search">
+      <input
+        #campoBusca
+        type="search"
+        class="input"
+        placeholder="Buscar item pelo nome"
+        aria-label="Buscar item pelo nome"
+        [value]="busca()"
+        (input)="aoBuscar($event)"
+      />
+      @if (busca()) {
+        <button
+          type="button"
+          class="search-clear"
+          (click)="limparBusca(campoBusca)"
+          aria-label="Limpar busca"
+        >
+          ×
+        </button>
+      }
+    </div>
+
+    <!-- Filtro por local -->
+    <section class="pantry-locais" aria-label="Filtrar por local">
+      @for (local of porLocal(); track local.local) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="filtroLocal() === local.local"
+          (click)="filtrarLocal(filtroLocal() === local.local ? '' : local.local)"
+        >
+          {{ local.label }}
+          <span class="chip-count">{{ local.total }}</span>
+        </button>
+      }
+    </section>
+
+    @if (temFiltro()) {
+      <button type="button" class="limpar-filtros" (click)="limparFiltros()">
+        Limpar filtros
+      </button>
+    }
+
+    <!-- Lista -->
+    @if (items().length > 0) {
+      <ul class="pantry-list">
+        @for (item of items(); track item.id) {
+          <li class="pantry-item">
+            <div class="item-top">
+              <div class="item-id">
+                <strong>{{ item.name }}</strong>
+                <p class="item-meta">
+                  <span class="item-qtd">
+                    {{ formatarQuantidade(item.quantity) }} {{ item.unit }}
+                  </span>
+                  @if (item.category) {
+                    <span class="dot" aria-hidden="true">·</span>
+                    <span>{{ item.category }}</span>
+                  }
+                  <span class="dot" aria-hidden="true">·</span>
+                  <span>{{ rotuloLocal[item.location] }}</span>
+                </p>
+              </div>
+
+              <span class="badge" [class]="'badge badge-' + item.status.toLowerCase()">
+                {{ rotuloStatus[item.status] }}
+              </span>
+            </div>
+
+            @if (item.minQuantity > 0) {
+              <p class="item-min">
+                Mínimo: {{ formatarQuantidade(item.minQuantity) }} {{ item.unit }}
+              </p>
+            }
+
+            <div class="item-actions">
+              <div class="qtd-control" role="group" aria-label="Ajustar quantidade">
+                <button
+                  type="button"
+                  (click)="ajustar(item, -1)"
+                  [disabled]="item.quantity <= 0"
+                  [attr.aria-label]="'Diminuir quantidade de ' + item.name"
+                >
+                  −
+                </button>
+                <span>{{ formatarQuantidade(item.quantity) }}</span>
+                <button
+                  type="button"
+                  (click)="ajustar(item, 1)"
+                  [attr.aria-label]="'Aumentar quantidade de ' + item.name"
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="button button-ghost"
+                (click)="repor(item)"
+                [attr.aria-label]="'Repor ' + item.name + ' na lista ativa'"
+              >
+                Repor
+              </button>
+
+              @if (confirmando() !== item.id) {
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="pedirConfirmacao(item.id)"
+                  [attr.aria-label]="'Remover ' + item.name"
+                >
+                  ×
+                </button>
+              }
+            </div>
+
+            <!-- Confirmação inline, no lugar do window.confirm -->
+            @if (confirmando() === item.id) {
+              <div class="confirm" role="alertdialog" aria-label="Confirmar remoção">
+                <p>Remover <strong>{{ item.name }}</strong> do estoque?</p>
+                <div class="confirm-actions">
+                  <button type="button" class="button button-danger" (click)="remover(item)">
+                    Remover
+                  </button>
+                  <button type="button" class="button button-ghost" (click)="cancelarRemocao()">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (vazio() && !temFiltro()) {
+      <div class="empty card">
+        <h2>Sua despensa está vazia</h2>
+        <p>Os itens que você marcar como comprados entram aqui automaticamente.</p>
+      </div>
+    } @else if (vazio()) {
+      <div class="empty card">
+        <h2>Nenhum item encontrado</h2>
+        <p>Nenhum item combina com os filtros atuais.</p>
+        <button type="button" class="button" (click)="limparFiltros()">Limpar filtros</button>
+      </div>
+    }
+  </main>
+}
