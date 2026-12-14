@@ -14,14 +14,20 @@ import {
   catchError,
   debounceTime,
   distinctUntilChanged,
+  finalize,
   switchMap,
 } from 'rxjs';
-import { PantryService, mensagemDeErro } from './pantry.service';
+import {
+  PantryService,
+  TAMANHO_PAGINA,
+  mensagemDeErro,
+} from './pantry.service';
 import { PantryForm } from './pantry-form/pantry-form';
 import {
   LOCATION_LABEL,
   PantryItem,
   PantryLocation,
+  PantryQuery,
   PantryStatus,
   STATUS_LABEL,
   calcularStatus,
@@ -29,7 +35,7 @@ import {
 
 @Component({
   selector: 'app-pantry',
-  // NOVO: o formulário é componente próprio, importado aqui
+  // O formulário é componente próprio, importado aqui
   imports: [PantryForm],
   templateUrl: './pantry.html',
   styleUrl: './pantry.scss',
@@ -52,7 +58,7 @@ export class Pantry implements OnInit {
   protected readonly acabando = this.pantry.acabando;
   protected readonly criticos = this.pantry.criticos;
 
-  /* Os chips de local agora vêm do service — mesma fonte que a home usa. */
+  /* Os chips de local vêm do service — mesma fonte que a home usa. */
   protected readonly porLocal = this.pantry.porLocal;
 
   protected readonly filtroStatus = signal<PantryStatus | ''>('');
@@ -62,9 +68,29 @@ export class Pantry implements OnInit {
   protected readonly aviso = signal('');
   protected readonly confirmando = signal<string | null>(null);
 
-  /* NOVO: estado do formulário. `itemEmEdicao` null = cadastro novo. */
+  /* Estado do formulário. `itemEmEdicao` null = cadastro novo. */
   protected readonly formAberto = signal(false);
   protected readonly itemEmEdicao = signal<PantryItem | null>(null);
+
+  /* ---------- NOVO: paginação ---------- */
+
+  /** Página atual da listagem. 0 = primeira. */
+  protected readonly pagina = signal(0);
+
+  /** Requisição de "carregar mais" em andamento. */
+  protected readonly carregandoMais = signal(false);
+
+  /**
+   * `items().length` é o que está no DOM; `total` é o total do filtro
+   * (vem de totalElements). A diferença é quanto ainda falta.
+   */
+  protected readonly temMais = computed(
+    () => this.items().length < this.total(),
+  );
+
+  protected readonly restantes = computed(() =>
+    Math.max(this.total() - this.items().length, 0),
+  );
 
   protected readonly rotuloLocal = LOCATION_LABEL;
   protected readonly rotuloStatus = STATUS_LABEL;
@@ -100,6 +126,11 @@ export class Pantry implements OnInit {
     const valor = (event.target as HTMLInputElement).value;
 
     this.busca.set(valor);
+
+    /* NOVO: qualquer mudança de recorte volta para a primeira página.
+       Sem isso, buscar estando na página 3 pediria a página 3 do novo filtro. */
+    this.pagina.set(0);
+
     this.busca$.next(valor);
   }
 
@@ -107,16 +138,19 @@ export class Pantry implements OnInit {
     if (this.campoBusca) this.campoBusca.nativeElement.value = '';
 
     this.busca.set('');
+    this.pagina.set(0);
     this.busca$.next('');
   }
 
   protected filtrarStatus(valor: PantryStatus | ''): void {
     this.filtroStatus.set(valor);
+    this.pagina.set(0);
     this.recarregar().subscribe();
   }
 
   protected filtrarLocal(valor: PantryLocation | ''): void {
     this.filtroLocal.set(valor);
+    this.pagina.set(0);
     this.recarregar().subscribe();
   }
 
@@ -124,10 +158,35 @@ export class Pantry implements OnInit {
     this.filtroStatus.set('');
     this.filtroLocal.set('');
     this.busca.set('');
+    this.pagina.set(0);
 
     if (this.campoBusca) this.campoBusca.nativeElement.value = '';
 
     this.recarregar().subscribe();
+  }
+
+  /**
+   * NOVO: busca a próxima página e concatena.
+   * `pagina` só avança no sucesso — se a requisição falhar, um novo clique
+   * pede a mesma página de novo em vez de pular um bloco de 24 itens.
+   */
+  protected carregarMais(): void {
+    if (this.carregandoMais() || !this.temMais()) return;
+
+    const proxima = this.pagina() + 1;
+
+    this.carregandoMais.set(true);
+
+    this.pantry
+      .carregar(
+        { ...this.filtros(), page: proxima, size: TAMANHO_PAGINA },
+        { acumular: true },
+      )
+      .pipe(finalize(() => this.carregandoMais.set(false)))
+      .subscribe({
+        next: () => this.pagina.set(proxima),
+        error: (err) => this.aviso.set(mensagemDeErro(err)),
+      });
   }
 
   /* ---------- Formulário ---------- */
@@ -160,6 +219,10 @@ export class Pantry implements OnInit {
 
     this.formAberto.set(false);
     this.itemEmEdicao.set(null);
+
+    /* NOVO: recomeça da primeira página, senão o item criado pode cair
+       numa página que ainda não foi carregada. */
+    this.pagina.set(0);
 
     this.aviso.set(
       eraEdicao
@@ -255,14 +318,26 @@ export class Pantry implements OnInit {
 
   /* ---------- Privados ---------- */
 
+  /** NOVO: recorte atual, sem pagina/size. Centraliza para não duplicar. */
+  private filtros(): PantryQuery {
+    return {
+      status: this.filtroStatus() || undefined,
+      location: this.filtroLocal() || undefined,
+      q: this.busca().trim() || undefined,
+      sort: 'name,asc',
+    };
+  }
+
   private recarregar() {
     return this.pantry
-      .carregar({
-        status: this.filtroStatus() || undefined,
-        location: this.filtroLocal() || undefined,
-        q: this.busca().trim() || undefined,
-        sort: 'name,asc',
-      })
+      .carregar(
+        /* NOVO: page e size explícitos. Sem eles o Spring devolve
+           20 itens fixos e o resto da despensa fica inalcançável. */
+        { ...this.filtros(), page: this.pagina(), size: TAMANHO_PAGINA },
+        /* NOVO: o resumo só vem na primeira carga — ele é global e não
+           muda ao filtrar. */
+        { incluirResumo: !this.carregado() },
+      )
       .pipe(
         catchError((err) => {
           if (this.pantry.carregado()) this.aviso.set(mensagemDeErro(err));

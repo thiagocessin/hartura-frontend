@@ -25,6 +25,17 @@ import {
   RepurchaseResponse,
 } from './pantry.model';
 
+/* NOVO: itens por requisição. 24 preenche as duas colunas do desktop
+   sem deixar a primeira carga lenta. */
+export const TAMANHO_PAGINA = 24;
+
+/* NOVO: opções de carga. Substituiu o segundo parâmetro booleano solto,
+   que já não bastava com dois comportamentos independentes. */
+export interface OpcoesCarga {
+  incluirResumo?: boolean;
+  acumular?: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PantryService {
   private readonly http = inject(HttpClient);
@@ -54,7 +65,7 @@ export class PantryService {
   readonly criticos = computed(() => this.summary()?.porStatus?.['CRITICAL'] ?? 0);
   readonly precisamAtencao = computed(() => this.acabando() + this.criticos());
 
-    /* Os quatro locais sempre aparecem, mesmo com zero itens.
+  /* Os quatro locais sempre aparecem, mesmo com zero itens.
      Fica no service porque a home e a despensa mostram os mesmos chips. */
   readonly porLocal = computed(() =>
     PANTRY_LOCATIONS.map((local) => ({
@@ -64,13 +75,31 @@ export class PantryService {
     })),
   );
 
-  /** GET /api/pantry — devolve Page<PantryItem> e alimenta `items`. */
-  listar(query: PantryQuery = {}): Observable<SpringPage<PantryItem>> {
+  /**
+   * GET /api/pantry — devolve Page<PantryItem> e alimenta `items`.
+   *
+   * ALTERADO: ganhou `acumular`. Com false (padrão) substitui a lista, que é
+   * o comportamento de filtro e busca. Com true, concatena: é o que faz
+   * "carregar mais" empilhar páginas em vez de trocar o conteúdo.
+   */
+  listar(
+    query: PantryQuery = {},
+    acumular = false,
+  ): Observable<SpringPage<PantryItem>> {
     return this.http
       .get<SpringPage<PantryItem>>(this.base, { params: toParams(query) })
       .pipe(
         tap((page) => {
-          this.items.set(page.content ?? []);
+          const conteudo = page.content ?? [];
+
+          if (acumular) {
+            this.items.update((atuais) => [...atuais, ...conteudo]);
+          } else {
+            this.items.set(conteudo);
+          }
+
+          /* totalElements é o total do filtro, não o da página.
+             É dele que sai o "de 137" da contagem. */
           this.total.set(page.totalElements ?? 0);
         }),
       );
@@ -83,11 +112,22 @@ export class PantryService {
       .pipe(tap((summary) => this.summary.set(summary)));
   }
 
-  /** Carrega a página e, quando solicitado, o summary global em paralelo. */
-  carregar(query: PantryQuery = {}, incluirResumo = false): Observable<{
+  /**
+   * Carrega a página e, quando solicitado, o summary global em paralelo.
+   *
+   * ALTERADO: o segundo parâmetro virou objeto de opções.
+   * - incluirResumo: o summary é global, não muda com filtro nem busca.
+   * - acumular: repassa para `listar`.
+   */
+  carregar(
+    query: PantryQuery = {},
+    opcoes: OpcoesCarga = {},
+  ): Observable<{
     page: SpringPage<PantryItem>;
     summary: PantrySummary | null;
   }> {
+    const { incluirResumo = false, acumular = false } = opcoes;
+
     const primeiraCarga = !this.carregado();
 
     if (primeiraCarga) {
@@ -103,10 +143,10 @@ export class PantryService {
       summary: PantrySummary | null;
     }> = incluirResumo
       ? forkJoin({
-          page: this.listar(query),
+          page: this.listar(query, acumular),
           summary: this.resumo(),
         })
-      : this.listar(query).pipe(
+      : this.listar(query, acumular).pipe(
           map((page) => ({
             page,
             summary: null,
@@ -119,6 +159,8 @@ export class PantryService {
         this.error.set(mensagemDeErro(err));
         return throwError(() => err);
       }),
+      /* finalize cobre sucesso, erro e cancelamento do switchMap.
+         Sem ele, uma requisição descartada deixa a barra presa. */
       finalize(() => {
         this.loading.set(false);
         this.refreshing.set(false);
