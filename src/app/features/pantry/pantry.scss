@@ -5,11 +5,14 @@
 }
 
 .pantry-page {
+  /* ancora a barra de refresh no topo da página */
   position: relative;
   width: min(100%, 1120px);
   margin: 0 auto;
   padding: 24px 16px 96px;
 }
+
+/* ---------- Barra de recarga ---------- */
 
 .refresh-bar {
   position: absolute;
@@ -23,13 +26,13 @@
 }
 
 .refresh-bar::after {
+  content: '';
   position: absolute;
   top: 0;
   bottom: 0;
   width: 40%;
   border-radius: 999px;
   background: var(--verde-broto);
-  content: '';
   animation: pantry-progress 0.9s ease-in-out infinite;
 }
 
@@ -37,14 +40,9 @@
   from {
     transform: translateX(-100%);
   }
-
   to {
     transform: translateX(250%);
   }
-}
-
-.pantry-results {
-  min-height: 220px;
 }
 
 /* ---------- Carregamento e erro ---------- */
@@ -72,8 +70,7 @@
   height: 260px;
 }
 
-/* Nome próprio para não colidir com o @keyframes pulse do home.scss —
-   keyframes não são encapsulados pelo Angular. */
+/* Nome próprio: keyframes não são encapsulados pelo Angular */
 @keyframes pantry-pulse {
   to {
     opacity: 0.5;
@@ -87,6 +84,21 @@
 
 .error-state p {
   color: var(--grafite-suave);
+}
+
+/* ---------- Cabeçalho com o botão de adicionar ---------- */
+
+.pantry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pantry-add {
+  min-height: 44px;
+  flex: none;
 }
 
 /* ---------- Faixa de aviso ---------- */
@@ -271,7 +283,12 @@
   text-underline-offset: 3px;
 }
 
-/* ---------- Lista ---------- */
+/* ---------- Área de resultados ---------- */
+
+/* Altura reservada: a lista não empurra o layout a cada recarga */
+.pantry-results {
+  min-height: 220px;
+}
 
 .pantry-list {
   display: grid;
@@ -441,12 +458,25 @@
   border-radius: 12px;
   background: #fffdf8;
   color: var(--grafite-suave);
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
 }
 
+/* ALTERADO: o hover neutro agora é só do editar. Antes os dois botões
+   ficavam terracota no hover, o que é ambíguo num alvo destrutivo. */
 .icon-btn:hover {
+  border-color: var(--grafite-suave);
+  background: var(--areia);
+  color: var(--grafite);
+}
+
+.icon-btn-danger:hover {
   border-color: var(--terracota);
+  background: #fbeee8;
   color: var(--terracota-texto);
 }
 
@@ -506,6 +536,12 @@
     padding-left: 12px;
   }
 
+  /* O botão de adicionar ocupa a linha inteira abaixo do título */
+  .pantry-add {
+    width: 100%;
+    justify-content: center;
+  }
+
   .stat {
     min-height: 68px;
     padding: 10px 8px;
@@ -515,10 +551,11 @@
     font-size: 11px;
   }
 
-  /* Ações em duas linhas: controle de quantidade inteiro, depois os botões */
+  /* Quatro ações: quantidade ocupa a linha, depois Repor + editar + remover.
+     ALTERADO: era 1fr + 44px; agora são três colunas por causa do editar. */
   .item-actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
     gap: 6px;
   }
 

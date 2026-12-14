@@ -12,14 +12,10 @@
 } @else {
   <main class="pantry-page">
     @if (refreshing()) {
-      <div
-        class="refresh-bar"
-        role="progressbar"
-        aria-label="Atualizando a lista"
-      ></div>
+      <div class="refresh-bar" role="progressbar" aria-label="Atualizando a lista"></div>
     }
 
-    <section class="page-head">
+    <section class="page-head pantry-head">
       <div>
         <span class="eyebrow">✦ Estoque</span>
         <h1>Sua despensa</h1>
@@ -27,17 +23,27 @@
           {{ total() }} {{ total() === 1 ? 'item guardado' : 'itens guardados' }}
         </p>
       </div>
+
+      <!-- NOVO: única entrada de cadastro da tela -->
+      <button type="button" class="button pantry-add" (click)="abrirNovo()">
+        + Adicionar item
+      </button>
     </section>
 
-    <!-- Faixa de aviso das ações (repor, remover, erro de PATCH) -->
     @if (aviso()) {
       <div class="aviso" role="status">
         <p>{{ aviso() }}</p>
-        <button type="button" class="aviso-close" (click)="fecharAviso()" aria-label="Fechar aviso">×</button>
+        <button
+          type="button"
+          class="aviso-close"
+          (click)="fecharAviso()"
+          aria-label="Fechar aviso"
+        >
+          ×
+        </button>
       </div>
     }
 
-    <!-- Contadores: também funcionam como filtro de status -->
     <section class="pantry-stats" aria-label="Resumo do estoque">
       <button
         type="button"
@@ -70,7 +76,6 @@
       </button>
     </section>
 
-    <!-- Busca -->
     <div class="pantry-search" role="search">
       <input
         #campoBusca
@@ -93,7 +98,6 @@
       }
     </div>
 
-    <!-- Filtro por local -->
     <section class="pantry-locais" aria-label="Filtrar por local">
       @for (local of porLocal(); track local.local) {
         <button
@@ -115,7 +119,6 @@
     }
 
     <div class="pantry-results" [attr.aria-busy]="refreshing()">
-      <!-- Lista -->
       @if (items().length > 0) {
         <ul class="pantry-list">
           @for (item of items(); track item.id) {
@@ -136,7 +139,10 @@
                   </p>
                 </div>
 
-                <span class="badge" [class]="'badge badge-' + item.status.toLowerCase()">
+                <span
+                  class="badge"
+                  [class]="'badge badge-' + item.status.toLowerCase()"
+                >
                   {{ rotuloStatus[item.status] }}
                 </span>
               </div>
@@ -176,10 +182,20 @@
                   Repor
                 </button>
 
+                <!-- NOVO: abre o formulário já preenchido com este item -->
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="abrirEdicao(item)"
+                  [attr.aria-label]="'Editar ' + item.name"
+                >
+                  ✎
+                </button>
+
                 @if (confirmando() !== item.id) {
                   <button
                     type="button"
-                    class="icon-btn"
+                    class="icon-btn icon-btn-danger"
                     (click)="pedirConfirmacao(item.id)"
                     [attr.aria-label]="'Remover ' + item.name"
                   >
@@ -188,15 +204,22 @@
                 }
               </div>
 
-              <!-- Confirmação inline, no lugar do window.confirm -->
               @if (confirmando() === item.id) {
                 <div class="confirm" role="alertdialog" aria-label="Confirmar remoção">
                   <p>Remover <strong>{{ item.name }}</strong> do estoque?</p>
                   <div class="confirm-actions">
-                    <button type="button" class="button button-danger" (click)="remover(item)">
+                    <button
+                      type="button"
+                      class="button button-danger"
+                      (click)="remover(item)"
+                    >
                       Remover
                     </button>
-                    <button type="button" class="button button-ghost" (click)="cancelarRemocao()">
+                    <button
+                      type="button"
+                      class="button button-ghost"
+                      (click)="cancelarRemocao()"
+                    >
                       Cancelar
                     </button>
                   </div>
@@ -208,15 +231,33 @@
       } @else if (!temFiltro()) {
         <div class="empty card">
           <h2>Sua despensa está vazia</h2>
-          <p>Os itens que você marcar como comprados entram aqui automaticamente.</p>
+          <p>
+            Adicione um item ou marque produtos como comprados — eles entram aqui
+            automaticamente.
+          </p>
+          <button type="button" class="button" (click)="abrirNovo()">
+            + Adicionar item
+          </button>
         </div>
       } @else {
         <div class="empty card">
           <h2>Nenhum item encontrado</h2>
           <p>Nenhum item combina com os filtros atuais.</p>
-          <button type="button" class="button" (click)="limparFiltros()">Limpar filtros</button>
+          <button type="button" class="button" (click)="limparFiltros()">
+            Limpar filtros
+          </button>
         </div>
       }
     </div>
   </main>
+
+  <!-- NOVO: o formulário é criado só quando aberto e destruído ao fechar.
+       Como ele é um componente à parte, o <main> acima nunca é remontado. -->
+  @if (formAberto()) {
+    <app-pantry-form
+      [item]="itemEmEdicao()"
+      (salvo)="aoSalvar($event)"
+      (fechado)="fecharForm()"
+    />
+  }
 }

@@ -1,0 +1,161 @@
+<!-- Backdrop: clicar fora fecha. O clique dentro é barrado no <section>. -->
+<div class="form-overlay" (click)="fechar()" role="presentation">
+  <section
+    class="form-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="form-titulo"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="form-head">
+      <div>
+        <h2 id="form-titulo">
+          {{ editando() ? 'Editar item' : 'Novo item' }}
+        </h2>
+        <p>
+          {{
+            editando()
+              ? 'Altere o que precisar e salve.'
+              : 'Preencha para adicionar à despensa.'
+          }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="form-close"
+        (click)="fechar()"
+        [disabled]="salvando()"
+        aria-label="Fechar"
+      >
+        ×
+      </button>
+    </header>
+
+    <!-- novalidate: a validação é feita no componente, com mensagens em português -->
+    <form class="form-body" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <div class="field">
+        <label class="label" for="pf-nome">Nome do item</label>
+        <input
+          #campoNome
+          id="pf-nome"
+          type="text"
+          class="input"
+          formControlName="name"
+          placeholder="Arroz, leite, detergente…"
+          autocomplete="off"
+          maxlength="80"
+        />
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="label" for="pf-qtd">Quantidade</label>
+          <!-- text + inputmode decimal: type=number recusa a vírgula em vários
+               navegadores, e o usuário brasileiro digita 2,5 -->
+          <input
+            id="pf-qtd"
+            type="text"
+            inputmode="decimal"
+            class="input"
+            formControlName="quantity"
+            placeholder="1"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field">
+          <label class="label" for="pf-unidade">Unidade</label>
+          <input
+            id="pf-unidade"
+            type="text"
+            class="input"
+            formControlName="unit"
+            list="pf-unidades"
+            placeholder="un"
+            autocomplete="off"
+            maxlength="20"
+          />
+          <datalist id="pf-unidades">
+            @for (unidade of unidades; track unidade) {
+              <option [value]="unidade"></option>
+            }
+          </datalist>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="pf-local">Onde fica</label>
+        <select id="pf-local" class="input" formControlName="location">
+          @for (local of locais; track local) {
+            <option [value]="local">{{ rotuloLocal[local] }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="label" for="pf-categoria">Categoria</label>
+          <input
+            id="pf-categoria"
+            type="text"
+            class="input"
+            formControlName="category"
+            list="pf-categorias"
+            placeholder="Mercearia"
+            autocomplete="off"
+          />
+          <datalist id="pf-categorias">
+            @for (categoria of categorias; track categoria) {
+              <option [value]="categoria"></option>
+            }
+          </datalist>
+        </div>
+
+        <div class="field">
+          <label class="label" for="pf-minimo">Mínimo desejado</label>
+          <input
+            id="pf-minimo"
+            type="text"
+            inputmode="decimal"
+            class="input"
+            formControlName="minQuantity"
+            placeholder="0"
+            autocomplete="off"
+          />
+          <p class="field-hint">
+            Abaixo disso, o item entra em "Acabando".
+          </p>
+        </div>
+      </div>
+
+      <!-- Prévia do status: mostra a consequência antes de salvar -->
+      <div class="form-preview">
+        <span>Status ao salvar</span>
+        <span class="badge" [class]="badgeDoStatus[statusPrevisto()]">
+          {{ rotuloStatus[statusPrevisto()] }}
+        </span>
+      </div>
+
+      @if (erro()) {
+        <div class="form-erro" role="alert">
+          <span aria-hidden="true">!</span>
+          <p>{{ erro() }}</p>
+        </div>
+      }
+
+      <footer class="form-foot">
+        <button
+          type="button"
+          class="button button-cancelar"
+          (click)="fechar()"
+          [disabled]="salvando()"
+        >
+          Cancelar
+        </button>
+        <button type="submit" class="button form-salvar" [disabled]="salvando()">
+          {{ salvando() ? 'Salvando…' : editando() ? 'Salvar' : 'Adicionar' }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>
