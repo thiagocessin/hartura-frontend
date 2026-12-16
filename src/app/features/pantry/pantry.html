@@ -119,7 +119,7 @@
 
     <div class="pantry-results" [attr.aria-busy]="refreshing()">
       @if (items().length > 0) {
-        <!-- NOVO: deixa explícito que a lista é parcial quando há mais páginas -->
+        <!-- Deixa explícito que a lista é parcial quando há mais páginas -->
         <p class="results-meta">
           Mostrando {{ items().length }} de {{ totalFiltrado() }}
           {{ totalFiltrado() === 1 ? 'item' : 'itens' }}
@@ -128,7 +128,7 @@
         <ul class="pantry-list">
           @for (item of items(); track item.id) {
             <li class="pantry-item">
-              <!-- ALTERADO: quantidade saiu do cabeçalho e virou o stepper.
+              <!-- Quantidade saiu do cabeçalho e virou o stepper.
                    Nome e status no topo, sozinhos. -->
               <div class="item-head">
                 <strong class="item-name">{{ item.name }}</strong>
@@ -140,7 +140,7 @@
                 </span>
               </div>
 
-              <!-- ALTERADO: categoria, local e mínimo na mesma linha.
+              <!-- Categoria, local e mínimo na mesma linha.
                    Os "·" agora vêm do CSS: nenhum <span class="dot"> aqui. -->
               <p class="item-meta">
                 @if (item.category) {
@@ -154,7 +154,7 @@
                 }
               </p>
 
-              <!-- NOVO (Fase 1): previsão de consumo.
+              <!-- Linha de previsão de consumo.
                    `previsao()` devolve null quando consumptionRate é nulo, e
                    nesse caso a linha inteira não existe — nenhum "—", nenhum
                    número inventado. O `as p` evita chamar a função duas vezes
@@ -172,7 +172,7 @@
               }
 
               <div class="item-foot">
-                <!-- ALTERADO: era .qtd-control com botões de 44px.
+                <!-- Era .qtd-control com botões de 44px.
                      36px de altura e 40px de largura — o alvo de toque
                      continua com 44px via ::before no CSS. -->
                 <div
@@ -200,7 +200,7 @@
                   </button>
                 </div>
 
-                <!-- ALTERADO: as três ações agora têm o mesmo peso visual -->
+                <!-- As três ações com o mesmo peso visual -->
                 <div class="item-tools">
                   <button
                     type="button"
@@ -231,63 +231,10 @@
                 </div>
               </div>
 
-              <!-- NOVO (Fase 1): pergunta de consumo, no corpo do card.
-                   Só aparece para item que ainda tem estoque E já não está
-                   "Em dia". Item com quantidade zero é caso de Repor, não de
-                   confirmar: não há o que contar.
-                   `respondendo()` desabilita os três controles enquanto a
-                   requisição não volta, para não mandar "Acabou" e "Tem" na
-                   mesma respiração. -->
-              @if (item.quantity > 0 && item.status !== 'OK') {
-                <div
-                  class="pergunta"
-                  role="group"
-                  [attr.aria-label]="'Ainda tem ' + item.name + '?'"
-                >
-                  <p class="pergunta-texto">
-                    Ainda tem <strong>{{ item.name }}</strong>?
-                  </p>
-
-                  <div class="pergunta-acoes">
-                    <button
-                      type="button"
-                      class="p-btn p-tem"
-                      [disabled]="respondendo() === item.id"
-                      (click)="responderTem(item)"
-                    >
-                      Tem
-                    </button>
-
-                    <button
-                      type="button"
-                      class="p-btn p-acabou"
-                      [disabled]="respondendo() === item.id"
-                      (click)="responderAcabou(item)"
-                    >
-                      Acabou
-                    </button>
-
-                    <div class="p-ajuste">
-                      <input
-                        #qtdAtual
-                        type="text"
-                        inputmode="decimal"
-                        class="p-input"
-                        placeholder="quanto?"
-                        [attr.aria-label]="'Quantidade atual de ' + item.name"
-                      />
-                      <button
-                        type="button"
-                        class="p-btn p-ajustar"
-                        [disabled]="respondendo() === item.id"
-                        (click)="responderComQuantidade(item, qtdAtual.value)"
-                      >
-                        Ajustar
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              }
+              <!-- REMOVIDO (Fase 1.5): o bloco .pergunta saiu daqui.
+                   A pergunta de consumo agora é o cartão da home
+                   (app-pantry-question), uma por vez. Esta tela não pergunta
+                   mais nada — quem quiser corrigir o estoque, edita o item. -->
 
               @if (confirmando() === item.id) {
                 <div class="confirm" role="alertdialog" aria-label="Confirmar remoção">
@@ -314,7 +261,7 @@
           }
         </ul>
 
-        <!-- NOVO: paginação. Só aparece quando há itens além dos carregados -->
+        <!-- Paginação. Só aparece quando há itens além dos carregados -->
         @if (temMais()) {
           <button
             type="button"

@@ -25,8 +25,6 @@ import {
 } from './pantry.service';
 import { PantryForm } from './pantry-form/pantry-form';
 import {
-  /* NOVO (Fase 1): descreverPrevisao monta os textos da linha de previsão.
-     Previsao é o tipo que ela devolve. */
   LOCATION_LABEL,
   PantryItem,
   PantryLocation,
@@ -73,12 +71,13 @@ export class Pantry implements OnInit {
   protected readonly aviso = signal('');
   protected readonly confirmando = signal<string | null>(null);
 
-  /* NOVO (Fase 1): id do item com resposta em andamento.
-     Bloqueia os três botões do card enquanto a requisição não volta, para não
-     mandar "acabou" e "ainda tem" na mesma respiração. */
-  protected readonly respondendo = signal<string | null>(null);
+  /* REMOVIDO (Fase 1.5): o signal `respondendo`, que bloqueava os botões
+     enquanto a confirmação não voltava. A pergunta de consumo saiu desta
+     tela e vive no cartão da home (app-pantry-question), que tem signal
+     próprio. Nesta tela, editar o item continua sendo o caminho para
+     corrigir o estoque. */
 
-  /* NOVO (Fase 1): instante de referência da previsão.
+  /* Instante de referência da previsão.
      Um único valor por carga, como o backend faz com Instant agora por
      requisição. Sem ele, cada item usaria um Date.now() diferente e dois
      cards vizinhos poderiam mostrar um dia de diferença. */
@@ -88,7 +87,7 @@ export class Pantry implements OnInit {
   protected readonly formAberto = signal(false);
   protected readonly itemEmEdicao = signal<PantryItem | null>(null);
 
-  /* ---------- NOVO: paginação ---------- */
+  /* ---------- Paginação ---------- */
 
   /** Página atual da listagem. 0 = primeira. */
   protected readonly pagina = signal(0);
@@ -145,7 +144,7 @@ export class Pantry implements OnInit {
 
     this.busca.set(valor);
 
-    /* NOVO: qualquer mudança de recorte volta para a primeira página.
+    /* Qualquer mudança de recorte volta para a primeira página.
        Sem isso, buscar estando na página 3 pediria a página 3 do novo filtro. */
     this.pagina.set(0);
 
@@ -184,7 +183,7 @@ export class Pantry implements OnInit {
   }
 
   /**
-   * NOVO: busca a próxima página e concatena.
+   * Busca a próxima página e concatena.
    * `pagina` só avança no sucesso — se a requisição falhar, um novo clique
    * pede a mesma página de novo em vez de pular um bloco de 24 itens.
    */
@@ -238,8 +237,8 @@ export class Pantry implements OnInit {
     this.formAberto.set(false);
     this.itemEmEdicao.set(null);
 
-    /* NOVO: recomeça da primeira página, senão o item criado pode cair
-       numa página que ainda não foi carregada. */
+    /* Recomeça da primeira página, senão o item criado pode cair numa
+       página que ainda não foi carregada. */
     this.pagina.set(0);
 
     this.aviso.set(
@@ -287,88 +286,12 @@ export class Pantry implements OnInit {
     });
   }
 
-  /* ==========================================================================
-     NOVO (Fase 1): resposta à pergunta de consumo
-     ========================================================================== */
+  /* REMOVIDO (Fase 1.5): responderTem, responderAcabou,
+     responderComQuantidade, responder e mensagemConfirmacao.
+     A pergunta de consumo agora é o cartão da home, uma por vez.
+     Esta tela não faz mais pergunta — quem quiser corrigir, edita. */
 
-  /** "Ainda tem" — reancora a contagem sem mexer na quantidade. */
-  protected responderTem(item: PantryItem): void {
-    this.responder(item, { tem: true });
-  }
-
-  /** "Acabou" — a quantidade cai para zero por decisão do usuário. */
-  protected responderAcabou(item: PantryItem): void {
-    this.responder(item, { tem: false });
-  }
-
-  /**
-   * "Ajustar" — informa o número exato.
-   *
-   * É o melhor sinal de calibração que o app pode receber: diz a quantidade e
-   * o instante, e é disso que a Fase 2 vai tirar a taxa de consumo real.
-   */
-  protected responderComQuantidade(item: PantryItem, valorTexto: string): void {
-    const valor = Number(String(valorTexto ?? '').replace(',', '.'));
-
-    /* Rejeita aqui em vez de no servidor: o usuário vê na hora que digitou
-       algo que não é número, sem ida e volta de rede. */
-    if (!Number.isFinite(valor) || valor < 0) {
-      this.aviso.set('Informe uma quantidade válida.');
-      return;
-    }
-
-    this.responder(item, { quantity: valor });
-  }
-
-  /**
-   * Núcleo dos três handlers acima.
-   *
-   * Sem atualização otimista, ao contrário de `ajustar`: a resposta do servidor
-   * traz `consumptionRate`, `confirmedAt` e `status` recalculados, e adivinhar
-   * isso no cliente para depois corrigir daria mais código e mais erro.
-   *
-   * Depois de responder, o item pode sair do filtro ativo — responder "acabou"
-   * com o filtro em "Em dia" é exatamente esse caso. Por isso recarrega quando
-   * há filtro de status; sem filtro, não há por que.
-   */
-  private responder(
-    item: PantryItem,
-    resposta: { tem?: boolean; quantity?: number },
-  ): void {
-    this.aviso.set('');
-    this.respondendo.set(item.id);
-
-    this.pantry
-      .confirmar(item.id, resposta)
-      .pipe(finalize(() => this.respondendo.set(null)))
-      .subscribe({
-        next: (atualizado) => {
-          this.agora.set(new Date());
-          this.aviso.set(this.mensagemConfirmacao(item, atualizado));
-          this.atualizarResumo();
-
-          if (this.filtroStatus()) this.recarregar().subscribe();
-        },
-        error: (err) => this.aviso.set(mensagemDeErro(err)),
-      });
-  }
-
-  /** Confirmação legível: mostra a taxa nova quando ela passou a existir. */
-  private mensagemConfirmacao(anterior: PantryItem, atual: PantryItem): string {
-    if (Number(atual.quantity ?? 0) === 0) {
-      return `${anterior.name} saiu do estoque. Quando comprar, use Repor.`;
-    }
-
-    const taxa = atual.consumptionRate;
-
-    if (taxa != null && taxa > 0) {
-      return `${anterior.name}: anotado. Agora estimamos ${this.formatarQuantidade(taxa)} ${atual.unit} por dia.`;
-    }
-
-    return `${anterior.name}: contagem reiniciada.`;
-  }
-
-  /** NOVO (Fase 1): previsão do card, ou null quando não há taxa para prever. */
+  /** Previsão do card, ou null quando não há taxa para prever. */
   protected previsao(item: PantryItem): Previsao | null {
     return descreverPrevisao(item, this.agora());
   }
@@ -424,7 +347,7 @@ export class Pantry implements OnInit {
 
   /* ---------- Privados ---------- */
 
-  /** NOVO: recorte atual, sem pagina/size. Centraliza para não duplicar. */
+  /** Recorte atual, sem pagina/size. Centraliza para não duplicar. */
   private filtros(): PantryQuery {
     return {
       status: this.filtroStatus() || undefined,
@@ -437,16 +360,15 @@ export class Pantry implements OnInit {
   private recarregar() {
     return this.pantry
       .carregar(
-        /* NOVO: page e size explícitos. Sem eles o Spring devolve
+        /* page e size explícitos. Sem eles o Spring devolve
            20 itens fixos e o resto da despensa fica inalcançável. */
         { ...this.filtros(), page: this.pagina(), size: TAMANHO_PAGINA },
-        /* NOVO: o resumo só vem na primeira carga — ele é global e não
-           muda ao filtrar. */
+        /* O resumo só vem na primeira carga — ele é global e não muda
+           ao filtrar. */
         { incluirResumo: !this.carregado() },
       )
       .pipe(
-        /* NOVO (Fase 1): um único instante para toda a lista.
-           Atualizado a cada carga bem-sucedida, para a previsão usar o mesmo
+        /* Um único instante para toda a lista, para a previsão usar o mesmo
            relógio em todos os cards. */
         tap(() => this.agora.set(new Date())),
         catchError((err) => {

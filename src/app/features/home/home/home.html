@@ -110,5 +110,16 @@
         </div>
       </aside>
     </div>
+
+    <!-- NOVO (Fase 1.5): pergunta de estoque, abaixo do quadro de estoque.
+         Fica depois do .dashboard-grid, e não dentro dele, para ocupar a
+         largura toda — dentro do grid ela herdaria as 12 colunas e ficaria
+         espremida em 8/12 ao lado do card da dica.
+
+         O componente carrega a própria fila em GET /api/pantry/review e
+         responde sozinho. Não recebe @Input nem emite @Output: a home não
+         precisa saber que ele existe, e se a revisão falhar ele simplesmente
+         não renderiza — a home continua funcionando. -->
+    <app-pantry-question />
   </main>
 }

@@ -1,0 +1,129 @@
+<!-- NOVO (Fase 1.5): cartão de conferência de estoque da home.
+     Uma pergunta por vez. A fila e a ordem vêm do servidor
+     (GET /api/pantry/review) — nada é calculado aqui. -->
+
+@if (estado() === 'pronto') {
+  <!-- Faixa de confirmação: aparece depois de responder, some sozinha
+       em DURACAO_CONFIRMACAO. Fica acima do cartão, não no lugar dele,
+       para o usuário ainda ver o próximo item entrando. -->
+  @if (confirmacao()) {
+    <p class="confirmacao" role="status">
+      <span aria-hidden="true">✓</span>
+      {{ confirmacao() }}
+    </p>
+  }
+
+  @if (recolhido()) {
+    <!-- Estado recolhido: encolhe em vez de desaparecer. O convite continua
+         visível, e voltar é um clique. -->
+    <div class="faixa">
+      <span>
+        {{ pendentes() }}
+        {{ pendentes() === 1 ? 'item para conferir' : 'itens para conferir' }}
+      </span>
+      <button type="button" class="faixa-retomar" (click)="retomar()">
+        Retomar
+      </button>
+    </div>
+  } @else {
+    @if (atual(); as item) {
+      <article class="pergunta" aria-live="polite">
+        <div class="pergunta-topo">
+          <span class="pergunta-contagem">
+            Pergunta {{ posicao() }} de {{ total() }}
+          </span>
+
+          <button
+            type="button"
+            class="pergunta-dispensar"
+            (click)="deixarParaDepois()"
+            aria-label="Deixar esta pergunta para depois"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="pergunta-titulo">
+          <h3>Ainda tem {{ item.name }}?</h3>
+          <span
+            class="badge"
+            [class]="'badge badge-' + item.status.toLowerCase()"
+          >
+            {{ rotuloStatus[item.status] }}
+          </span>
+        </div>
+
+        <!-- Com taxa calibrada sai "Pela nossa conta, acaba em 2 dias".
+             Sem taxa, cai no texto por status — é o que existe hoje. -->
+        <p class="pergunta-explicacao">{{ explicacao() }}</p>
+
+        <!-- "0,3 kg no estoque · mín 0,2 kg · Despensa" -->
+        <p class="pergunta-dados">{{ linhaDados() }}</p>
+
+        <div class="pergunta-acoes">
+          <button
+            type="button"
+            class="p-btn p-tem"
+            [disabled]="enviando()"
+            (click)="responderTem()"
+          >
+            Tem
+          </button>
+
+          <button
+            type="button"
+            class="p-btn p-acabou"
+            [disabled]="enviando()"
+            (click)="responderAcabou()"
+          >
+            Acabou
+          </button>
+
+          <div class="p-ajuste">
+            <input
+              #qtdAtual
+              type="text"
+              inputmode="decimal"
+              class="p-input"
+              placeholder="quanto?"
+              [attr.aria-label]="'Quantidade atual de ' + item.name"
+            />
+            <button
+              type="button"
+              class="p-btn p-aplicar"
+              [disabled]="enviando()"
+              (click)="responderComQuantidade(qtdAtual.value)"
+            >
+              Ajustar
+            </button>
+          </div>
+        </div>
+
+        @if (aviso()) {
+          <p class="pergunta-erro" role="alert">{{ aviso() }}</p>
+        }
+
+        <p class="pergunta-rodape">Uma pergunta por vez. Sem pressa.</p>
+      </article>
+    } @else if (respondidos() > 0) {
+      <!-- Fila esgotada. Só aparece se o usuário respondeu algo: sem isso,
+           um usuário sem candidatos veria "tudo conferido" toda vez que
+           abrisse a home. -->
+      <article class="fim">
+        <span class="eyebrow">✦ Por hoje, é isso</span>
+        <h3>Tudo conferido por aqui.</h3>
+        <p>
+          Sua estimativa fica mais precisa a cada resposta. Voltamos a perguntar
+          quando algum item se aproximar do mínimo.
+        </p>
+
+        <div class="fim-acoes">
+          <button type="button" class="fim-primario" (click)="sugerirMais()">
+            Sugerir mais coisas
+          </button>
+          <a class="fim-secundario" routerLink="/estoque">Revisar o estoque</a>
+        </div>
+      </article>
+    }
+  }
+}

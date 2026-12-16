@@ -290,7 +290,7 @@
   min-height: 220px;
 }
 
-/* NOVO: contagem acima da lista, para o caso de many páginas */
+/* Contagem acima da lista, para o caso de muitas páginas */
 .results-meta {
   margin: 0 0 8px;
   color: var(--grafite-suave);
@@ -306,8 +306,7 @@
   list-style: none;
 }
 
-/* ALTERADO: era 16px de raio e 14px de padding, com gap 10.
-   Card mais baixo e mais discreto — 3 linhas em vez de 4. */
+/* Card mais baixo e mais discreto — 3 linhas em vez de 4. */
 .pantry-item {
   display: grid;
   min-width: 0;
@@ -322,7 +321,7 @@
     box-shadow 0.15s;
 }
 
-/* NOVO: com 24 cards na tela, o hover ajuda a seguir a linha com o olho */
+/* Com 24 cards na tela, o hover ajuda a seguir a linha com o olho */
 .pantry-item:hover {
   border-color: #ddd0ba;
   box-shadow: 0 2px 6px rgba(34, 32, 28, 0.07);
@@ -363,8 +362,8 @@
   line-height: 1.4;
 }
 
-/* NOVO: separador automático entre spans. Elimina os 
-   do template, que quebravam quando a categoria estava vazia. */
+/* Separador automático entre spans. Elimina os separadores soltos do
+   template, que quebravam quando a categoria estava vazia. */
 .item-meta > span + span::before {
   content: '·';
   margin-right: 4px;
@@ -375,7 +374,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- NOVO (Fase 1): linha de previsão ---------- */
+/* ---------- Linha de previsão (mantida) ---------- */
 
 /* Fica entre a linha de meta e o rodapé de ações: informação antes de ação.
    Só existe no DOM quando descreverPrevisao() devolve algo — item sem taxa
@@ -403,121 +402,9 @@
   font-weight: 600;
 }
 
-/* ---------- NOVO (Fase 1): pergunta de consumo ---------- */
-
-/* Fundo levemente mais quente que o card (#fdf9f1 contra #fffdf8) para o
-   bloco se destacar sem precisar de sombra ou cor forte. */
-.pergunta {
-  display: grid;
-  gap: 8px;
-  margin-top: 2px;
-  padding: 10px 12px;
-  border: 1px solid #ddd0ba;
-  border-radius: 12px;
-  background: #fdf9f1;
-}
-
-.pergunta-texto {
-  margin: 0;
-  color: var(--grafite-suave);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.pergunta-texto strong {
-  color: var(--grafite);
-  font-weight: 700;
-}
-
-.pergunta-acoes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.p-btn {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 12px;
-  border: 1px solid var(--areia);
-  border-radius: 10px;
-  background: #fffdf8;
-  color: var(--grafite);
-  font-size: 12px;
-  font-weight: 600;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
-}
-
-.p-btn:hover:not(:disabled) {
-  border-color: #ddd0ba;
-  background: var(--areia);
-}
-
-/* 40px e não 36px como o .tool: aqui é a interação principal do card, e não
-   um atalho secundário no rodapé. */
-.p-btn:disabled {
-  cursor: progress;
-  opacity: 0.55;
-}
-
-.p-tem {
-  border-color: rgba(127, 168, 106, 0.45);
-  color: var(--verde-broto-texto);
-}
-
-.p-tem:hover:not(:disabled) {
-  border-color: var(--verde-hartura);
-  background: #e4eedc;
-}
-
-.p-acabou {
-  border-color: rgba(192, 91, 60, 0.35);
-  color: var(--terracota-texto);
-}
-
-.p-acabou:hover:not(:disabled) {
-  border-color: rgba(192, 91, 60, 0.6);
-  background: #fbeee8;
-}
-
-/* O grupo de ajuste empurra-se para a direita da linha quando há espaço;
-   em tela estreita ele desce e ocupa a largura toda (ver media query). */
-.p-ajuste {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
-.p-input {
-  width: 68px;
-  min-height: 40px;
-  padding: 0 8px;
-  border: 1px solid var(--areia);
-  border-radius: 10px;
-  background: #fffdf8;
-  color: var(--grafite);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.p-input::placeholder {
-  color: var(--grafite-suave);
-  font-size: 11px;
-}
-
-/* outline em vez de border no foco: sem isso o campo "pula" 1px ao focar */
-.p-input:focus {
-  outline: 2px solid rgba(127, 168, 106, 0.45);
-  outline-offset: 1px;
-}
+/* REMOVIDO (Fase 1.5): o bloco .pergunta, .p-btn, .p-ajuste, .p-input e
+   variantes migraram para pantry-question.scss. A pergunta de consumo agora
+   é o cartão da home, com estilo próprio e encapsulado. */
 
 /* ---------- Linha 3: quantidade + ações ---------- */
 
@@ -529,16 +416,15 @@
   margin-top: 2px;
 }
 
-/* ---------- NOVO: stepper compacto ---------- */
+/* ---------- Stepper compacto ---------- */
 
-/* Era .qtd-control: 44px de altura, botões de 44px e valor de 44px,
-   ~180px de largura no total. Agora 36px de altura e 128px de largura. */
+/* 36px de altura e 128px de largura; o alvo de toque de 44px vem do ::before */
 .step {
   display: inline-flex;
   height: 36px;
   flex: none;
   align-items: center;
-  /* CORRIGIDO: era overflow: hidden, que cortava justamente a área do
+  /* overflow: visible, e não hidden: hidden cortava justamente a área do
      ::before (inset: -4px 0) responsável pelos 44px de alvo de toque. */
   overflow: visible;
   border: 1px solid var(--areia);
@@ -555,6 +441,7 @@
 .step button:last-child {
   border-radius: 0 9px 9px 0;
 }
+
 .step button {
   position: relative;
   display: grid;
@@ -608,7 +495,7 @@
   font-weight: 600;
 }
 
-/* ---------- NOVO: ações ---------- */
+/* ---------- Ações ---------- */
 
 .item-tools {
   display: flex;
@@ -660,7 +547,7 @@
   color: var(--terracota-texto);
 }
 
-/* ---------- NOVO: carregar mais ---------- */
+/* ---------- Carregar mais ---------- */
 
 .load-more {
   display: block;
@@ -792,22 +679,9 @@
   .stat span {
     font-size: 11px;
   }
-
-  /* NOVO (Fase 1): o grupo de ajuste desce e ocupa a linha inteira,
-     com o campo crescendo. Sem isso, em 320px o "quanto?" + "Ajustar"
-     ficaria espremido ao lado de Tem/Acabou. */
-  .p-ajuste {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .p-input {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
 }
 
-/* NOVO: abaixo de 360px a linha de ações não cabe.
+/* Abaixo de 360px a linha de ações não cabe.
    Em 320px sobram 268px de conteúdo, e stepper (130) + ações (134) + gap (8)
    dão 272 — 4px de estouro que virariam scroll horizontal. */
 @media (max-width: 359px) {

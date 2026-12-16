@@ -2,10 +2,13 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 import { PantryService } from '../../pantry/pantry.service';
+/* NOVO (Fase 1.5): cartão de conferência de estoque. */
+import { PantryQuestion } from '../../pantry/pantry-question/pantry-question';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  /* ALTERADO (Fase 1.5): PantryQuestion entrou em imports. */
+  imports: [RouterLink, PantryQuestion],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })

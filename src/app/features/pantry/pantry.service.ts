@@ -30,8 +30,7 @@ import {
    sem deixar a primeira carga lenta. */
 export const TAMANHO_PAGINA = 24;
 
-/* NOVO: opções de carga. Substituiu o segundo parâmetro booleano solto,
-   que já não bastava com dois comportamentos independentes. */
+/* NOVO: opções de carga. Substituiu o segundo parâmetro booleano solto. */
 export interface OpcoesCarga {
   incluirResumo?: boolean;
   acumular?: boolean;
@@ -66,8 +65,7 @@ export class PantryService {
   readonly criticos = computed(() => this.summary()?.porStatus?.['CRITICAL'] ?? 0);
   readonly precisamAtencao = computed(() => this.acabando() + this.criticos());
 
-  /* Os quatro locais sempre aparecem, mesmo com zero itens.
-     Fica no service porque a home e a despensa mostram os mesmos chips. */
+  /* Os quatro locais sempre aparecem, mesmo com zero itens. */
   readonly porLocal = computed(() =>
     PANTRY_LOCATIONS.map((local) => ({
       local,
@@ -78,10 +76,6 @@ export class PantryService {
 
   /**
    * GET /api/pantry — devolve Page<PantryItem> e alimenta `items`.
-   *
-   * ALTERADO: ganhou `acumular`. Com false (padrão) substitui a lista, que é
-   * o comportamento de filtro e busca. Com true, concatena: é o que faz
-   * "carregar mais" empilhar páginas em vez de trocar o conteúdo.
    */
   listar(
     query: PantryQuery = {},
@@ -99,8 +93,6 @@ export class PantryService {
             this.items.set(conteudo);
           }
 
-          /* totalElements é o total do filtro, não o da página.
-             É dele que sai o "de 137" da contagem. */
           this.total.set(page.totalElements ?? 0);
         }),
       );
@@ -115,10 +107,6 @@ export class PantryService {
 
   /**
    * Carrega a página e, quando solicitado, o summary global em paralelo.
-   *
-   * ALTERADO: o segundo parâmetro virou objeto de opções.
-   * - incluirResumo: o summary é global, não muda com filtro nem busca.
-   * - acumular: repassa para `listar`.
    */
   carregar(
     query: PantryQuery = {},
@@ -160,8 +148,6 @@ export class PantryService {
         this.error.set(mensagemDeErro(err));
         return throwError(() => err);
       }),
-      /* finalize cobre sucesso, erro e cancelamento do switchMap.
-         Sem ele, uma requisição descartada deixa a barra presa. */
       finalize(() => {
         this.loading.set(false);
         this.refreshing.set(false);
@@ -172,6 +158,21 @@ export class PantryService {
   /** GET /api/pantry/{id} */
   buscar(id: string): Observable<PantryItem> {
     return this.http.get<PantryItem>(`${this.base}/${id}`);
+  }
+
+  /* NOVO (Fase 1.5): GET /api/pantry/review?limit=N
+   *
+   * Fila de conferência para o cartão da home. NÃO usa `carregar` nem
+   * `listar` de propósito: aqueles escrevem em `items` e `total`, que são o
+   * estado da tela de despensa. Um card de home não pode trocar a lista que o
+   * usuário está vendo em outra aba — e `carregado` ficaria true, o que faria
+   * a despensa pular o `incluirResumo` da primeira carga.
+   *
+   * A ordem e o filtro de "não confirmado hoje" vêm do servidor. */
+  revisao(limite = 3): Observable<PantryItem[]> {
+    const params = new HttpParams().set('limit', limite);
+
+    return this.http.get<PantryItem[]>(`${this.base}/review`, { params });
   }
 
   /** POST /api/pantry — devolve 201 com o item criado. */
@@ -197,20 +198,13 @@ export class PantryService {
       .pipe(tap((item) => this.substituirLocalmente(item)));
   }
 
-  /* NOVO (Fase 1): POST /api/pantry/{id}/confirm
-   *
-   * Registra a resposta à pergunta de consumo. Três formas, mutuamente
-   * exclusivas — o backend rejeita corpo vazio e rejeita tem+quantity juntos:
+  /* POST /api/pantry/{id}/confirm
    *
    *   confirmar(id, { tem: true })       -> ainda tem, reancora a contagem
    *   confirmar(id, { tem: false })      -> acabou, quantidade vira zero
-   *   confirmar(id, { quantity: 1.5 })   -> quantidade exata, melhor calibração
+   *   confirmar(id, { quantity: 1.5 })   -> quantidade exata
    *
-   * Devolve o PantryItem já com status e consumptionRate atualizados, então
-   * substituirLocalmente basta: não é preciso recarregar a lista.
-   *
-   * O summary NÃO é atualizado aqui, seguindo o padrão de criar/atualizar/
-   * remover — quem chama decide se recarrega (ver o handler na tela). */
+   * Devolve o PantryItem já com status e consumptionRate atualizados. */
   confirmar(id: string, body: ConfirmRequest): Observable<PantryItem> {
     return this.http
       .post<PantryItem>(`${this.base}/${id}/confirm`, body)

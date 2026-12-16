@@ -1,0 +1,377 @@
+:host {
+  display: block;
+  min-width: 0;
+  margin-top: 16px;
+}
+
+/* ---------- Cartão da pergunta ---------- */
+
+.pergunta {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid #ddd0ba;
+  border-radius: 18px;
+  background: #fdf9f1;
+}
+
+.pergunta-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pergunta-contagem {
+  color: var(--grafite-suave);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* 36px visíveis como o .tool da despensa, com ::before levando o alvo a 44px */
+.pergunta-dispensar {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--grafite-suave);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pergunta-dispensar::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.pergunta-dispensar:hover {
+  background: rgba(34, 32, 28, 0.06);
+}
+
+.pergunta-titulo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pergunta-titulo h3 {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(19px, 4.5vw, 22px);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* As três cores do badge são locais porque o estilo do pantry.scss é
+   encapsulado pelo Angular e não alcança este componente. */
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.badge-ok {
+  background: #e4eedc;
+  color: var(--verde-broto-texto);
+}
+
+.badge-low {
+  background: #fbebcb;
+  color: #7a5314;
+}
+
+.badge-critical {
+  background: #f6ddd3;
+  color: var(--terracota-texto);
+}
+
+.pergunta-explicacao {
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pergunta-dados {
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+/* ---------- Ações ---------- */
+
+.pergunta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.p-btn {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border: 1px solid var(--areia);
+  border-radius: 10px;
+  background: #fffdf8;
+  color: var(--grafite);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.p-btn:hover:not(:disabled) {
+  border-color: #ddd0ba;
+  background: var(--areia);
+}
+
+.p-btn:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+
+.p-tem {
+  border-color: rgba(127, 168, 106, 0.45);
+  color: var(--verde-broto-texto);
+}
+
+.p-tem:hover:not(:disabled) {
+  border-color: var(--verde-broto);
+  background: #e4eedc;
+}
+
+.p-acabou {
+  border-color: rgba(192, 91, 60, 0.35);
+  color: var(--terracota-texto);
+}
+
+.p-acabou:hover:not(:disabled) {
+  border-color: rgba(192, 91, 60, 0.6);
+  background: #fbeee8;
+}
+
+/* Empurra o grupo de ajuste para a direita quando há espaço; em tela
+   estreita ele desce e ocupa a linha inteira (ver media query). */
+.p-ajuste {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.p-input {
+  width: 74px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--areia);
+  border-radius: 10px;
+  background: #fffdf8;
+  color: var(--grafite);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.p-input::placeholder {
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+/* outline em vez de border no foco: sem isso o campo "pula" 1px */
+.p-input:focus {
+  outline: 2px solid rgba(127, 168, 106, 0.45);
+  outline-offset: 1px;
+}
+
+.pergunta-erro {
+  margin: 0;
+  color: var(--terracota-texto);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pergunta-rodape {
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed #ddd0ba;
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+/* ---------- Confirmação ---------- */
+
+.confirmacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--areia);
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--grafite);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.confirmacao span {
+  color: var(--verde-broto-texto);
+  font-weight: 700;
+}
+
+/* ---------- Faixa recolhida ---------- */
+
+.faixa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 6px 6px 16px;
+  border: 1px dashed #ddd0ba;
+  border-radius: 14px;
+  color: var(--grafite-suave);
+  font-size: 13px;
+}
+
+.faixa-retomar {
+  min-height: 44px;
+  flex: none;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--verde-broto-texto);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.faixa-retomar:hover {
+  background: var(--areia);
+}
+
+/* ---------- Fila esgotada ---------- */
+
+.fim {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--areia);
+  border-radius: 18px;
+  background: #fffdf8;
+}
+
+.fim h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.fim p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fim-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.fim-primario,
+.fim-secundario {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fim-primario {
+  border: 1px solid var(--verde-hartura);
+  background: var(--verde-hartura);
+  color: var(--creme);
+}
+
+.fim-secundario {
+  border: 1px solid var(--areia);
+  background: #fffdf8;
+  color: var(--grafite);
+}
+
+.fim-secundario:hover {
+  background: var(--areia);
+}
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 639px) {
+  .pergunta,
+  .fim {
+    padding: 16px;
+  }
+
+  .pergunta-acoes {
+    gap: 8px;
+  }
+
+  /* O grupo de ajuste desce e ocupa a linha inteira: em 320px sobram ~250px,
+     e "quanto?" + "Ajustar" ao lado de Tem/Acabou não caberia. */
+  .p-ajuste {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .p-input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .fim-acoes {
+    flex-direction: column;
+  }
+
+  .fim-primario,
+  .fim-secundario {
+    width: 100%;
+  }
+}
