@@ -120,7 +120,7 @@
     <div class="pantry-results" [attr.aria-busy]="refreshing()">
       @if (items().length > 0) {
         <!-- NOVO: deixa explícito que a lista é parcial quando há mais páginas -->
-       <p class="results-meta">
+        <p class="results-meta">
           Mostrando {{ items().length }} de {{ totalFiltrado() }}
           {{ totalFiltrado() === 1 ? 'item' : 'itens' }}
         </p>
@@ -153,6 +153,23 @@
                   </span>
                 }
               </p>
+
+              <!-- NOVO (Fase 1): previsão de consumo.
+                   `previsao()` devolve null quando consumptionRate é nulo, e
+                   nesse caso a linha inteira não existe — nenhum "—", nenhum
+                   número inventado. O `as p` evita chamar a função duas vezes
+                   por ciclo de detecção. -->
+              @if (previsao(item); as p) {
+                <p
+                  class="item-previsao"
+                  [class.item-previsao-atrasada]="p.atrasado"
+                >
+                  ≈ {{ p.quantidade }}
+                  @if (p.rotulo) {
+                    <span class="previsao-rotulo">· {{ p.rotulo }}</span>
+                  }
+                </p>
+              }
 
               <div class="item-foot">
                 <!-- ALTERADO: era .qtd-control com botões de 44px.
@@ -213,6 +230,64 @@
                   }
                 </div>
               </div>
+
+              <!-- NOVO (Fase 1): pergunta de consumo, no corpo do card.
+                   Só aparece para item que ainda tem estoque E já não está
+                   "Em dia". Item com quantidade zero é caso de Repor, não de
+                   confirmar: não há o que contar.
+                   `respondendo()` desabilita os três controles enquanto a
+                   requisição não volta, para não mandar "Acabou" e "Tem" na
+                   mesma respiração. -->
+              @if (item.quantity > 0 && item.status !== 'OK') {
+                <div
+                  class="pergunta"
+                  role="group"
+                  [attr.aria-label]="'Ainda tem ' + item.name + '?'"
+                >
+                  <p class="pergunta-texto">
+                    Ainda tem <strong>{{ item.name }}</strong>?
+                  </p>
+
+                  <div class="pergunta-acoes">
+                    <button
+                      type="button"
+                      class="p-btn p-tem"
+                      [disabled]="respondendo() === item.id"
+                      (click)="responderTem(item)"
+                    >
+                      Tem
+                    </button>
+
+                    <button
+                      type="button"
+                      class="p-btn p-acabou"
+                      [disabled]="respondendo() === item.id"
+                      (click)="responderAcabou(item)"
+                    >
+                      Acabou
+                    </button>
+
+                    <div class="p-ajuste">
+                      <input
+                        #qtdAtual
+                        type="text"
+                        inputmode="decimal"
+                        class="p-input"
+                        placeholder="quanto?"
+                        [attr.aria-label]="'Quantidade atual de ' + item.name"
+                      />
+                      <button
+                        type="button"
+                        class="p-btn p-ajustar"
+                        [disabled]="respondendo() === item.id"
+                        (click)="responderComQuantidade(item, qtdAtual.value)"
+                      >
+                        Ajustar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
 
               @if (confirmando() === item.id) {
                 <div class="confirm" role="alertdialog" aria-label="Confirmar remoção">

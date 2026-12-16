@@ -14,6 +14,7 @@ import {
 import { API_BASE_URL } from '../../core/app-config';
 import { SpringPage } from '../../core/spring-page.model';
 import {
+  ConfirmRequest,
   CreatePantryRequest,
   LOCATION_LABEL,
   PANTRY_LOCATIONS,
@@ -193,6 +194,26 @@ export class PantryService {
 
     return this.http
       .patch<PantryItem>(`${this.base}/${id}/quantity`, body)
+      .pipe(tap((item) => this.substituirLocalmente(item)));
+  }
+
+  /* NOVO (Fase 1): POST /api/pantry/{id}/confirm
+   *
+   * Registra a resposta à pergunta de consumo. Três formas, mutuamente
+   * exclusivas — o backend rejeita corpo vazio e rejeita tem+quantity juntos:
+   *
+   *   confirmar(id, { tem: true })       -> ainda tem, reancora a contagem
+   *   confirmar(id, { tem: false })      -> acabou, quantidade vira zero
+   *   confirmar(id, { quantity: 1.5 })   -> quantidade exata, melhor calibração
+   *
+   * Devolve o PantryItem já com status e consumptionRate atualizados, então
+   * substituirLocalmente basta: não é preciso recarregar a lista.
+   *
+   * O summary NÃO é atualizado aqui, seguindo o padrão de criar/atualizar/
+   * remover — quem chama decide se recarrega (ver o handler na tela). */
+  confirmar(id: string, body: ConfirmRequest): Observable<PantryItem> {
+    return this.http
+      .post<PantryItem>(`${this.base}/${id}/confirm`, body)
       .pipe(tap((item) => this.substituirLocalmente(item)));
   }
 
