@@ -61,9 +61,24 @@ export class PantryService {
   /* Derivados do summary — é ele que a home usa para o card verde. */
   readonly totalItens = computed(() => this.summary()?.total ?? 0);
   readonly emDia = computed(() => this.summary()?.porStatus?.['OK'] ?? 0);
-  readonly acabando = computed(() => this.summary()?.porStatus?.['LOW'] ?? 0);
+
+  /* ALTERADO: `acabando` (que lia LOW) virou `suficiente`.
+     A soma com LOW é transitória: itens gravados antes da migração ainda
+     trazem o valor antigo, e sem ela eles desapareceriam da contagem. Depois
+     da migração, o segundo termo é sempre 0 e pode sair. */
+  readonly suficiente = computed(
+    () =>
+      (this.summary()?.porStatus?.['SUFFICIENT'] ?? 0) +
+      (this.summary()?.porStatus?.['LOW'] ?? 0),
+  );
+
   readonly criticos = computed(() => this.summary()?.porStatus?.['CRITICAL'] ?? 0);
-  readonly precisamAtencao = computed(() => this.acabando() + this.criticos());
+
+  /* ALTERADO: acompanha o nome novo. "Atenção" continua sendo tudo que não
+     está OK — item no mínimo é o gatilho de compra. */
+  readonly precisamAtencao = computed(
+    () => this.suficiente() + this.criticos(),
+  );
 
   /* Os quatro locais sempre aparecem, mesmo com zero itens. */
   readonly porLocal = computed(() =>

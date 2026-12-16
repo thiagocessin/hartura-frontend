@@ -184,7 +184,9 @@
   color: var(--verde-broto-texto);
 }
 
-.stat-low strong {
+/* ALTERADO: era .stat-low. SUFFICIENT herda o âmbar do antigo LOW — é o mesmo
+   estado, com nome novo. Nenhuma cor nova entra na escala. */
+.stat-sufficient strong {
   color: #7a5314;
 }
 
@@ -573,13 +575,17 @@
 
 /* ---------- Badges por status ---------- */
 
-/* O badge é gerado por 'badge-' + status.toLowerCase() no template */
+/* O badge é gerado por 'badge-' + status.toLowerCase() no template.
+   ALTERADO: .badge-low e .badge-sufficient dividem a regra. SUFFICIENT é o
+   estado novo; LOW é o legado, que ainda chega até a migração reescrever
+   os documentos antigos. Mesmo tom nos dois. */
 .badge-ok {
   background: #e4eedc;
   color: var(--verde-broto-texto);
 }
 
-.badge-low {
+.badge-low,
+.badge-sufficient {
   background: #fbebcb;
   color: #7a5314;
 }

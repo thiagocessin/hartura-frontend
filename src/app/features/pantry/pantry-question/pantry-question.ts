@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { PantryService, mensagemDeErro } from '../pantry.service';
@@ -26,6 +27,7 @@ const DURACAO_CONFIRMACAO = 4000;
  */
 @Component({
   selector: 'app-pantry-question',
+  imports: [RouterLink],
   templateUrl: './pantry-question.html',
   styleUrl: './pantry-question.scss',
 })
@@ -66,6 +68,12 @@ export class PantryQuestion implements OnInit {
    * Sem taxa, cai no texto por status — é o que existe hoje, porque
    * consumptionRate ainda é null em todo item.
    */
+  /* ALTERADO: com SUFFICIENT na régua, "está acabando" deixou de servir como
+     texto padrão para tudo que não é crítico. Item no mínimo agora diz que
+     está no mínimo — e é o caso mais comum do cartão, já que é justamente
+     ele o gatilho de compra.
+     O ramo LOW fica até a migração: item ainda gravado com o status antigo
+     pode chegar na fila e não deve cair em texto errado. */
   protected readonly explicacao = computed(() => {
     const item = this.atual();
     if (!item) return '';
@@ -76,9 +84,14 @@ export class PantryQuestion implements OnInit {
       return `Pela nossa conta, ${previsao.rotulo}.`;
     }
 
-    return item.status === 'CRITICAL'
-      ? 'Pela nossa conta, já era pra ter acabado.'
-      : 'Pela nossa conta, está acabando.';
+    const texto =
+      item.status === 'CRITICAL'
+        ? 'está abaixo do mínimo'
+        : item.status === 'LOW'
+          ? 'está acabando'
+          : 'está no mínimo';
+
+    return `Pela nossa conta, ${texto}.`;
   });
 
   /** "0,3 kg no estoque · mín 0,2 kg · Despensa" */

@@ -58,7 +58,11 @@ export class Pantry implements OnInit {
 
   protected readonly total = this.pantry.totalItens;
   protected readonly emDia = this.pantry.emDia;
-  protected readonly acabando = this.pantry.acabando;
+
+  /* ALTERADO: `acabando` virou `suficiente`. O template usa este nome no
+     segundo contador e no botão de filtro. */
+  protected readonly suficiente = this.pantry.suficiente;
+
   protected readonly criticos = this.pantry.criticos;
 
   /* Os chips de local vêm do service — mesma fonte que a home usa. */

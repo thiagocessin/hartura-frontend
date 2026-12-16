@@ -54,14 +54,17 @@
         <span>{{ rotuloStatus['OK'] }}</span>
       </button>
 
+      <!-- ALTERADO: era o botão de LOW/Acabando. Agora filtra SUFFICIENT,
+           que é a faixa nova — exatamente no mínimo. O valor enviado para a
+           API acompanha, senão o filtro traria o conjunto errado. -->
       <button
         type="button"
-        class="stat stat-low"
-        [attr.aria-pressed]="filtroStatus() === 'LOW'"
-        (click)="filtrarStatus(filtroStatus() === 'LOW' ? '' : 'LOW')"
+        class="stat stat-sufficient"
+        [attr.aria-pressed]="filtroStatus() === 'SUFFICIENT'"
+        (click)="filtrarStatus(filtroStatus() === 'SUFFICIENT' ? '' : 'SUFFICIENT')"
       >
-        <strong>{{ acabando() }}</strong>
-        <span>{{ rotuloStatus['LOW'] }}</span>
+        <strong>{{ suficiente() }}</strong>
+        <span>{{ rotuloStatus['SUFFICIENT'] }}</span>
       </button>
 
       <button

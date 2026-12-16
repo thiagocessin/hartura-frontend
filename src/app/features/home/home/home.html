@@ -48,9 +48,12 @@
             <strong>{{ estoquePronto() ? emDia() : '—' }}</strong>
             <span>Em dia</span>
           </div>
+          <!-- ALTERADO: era o contador de "Acabando". Agora mostra SUFFICIENT,
+               que é exatamente no mínimo. O número inclui os itens legados
+               ainda gravados como LOW. -->
           <div class="stock-counter">
-            <strong>{{ estoquePronto() ? acabando() : '—' }}</strong>
-            <span>Acabando</span>
+            <strong>{{ estoquePronto() ? suficiente() : '—' }}</strong>
+            <span>Suficiente</span>
           </div>
           <div class="stock-counter">
             <strong>{{ estoquePronto() ? criticos() : '—' }}</strong>
@@ -64,7 +67,9 @@
           aria-label="Proporção de status do estoque"
         >
           <span class="bar-ok" [style.width.%]="segments().ok"></span>
-          <span class="bar-low" [style.width.%]="segments().low"></span>
+          <!-- ALTERADO: bar-low virou bar-sufficient, acompanhando a chave
+               renomeada em segments(). -->
+          <span class="bar-sufficient" [style.width.%]="segments().sufficient"></span>
           <span class="bar-critical" [style.width.%]="segments().critical"></span>
         </div>
 
@@ -111,15 +116,9 @@
       </aside>
     </div>
 
-    <!-- NOVO (Fase 1.5): pergunta de estoque, abaixo do quadro de estoque.
-         Fica depois do .dashboard-grid, e não dentro dele, para ocupar a
-         largura toda — dentro do grid ela herdaria as 12 colunas e ficaria
-         espremida em 8/12 ao lado do card da dica.
-
-         O componente carrega a própria fila em GET /api/pantry/review e
-         responde sozinho. Não recebe @Input nem emite @Output: a home não
-         precisa saber que ele existe, e se a revisão falhar ele simplesmente
-         não renderiza — a home continua funcionando. -->
+    <!-- Cartão de pergunta de estoque, abaixo do quadro de estoque.
+         Fora do .dashboard-grid para ocupar a largura toda — dentro dele
+         herdaria as 12 colunas e ficaria em 8/12 ao lado do card da dica. -->
     <app-pantry-question />
   </main>
 }

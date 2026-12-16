@@ -26,7 +26,11 @@ export class Home implements OnInit {
 
   protected readonly total = this.pantry.totalItens;
   protected readonly emDia = this.pantry.emDia;
-  protected readonly acabando = this.pantry.acabando;
+
+  /* ALTERADO: `acabando` virou `suficiente`. Lê SUFFICIENT + LOW enquanto a
+     migração não reescrever os documentos antigos. */
+  protected readonly suficiente = this.pantry.suficiente;
+
   protected readonly criticos = this.pantry.criticos;
   protected readonly attention = this.pantry.precisamAtencao;
   protected readonly porLocal = this.pantry.porLocal;
@@ -42,21 +46,24 @@ export class Home implements OnInit {
   );
 
   /* Mesma lógica de antes, mas lendo os sinais derivados do summary. */
+  /* ALTERADO: a chave `low` virou `sufficient`, para casar com a classe
+     .bar-sufficient usada no home.html. */
   protected readonly segments = computed(() => {
     const total = Math.max(this.total(), 1); // evita divisão por zero
 
     return {
       ok: (this.emDia() / total) * 100,
-      low: (this.acabando() / total) * 100,
+      sufficient: (this.suficiente() / total) * 100,
       critical: (this.criticos() / total) * 100,
     };
   });
 
-  /* ALTERADO: monta a frase só com as partes que têm item.
-     Antes, com low = 0, sairia "2 itens estão críticos e 0 estão acabando." */
+  /* Monta a frase só com as partes que têm item. */
+  /* ALTERADO: o segundo trecho dizia "estão acabando" e passou a "estão no
+     mínimo", que é o que SUFFICIENT significa na régua nova. */
   protected readonly alertText = computed(() => {
     const criticos = this.criticos();
-    const acabando = this.acabando();
+    const suficiente = this.suficiente();
     const partes: string[] = [];
 
     if (criticos > 0) {
@@ -65,9 +72,9 @@ export class Home implements OnInit {
       );
     }
 
-    if (acabando > 0) {
+    if (suficiente > 0) {
       partes.push(
-        `${acabando} ${acabando === 1 ? 'está acabando' : 'estão acabando'}`,
+        `${suficiente} ${suficiente === 1 ? 'está no mínimo' : 'estão no mínimo'}`,
       );
     }
 

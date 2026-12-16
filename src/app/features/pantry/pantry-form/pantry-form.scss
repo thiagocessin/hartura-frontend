@@ -1,281 +1,381 @@
 :host {
-  display: contents;
+  display: block;
+  min-width: 0;
+  margin-top: 16px;
 }
 
-/* ---------- Overlay ---------- */
+/* ---------- Cartão da pergunta ---------- */
 
-.form-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: rgba(34, 32, 28, 0.45);
-  animation: form-fade 0.16s ease-out;
-}
-
-@keyframes form-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-/* ---------- Painel ---------- */
-
-.form-sheet {
-  display: flex;
-  width: 100%;
-  max-height: 92dvh;
-  overflow: hidden;
-  flex-direction: column;
-  border: 1px solid var(--areia);
-  border-bottom: 0;
-  border-radius: 20px 20px 0 0;
-  background: #fffdf8;
-  box-shadow: 0 -8px 32px rgba(34, 32, 28, 0.18);
-  animation: form-up 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes form-up {
-  from {
-    transform: translateY(16px);
-    opacity: 0;
-  }
-}
-
-/* ---------- Cabeçalho ---------- */
-
-.form-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px 16px 12px;
-  border-bottom: 1px solid var(--areia);
-}
-
-.form-head h2 {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.form-head p {
-  margin: 3px 0 0;
-  color: var(--grafite-suave);
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.form-close {
+.pergunta {
   display: grid;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  place-items: center;
-  margin: -6px -8px 0 0;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--grafite-suave);
-  font-size: 22px;
-  line-height: 1;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid #ddd0ba;
+  border-radius: 18px;
+  background: #fdf9f1;
 }
 
-.form-close:hover:not(:disabled) {
-  background: rgba(34, 32, 28, 0.06);
-}
-
-.form-close:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
-
-/* ---------- Corpo ---------- */
-
-.form-body {
-  display: grid;
-  gap: 14px;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px;
-  /* impede que o scroll chegue na página atrás do overlay */
-  overscroll-behavior: contain;
-}
-
-/* Duas colunas só quando há largura para isso — abaixo disso empilha */
-.form-row {
-  display: grid;
-  gap: 12px;
-}
-
-/* O <select> herda o visual do .input global; aqui só o cursor,
-   porque o resto já vem do primitivo. */
-.form-body select.input {
-  cursor: pointer;
-}
-
-/* Nota: .field-hint NÃO é primitivo global — é local deste formulário */
-.field-hint {
-  margin: -6px 0 0;
-  color: var(--grafite-suave);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-/* ---------- Prévia do status ---------- */
-
-.form-preview {
+.pergunta-topo {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px dashed var(--areia);
-  border-radius: 12px;
-  background: var(--creme);
+  gap: 8px;
 }
 
-.form-preview > span:first-child {
+.pergunta-contagem {
   color: var(--grafite-suave);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-/* O .badge e as variantes .badge-verde/.badge-acafrao/.badge-terra
-   vêm do _ui.scss global — não redefinir aqui. */
-
-/* ---------- Erro ---------- */
-
-.form-erro {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid rgba(192, 91, 60, 0.45);
-  border-radius: 12px;
-  background: #fbeee8;
-}
-
-.form-erro > span {
+/* 36px visíveis como o .tool da despensa, com ::before levando o alvo a 44px */
+.pergunta-dispensar {
+  position: relative;
   display: grid;
-  width: 20px;
-  height: 20px;
+  width: 36px;
+  height: 36px;
   flex: none;
   place-items: center;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  color: var(--terracota-texto);
-  font-size: 12px;
-  font-weight: 700;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--grafite-suave);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.form-erro p {
+.pergunta-dispensar::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.pergunta-dispensar:hover {
+  background: rgba(34, 32, 28, 0.06);
+}
+
+.pergunta-titulo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pergunta-titulo h3 {
+  min-width: 0;
   margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(19px, 4.5vw, 22px);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* As três cores do badge são locais porque o estilo do pantry.scss é
+   encapsulado pelo Angular e não alcança este componente. */
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.badge-ok {
+  background: #e4eedc;
+  color: var(--verde-broto-texto);
+}
+
+/* ALTERADO: .badge-low e .badge-sufficient dividem a regra. SUFFICIENT é o
+   estado novo; LOW é o legado que ainda chega até a migração. Tom idêntico,
+   então a escala visual continua verde → âmbar → vermelho. */
+.badge-low,
+.badge-sufficient {
+  background: #fbebcb;
+  color: #7a5314;
+}
+
+.badge-critical {
+  background: #f6ddd3;
   color: var(--terracota-texto);
+}
+
+.pergunta-explicacao {
+  margin: 0;
+  color: var(--grafite-suave);
   font-size: 13px;
   line-height: 1.45;
 }
 
-/* ---------- Rodapé ---------- */
+.pergunta-dados {
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
 
-.form-foot {
+/* ---------- Ações ---------- */
+
+.pergunta-acoes {
   display: flex;
-  gap: 10px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--areia);
-  background: #fffdf8;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
 }
 
-.form-foot .button {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-/* Prefixo .button para vencer a especificidade do .button global */
-.button.button-cancelar {
-  border-color: var(--areia);
+.p-btn {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border: 1px solid var(--areia);
+  border-radius: 10px;
   background: #fffdf8;
   color: var(--grafite);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
 }
 
-.button.button-cancelar:hover:not(:disabled) {
+.p-btn:hover:not(:disabled) {
+  border-color: #ddd0ba;
   background: var(--areia);
 }
 
-.button.form-salvar {
-  border-color: var(--verde-hartura);
+.p-btn:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+
+.p-tem {
+  border-color: rgba(127, 168, 106, 0.45);
+  color: var(--verde-broto-texto);
+}
+
+.p-tem:hover:not(:disabled) {
+  border-color: var(--verde-broto);
+  background: #e4eedc;
+}
+
+.p-acabou {
+  border-color: rgba(192, 91, 60, 0.35);
+  color: var(--terracota-texto);
+}
+
+.p-acabou:hover:not(:disabled) {
+  border-color: rgba(192, 91, 60, 0.6);
+  background: #fbeee8;
+}
+
+/* Empurra o grupo de ajuste para a direita quando há espaço; em tela
+   estreita ele desce e ocupa a linha inteira (ver media query). */
+.p-ajuste {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.p-input {
+  width: 74px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--areia);
+  border-radius: 10px;
+  background: #fffdf8;
+  color: var(--grafite);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.p-input::placeholder {
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+/* outline em vez de border no foco: sem isso o campo "pula" 1px */
+.p-input:focus {
+  outline: 2px solid rgba(127, 168, 106, 0.45);
+  outline-offset: 1px;
+}
+
+.pergunta-erro {
+  margin: 0;
+  color: var(--terracota-texto);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pergunta-rodape {
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed #ddd0ba;
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+/* ---------- Confirmação ---------- */
+
+.confirmacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--areia);
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--grafite);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.confirmacao span {
+  color: var(--verde-broto-texto);
+  font-weight: 700;
+}
+
+/* ---------- Faixa recolhida ---------- */
+
+.faixa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 6px 6px 16px;
+  border: 1px dashed #ddd0ba;
+  border-radius: 14px;
+  color: var(--grafite-suave);
+  font-size: 13px;
+}
+
+.faixa-retomar {
+  min-height: 44px;
+  flex: none;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--verde-broto-texto);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.faixa-retomar:hover {
+  background: var(--areia);
+}
+
+/* ---------- Fila esgotada ---------- */
+
+.fim {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--areia);
+  border-radius: 18px;
+  background: #fffdf8;
+}
+
+.fim h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.fim p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fim-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.fim-primario,
+.fim-secundario {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fim-primario {
+  border: 1px solid var(--verde-hartura);
   background: var(--verde-hartura);
   color: var(--creme);
 }
 
-.button.form-salvar:hover:not(:disabled) {
-  background: #163a2f;
+.fim-secundario {
+  border: 1px solid var(--areia);
+  background: #fffdf8;
+  color: var(--grafite);
 }
 
-.button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
+.fim-secundario:hover {
+  background: var(--areia);
 }
 
 /* ---------- Mobile ---------- */
 
 @media (max-width: 639px) {
-  /* Sobe a partir da base da tela, encostado nas bordas */
-  .form-sheet {
-    max-height: 94dvh;
-  }
-}
-
-@media (min-width: 640px) {
-  .form-overlay {
-    align-items: center;
-    padding: 24px;
+  .pergunta,
+  .fim {
+    padding: 16px;
   }
 
-  .form-sheet {
-    max-width: 520px;
-    max-height: 86dvh;
-    border-bottom: 1px solid var(--areia);
-    border-radius: 20px;
-    box-shadow: 0 16px 48px rgba(34, 32, 28, 0.24);
-    animation: form-pop 0.18s ease-out;
+  .pergunta-acoes {
+    gap: 8px;
   }
 
-  @keyframes form-pop {
-    from {
-      transform: scale(0.97);
-      opacity: 0;
-    }
+  /* O grupo de ajuste desce e ocupa a linha inteira: em 320px sobram ~250px,
+     e "quanto?" + "Ajustar" ao lado de Tem/Acabou não caberia. */
+  .p-ajuste {
+    width: 100%;
+    margin-left: 0;
   }
 
-  .form-head {
-    padding: 20px 20px 14px;
+  .p-input {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
-  .form-body {
-    padding: 20px;
+  .fim-acoes {
+    flex-direction: column;
   }
 
-  .form-foot {
-    padding: 14px 20px;
-  }
-
-  /* A partir daqui sobra largura para dividir os campos em dois */
-  .form-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* O rodapé não estica os botões no desktop */
-  .form-foot {
-    justify-content: flex-end;
-  }
-
-  .form-foot .button {
-    flex: 0 0 auto;
-    min-width: 120px;
+  .fim-primario,
+  .fim-secundario {
+    width: 100%;
   }
 }

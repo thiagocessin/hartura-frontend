@@ -167,7 +167,9 @@
   background: var(--verde-broto);
 }
 
-.bar-low {
+// ALTERADO: era .bar-low. A cor é a mesma — SUFFICIENT herdou o âmbar, então
+// a escala visual continua verde → âmbar → vermelho.
+.bar-sufficient {
   background: var(--acafrao);
 }
 

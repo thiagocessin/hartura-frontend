@@ -56,16 +56,23 @@ export class PantryForm implements OnInit {
    * .badge-ok/.badge-low/.badge-critical aqui — mesmas cores, sem duplicação.
    * Classes de componente (pantry.scss) não atravessam a fronteira do componente.
    */
+  /* ALTERADO: SUFFICIENT entrou reaproveitando o âmbar do antigo LOW — é o
+     mesmo estado, com nome novo. LOW fica até a migração reescrever os
+     documentos antigos. */
   protected readonly badgeDoStatus: Record<PantryStatus, string> = {
     OK: 'badge badge-verde',
     LOW: 'badge badge-acafrao',
     CRITICAL: 'badge badge-terra',
+    SUFFICIENT: 'badge badge-acafrao',
   };
 
+  /* ALTERADO: SUFFICIENT adicionado. Sem esta chave, a prévia de status do
+     formulário compila mas mostra vazio quando o item está no mínimo. */
   protected readonly rotuloStatus: Record<PantryStatus, string> = {
     OK: 'Em dia',
     LOW: 'Acabando',
     CRITICAL: 'Crítico',
+    SUFFICIENT: 'Suficiente',
   };
 
   /**

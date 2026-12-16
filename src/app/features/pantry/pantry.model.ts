@@ -20,14 +20,30 @@ export const LOCATION_LABEL: Record<PantryLocation, string> = {
 };
 
 /** PantryStatus.java */
-export type PantryStatus = 'OK' | 'LOW' | 'CRITICAL';
+/* ALTERADO: SUFFICIENT entrou. A escala agora é OK > SUFFICIENT > CRITICAL,
+   correspondendo a acima de 1,5× o mínimo, no mínimo, e abaixo do mínimo.
 
-export const PANTRY_STATUSES: readonly PantryStatus[] = ['OK', 'LOW', 'CRITICAL'];
+   LOW permanece no tipo por causa dos documentos já gravados no Mongo. O
+   cálculo não o produz mais, mas ele ainda chega nas respostas até a migração
+   reescrever os itens antigos. Sai do tipo depois disso. */
+export type PantryStatus = 'OK' | 'LOW' | 'CRITICAL' | 'SUFFICIENT';
+
+/* ALTERADO: SUFFICIENT no lugar de LOW. Esta constante não alimenta os botões
+   de filtro da despensa — eles são escritos à mão no pantry.html. Fica
+   coerente com a régua nova de qualquer forma. */
+export const PANTRY_STATUSES: readonly PantryStatus[] = [
+  'OK',
+  'SUFFICIENT',
+  'CRITICAL',
+];
 
 export const STATUS_LABEL: Record<PantryStatus, string> = {
   OK: 'Em dia',
+  /* Legado: só aparece até a migração reescrever o status gravado. */
   LOW: 'Acabando',
   CRITICAL: 'Crítico',
+  /* NOVO */
+  SUFFICIENT: 'Suficiente',
 };
 
 /* NOVO (Fase 1): RateSource.java — origem da taxa de consumo.
@@ -134,6 +150,9 @@ export interface PantryQuery {
 /**
  * Replica PantryStatusCalculator.java para atualização otimista na tela.
  * A verdade continua sendo o status que a API devolve.
+ *
+ * ALTERADO: a segunda faixa era LOW (quantidade > mínimo) e virou SUFFICIENT
+ * (quantidade >= mínimo). Item exatamente no mínimo deixou de ser CRITICAL.
  */
 export function calcularStatus(
   quantity: number,
@@ -143,8 +162,16 @@ export function calcularStatus(
   const min = minQuantity ?? 0;
 
   if (min <= 0) return qtd > 0 ? 'OK' : 'CRITICAL';
-  if (qtd > min * 1.5) return 'OK';
-  if (qtd > min) return 'LOW';
+
+  /* A folga de 1e-9 existe porque o Java usa BigDecimal e aqui é double:
+     0,7 × 1,5 dá 1,0499999999999998, e sem ela o front marcaria OK num item
+     que o backend considera SUFFICIENT. A conta do servidor é a que vale;
+     a réplica só precisa errar o menos possível. */
+  if (qtd - min * 1.5 > 1e-9) return 'OK';
+
+  /* >= e não >: é exatamente esta comparação que tira o "igual ao mínimo"
+     do crítico. */
+  if (qtd >= min) return 'SUFFICIENT';
 
   return 'CRITICAL';
 }
