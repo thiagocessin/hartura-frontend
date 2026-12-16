@@ -120,9 +120,9 @@
     <div class="pantry-results" [attr.aria-busy]="refreshing()">
       @if (items().length > 0) {
         <!-- NOVO: deixa explícito que a lista é parcial quando há mais páginas -->
-        <p class="results-meta">
-          Mostrando {{ items().length }} de {{ total() }}
-          {{ total() === 1 ? 'item' : 'itens' }}
+       <p class="results-meta">
+          Mostrando {{ items().length }} de {{ totalFiltrado() }}
+          {{ totalFiltrado() === 1 ? 'item' : 'itens' }}
         </p>
 
         <ul class="pantry-list">

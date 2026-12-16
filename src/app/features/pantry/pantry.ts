@@ -84,12 +84,14 @@ export class Pantry implements OnInit {
    * `items().length` é o que está no DOM; `total` é o total do filtro
    * (vem de totalElements). A diferença é quanto ainda falta.
    */
+  protected readonly totalFiltrado = this.pantry.total;
+
   protected readonly temMais = computed(
-    () => this.items().length < this.total(),
+    () => this.items().length < this.totalFiltrado(),
   );
 
   protected readonly restantes = computed(() =>
-    Math.max(this.total() - this.items().length, 0),
+    Math.max(this.totalFiltrado() - this.items().length, 0),
   );
 
   protected readonly rotuloLocal = LOCATION_LABEL;

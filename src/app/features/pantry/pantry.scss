@@ -394,12 +394,23 @@
   height: 36px;
   flex: none;
   align-items: center;
-  overflow: hidden;
+  /* CORRIGIDO: era overflow: hidden, que cortava justamente a área do
+     ::before (inset: -4px 0) responsável pelos 44px de alvo de toque. */
+  overflow: visible;
   border: 1px solid var(--areia);
   border-radius: 10px;
   background: #fffdf8;
 }
 
+/* Compensa a perda do overflow: hidden, para o fundo do hover não
+   estourar o raio de 10px do container nas pontas. */
+.step button:first-child {
+  border-radius: 9px 0 0 9px;
+}
+
+.step button:last-child {
+  border-radius: 0 9px 9px 0;
+}
 .step button {
   position: relative;
   display: grid;

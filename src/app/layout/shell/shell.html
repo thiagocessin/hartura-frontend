@@ -47,15 +47,29 @@
 
 <div class="app-main">
   <!-- Header mobile: escondido a partir de 1024px -->
+    <!-- Header mobile: escondido a partir de 1024px -->
   <header class="mobile-head">
     <a class="mobile-brand" routerLink="/inicio">
       <span class="brand-symbol small" aria-hidden="true">H</span>
       <span>hartura<span class="brand-dot">.</span></span>
     </a>
 
-    @if (stockTotal() !== null) {
-      <span class="stock-badge">{{ stockTotal() }} itens no estoque</span>
-    }
+    <!-- NOVO: o .rail nasce com display:none e só aparece em 1024px, então
+         o Sair dele não existe no mobile. Esta é a única saída da conta
+         abaixo de 1024px — precisa ficar fora do <aside>. -->
+    <div class="mobile-head-right">
+      @if (stockTotal() !== null) {
+        <span class="stock-badge">{{ stockTotal() }} itens no estoque</span>
+      }
+      <button
+        type="button"
+        class="mobile-logout"
+        (click)="logout()"
+        aria-label="Sair da conta"
+      >
+        Sair
+      </button>
+    </div>
   </header>
 
   <!-- É aqui que cada tela é injetada -->

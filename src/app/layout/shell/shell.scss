@@ -89,6 +89,47 @@
   white-space: nowrap;
 }
 
+/* NOVO: agrupa badge + Sair no header mobile. Antes o header tinha só
+   dois filhos (marca e badge); com o botão, precisa de um container
+   para o space-between não espalhar três itens. */
+.mobile-head-right {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* O badge pode encolher quando o Sair entra na linha */
+.mobile-head-right .stock-badge {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* NOVO: única saída da conta abaixo de 1024px — o .rail-logout vive
+   dentro do <aside class="rail">, que tem display: none no mobile. */
+.mobile-logout {
+  display: inline-flex;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid var(--areia);
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--grafite-suave);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mobile-logout:hover {
+  background: var(--areia);
+  color: var(--grafite);
+}
+
 /* Bottom-nav: navegação principal no mobile */
 .bottom-nav {
   position: fixed;
@@ -145,6 +186,13 @@
 
   .mobile-brand {
     flex: 1 1 auto;
+  }
+
+  /* NOVO: marca numa linha, badge + Sair na de baixo, nas pontas.
+     Em 320px os três na mesma linha não cabem. */
+  .mobile-head-right {
+    flex: 1 1 100%;
+    justify-content: space-between;
   }
 }
 
