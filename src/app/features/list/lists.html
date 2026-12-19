@@ -1,0 +1,376 @@
+@if (loading()) {
+  <main class="loading-page" aria-live="polite">
+    <div class="skeleton skeleton-title"></div>
+    <div class="skeleton skeleton-card"></div>
+  </main>
+} @else if (error()) {
+  <main class="loading-page error-state" role="alert">
+    <h1>Não foi possível carregar suas listas</h1>
+    <p>{{ error() }}</p>
+  </main>
+} @else {
+  <main class="lists-page">
+    <section class="page-head">
+      <div>
+        <span class="eyebrow">✦ Listas</span>
+        <h1>Listas de compras</h1>
+        <p>
+          {{ emAndamento() }}
+          {{ emAndamento() === 1 ? 'lista em andamento' : 'listas em andamento' }}
+          · {{ totalHistorico() }}
+          {{ totalHistorico() === 1 ? 'concluída' : 'concluídas' }}
+        </p>
+      </div>
+      <button type="button" class="button" (click)="abrirNova()">
+        + Nova lista
+      </button>
+    </section>
+
+    <!-- Faixas de feedback. Uma para sucesso, outra para erro de ação:
+         separadas porque uma some sozinha e a outra pede leitura. -->
+    @if (aviso()) {
+      <div class="faixa-aviso">
+        <p>{{ aviso() }}</p>
+        <button type="button" class="faixa-x" (click)="fecharAviso()" aria-label="Fechar">
+          ×
+        </button>
+      </div>
+    }
+
+    @if (erroAcao()) {
+      <div class="faixa-erro" role="alert">
+        <span aria-hidden="true">!</span>
+        <p>{{ erroAcao() }}</p>
+        <button type="button" class="faixa-x" (click)="fecharErro()" aria-label="Fechar">
+          ×
+        </button>
+      </div>
+    }
+
+    <!-- Criação inline, não modal. Criar uma lista é uma decisão de duas
+         escolhas (nome e tipo); um overlay para isso custaria mais toques do
+         que economiza. -->
+    @if (novaAberta()) {
+      <section class="card nova-lista">
+        <header class="nova-head">
+          <h2>Nova lista</h2>
+          <button
+            type="button"
+            class="nova-x"
+            (click)="fecharNova()"
+            [disabled]="criando()"
+            aria-label="Fechar"
+          >
+            ×
+          </button>
+        </header>
+
+        <div class="field">
+          <label class="label" for="nova-nome">Nome da lista</label>
+          <input
+            id="nova-nome"
+            type="text"
+            class="input"
+            [value]="novoNome()"
+            (input)="aoDigitarNome($event)"
+            placeholder="Lista da semana"
+            autocomplete="off"
+            maxlength="60"
+          />
+        </div>
+
+        <div class="field">
+          <span class="label">Tipo</span>
+          <div class="tipo-chips">
+            @for (tipo of tipos; track tipo) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="novoTipo() === tipo"
+                (click)="escolherTipo(tipo)"
+              >
+                {{ rotuloTipo[tipo] }}
+              </button>
+            }
+          </div>
+          <p class="hint">
+            @if (novoTipo() === 'ONE_OFF') {
+              Avulsa é para uma compra pontual — uma receita, um feriado. Ela não
+              entra no cálculo de rotina do app.
+            } @else {
+              Ao concluir, o app cria a próxima lista sozinho e aprende o
+              intervalo entre as compras.
+            }
+          </p>
+        </div>
+
+        <footer class="nova-foot">
+          <button type="button" class="button button-ghost" (click)="fecharNova()" [disabled]="criando()">
+            Cancelar
+          </button>
+          <button type="button" class="button" (click)="criar()" [disabled]="criando()">
+            {{ criando() ? 'Criando…' : 'Criar lista' }}
+          </button>
+        </footer>
+      </section>
+    }
+
+    <!-- ================= EM ANDAMENTO ================= -->
+
+    @if (vazio()) {
+      <section class="vazio-card">
+        <h2>Nenhuma lista em andamento</h2>
+        <p>
+          Crie uma lista para a semana ou adicione itens direto da despensa, pelo
+          botão "Repor".
+        </p>
+        <button type="button" class="button" (click)="abrirNova()">
+          Criar a primeira lista
+        </button>
+      </section>
+    }
+
+    @for (lista of ativas(); track lista.id) {
+      <article class="list-card">
+        <header class="list-head">
+          <div class="list-title">
+            <h2>{{ lista.name }}</h2>
+            <div class="list-badges">
+              <span [class]="badgeTipo[lista.type]">{{ rotuloTipo[lista.type] }}</span>
+              <span class="badge">
+                {{ lista.items.length }}
+                {{ lista.items.length === 1 ? 'item' : 'itens' }}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Barra de progresso -->
+        <div class="list-bar" role="img" aria-label="Progresso da lista">
+          <span [style.width.%]="progresso(lista)"></span>
+        </div>
+        <p class="list-progress">
+          {{ contarMarcados(lista) }} de {{ lista.items.length }} comprados
+        </p>
+
+        <!-- Itens -->
+        <div class="list-items">
+          @for (item of lista.items; track item.id) {
+            <div class="list-item" [class.marcado]="item.checked">
+              <button
+                type="button"
+                class="item-check"
+                (click)="alternarItem(lista, item)"
+                [attr.aria-pressed]="item.checked"
+                [attr.aria-label]="(item.checked ? 'Desmarcar ' : 'Marcar ') + item.name"
+              >
+                @if (item.checked) {
+                  <span aria-hidden="true">✓</span>
+                }
+              </button>
+
+              <div class="item-text">
+                <strong>{{ item.name }}</strong>
+                <span>
+                  {{ item.quantity }} {{ item.unit }}
+                  @if (item.category) {
+                    · {{ item.category }}
+                  }
+                </span>
+              </div>
+
+              <span class="item-price">
+                @if (totalDoItem(item) !== null) {
+                  {{ formatarMoeda(totalDoItem(item)) }}
+                } @else {
+                  —
+                }
+              </span>
+
+              <button
+                type="button"
+                class="item-x"
+                (click)="removerItem(lista, item)"
+                [attr.aria-label]="'Remover ' + item.name"
+              >
+                ×
+              </button>
+            </div>
+          } @empty {
+            <p class="list-empty">Nenhum item ainda. Adicione o primeiro abaixo.</p>
+          }
+        </div>
+
+        <!-- Painel de adicionar item. Fica aberto depois de salvar, porque
+             montar lista é adicionar vários seguidos. -->
+        @if (listaComPainel() === lista.id) {
+          <div class="add-item">
+            <div class="add-row">
+              <div class="field add-nome">
+                <label class="label" for="item-nome">Item</label>
+                <input
+                  id="item-nome"
+                  type="text"
+                  class="input"
+                  [value]="itemNome()"
+                  (input)="aoDigitarItem('nome', $event)"
+                  placeholder="Leite, ovos, arroz…"
+                  autocomplete="off"
+                  maxlength="60"
+                />
+              </div>
+
+              <div class="field add-qtd">
+                <label class="label" for="item-qtd">Qtd</label>
+                <input
+                  id="item-qtd"
+                  type="text"
+                  inputmode="decimal"
+                  class="input"
+                  [value]="itemQtd()"
+                  (input)="aoDigitarItem('qtd', $event)"
+                  placeholder="1"
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="field add-un">
+                <label class="label" for="item-un">Un</label>
+                <input
+                  id="item-un"
+                  type="text"
+                  class="input"
+                  [value]="itemUnidade()"
+                  (input)="aoDigitarItem('unidade', $event)"
+                  placeholder="un"
+                  autocomplete="off"
+                  maxlength="20"
+                />
+              </div>
+            </div>
+
+            <div class="add-acoes">
+              <button
+                type="button"
+                class="button button-ghost"
+                (click)="fecharPainel()"
+                [disabled]="salvandoItem()"
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                class="button"
+                (click)="adicionarItem(lista)"
+                [disabled]="salvandoItem()"
+              >
+                {{ salvandoItem() ? 'Adicionando…' : 'Adicionar' }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <button type="button" class="add-toggle" (click)="abrirPainel(lista)">
+            + Adicionar item
+          </button>
+        }
+
+        <footer class="list-foot">
+          <div class="list-total">
+            <span>Estimado</span>
+            <strong>{{ formatarMoeda(lista.totalEstimated) }}</strong>
+          </div>
+          <button
+            type="button"
+            class="button"
+            (click)="concluir(lista)"
+            [disabled]="concluindo() === lista.id"
+          >
+            {{ concluindo() === lista.id ? 'Concluindo…' : 'Concluir lista' }}
+          </button>
+        </footer>
+      </article>
+    }
+
+    <!-- ================= HISTÓRICO ================= -->
+
+    @if (historico().length > 0) {
+      <section class="hist-section">
+        <header class="hist-head">
+          <h2>Histórico</h2>
+          <span class="hist-gasto">{{ formatarMoeda(gastoHistorico()) }}</span>
+        </header>
+
+        @for (lista of historico(); track lista.id) {
+          <article class="hist-card">
+            <div class="hist-left">
+              <strong>{{ lista.name }}</strong>
+              <p>
+                {{ formatarData(lista.completedAt) }} · {{ lista.items.length }}
+                {{ lista.items.length === 1 ? 'item' : 'itens' }}
+              </p>
+            </div>
+            <div class="hist-right">
+              <span [class]="badgeTipo[lista.type]">{{ rotuloTipo[lista.type] }}</span>
+              <strong>{{ formatarMoeda(lista.totalEstimated) }}</strong>
+            </div>
+          </article>
+        }
+
+        @if (temMaisHistorico()) {
+          <button
+            type="button"
+            class="carregar-mais"
+            (click)="carregarMais()"
+            [disabled]="carregandoMais()"
+          >
+            {{ carregandoMais() ? 'Carregando…' : 'Carregar mais (' + (totalHistorico() - historico().length) + ')' }}
+          </button>
+        }
+      </section>
+    }
+  </main>
+
+  <!-- ================= RESUMO DA CONCLUSÃO ================= -->
+
+  <!-- Fora do <main>: é overlay, e o @if garante que não exista no DOM
+       enquanto fechado. -->
+  @if (resumo(); as r) {
+    <div class="resumo-overlay" (click)="fecharResumo()" role="presentation">
+      <section
+        class="resumo-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="resumo-titulo"
+        (click)="$event.stopPropagation()"
+      >
+        <h2 id="resumo-titulo">Lista concluída</h2>
+
+        <p class="resumo-linha">
+          <strong>{{ r.itemsToPantry }}</strong>
+          {{ r.itemsToPantry === 1 ? 'item foi para a despensa' : 'itens foram para a despensa' }}.
+        </p>
+
+        @if (r.itemsRemaining > 0) {
+          <p class="resumo-linha suave">
+            {{ r.itemsRemaining }}
+            {{ r.itemsRemaining === 1 ? 'item ficou' : 'itens ficaram' }} sem
+            marcar — {{ r.itemsRemaining === 1 ? 'ele não entrou' : 'eles não entraram' }}
+            no estoque.
+          </p>
+        }
+
+        <p class="resumo-total">{{ formatarMoeda(r.totalSpent) }}</p>
+
+        @if (r.nextListId) {
+          <p class="resumo-next">
+            A próxima lista já foi criada, com os itens que sobraram.
+          </p>
+        }
+
+        <button type="button" class="button resumo-ok" (click)="fecharResumo()">
+          Fechar
+        </button>
+      </section>
+    </div>
+  }
+}

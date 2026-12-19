@@ -1,0 +1,602 @@
+:host {
+  display: block;
+}
+
+/* ---------- Carga e erro ---------- */
+
+.loading-page {
+  display: grid;
+  gap: 14px;
+  padding: 24px 0;
+}
+
+.skeleton {
+  border-radius: 16px;
+  background: linear-gradient(90deg, var(--areia), #f8f1e4, var(--areia));
+  background-size: 200% 100%;
+  animation: brilho 1.4s ease-in-out infinite;
+}
+
+.skeleton-title {
+  width: 60%;
+  height: 34px;
+}
+
+.skeleton-card {
+  height: 180px;
+}
+
+@keyframes brilho {
+  0%,
+  100% {
+    background-position: 200% 0;
+  }
+
+  50% {
+    background-position: -200% 0;
+  }
+}
+
+.error-state h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.error-state p {
+  margin: 6px 0 0;
+  color: var(--grafite-suave);
+  font-size: 14px;
+}
+
+/* ---------- Faixas de feedback ---------- */
+
+.faixa-aviso,
+.faixa-erro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--areia);
+  border-radius: 12px;
+  background: var(--areia);
+  font-size: 13px;
+}
+
+.faixa-erro {
+  border-color: rgba(192, 91, 60, 0.35);
+  background: #fbeee8;
+  color: var(--terracota-texto);
+}
+
+.faixa-aviso p,
+.faixa-erro p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.faixa-erro > span {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* 36px visíveis, alvo de 44px pelo ::before */
+.faixa-x,
+.nova-x {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.faixa-x::before,
+.nova-x::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.faixa-x:hover,
+.nova-x:hover {
+  background: rgba(34, 32, 28, 0.06);
+}
+
+/* ---------- Nova lista ---------- */
+
+.nova-lista {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+  border-color: #ddd0ba;
+  background: #fdf9f1;
+}
+
+.nova-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nova-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.tipo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.nova-foot {
+  display: flex;
+  gap: 8px;
+}
+
+.nova-foot .button {
+  flex: 1 1 0;
+}
+
+/* Variante local. O prefixo .button é necessário para vencer o hover global. */
+.button.button-ghost {
+  border-color: var(--areia);
+  background: #fffdf8;
+  color: var(--grafite);
+}
+
+.button.button-ghost:hover:not(:disabled) {
+  background: var(--areia);
+}
+
+/* ---------- Estado vazio ---------- */
+
+.vazio-card {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 26px 18px;
+  border: 1px dashed #ddd0ba;
+  border-radius: 18px;
+  background: #fdf9f1;
+}
+
+.vazio-card h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.vazio-card p {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ---------- Card da lista ---------- */
+
+.list-card {
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid var(--areia);
+  border-radius: 18px;
+  background: #fffdf8;
+  box-shadow: 0 1px 2px rgba(34, 32, 28, 0.04);
+}
+
+.list-title h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(19px, 4.5vw, 23px);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.list-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.list-bar {
+  height: 8px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--areia);
+}
+
+.list-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--verde-broto);
+  transition: width 0.25s;
+}
+
+.list-progress {
+  margin: 6px 0 10px;
+  color: var(--grafite-suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Itens ---------- */
+
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--areia);
+}
+
+.list-item.marcado {
+  opacity: 0.5;
+}
+
+.list-item.marcado .item-text strong {
+  text-decoration: line-through;
+}
+
+.item-check {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #ddd0ba;
+  border-radius: 7px;
+  background: #fffdf8;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.item-check[aria-pressed='true'] {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+}
+
+.item-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.item-text strong {
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.item-text span {
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+.item-price {
+  flex: none;
+  color: var(--grafite-suave);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-x {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--terracota-texto);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.item-x:hover {
+  background: #fbeee8;
+}
+
+.list-empty {
+  margin: 0;
+  padding: 14px 0;
+  color: var(--grafite-suave);
+  font-size: 13px;
+}
+
+/* ---------- Painel de item ---------- */
+
+/* Mesma aparência para o botão que abre o painel e o "carregar mais":
+   os dois são ações secundárias tracejadas. */
+.add-toggle,
+.carregar-mais {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  border: 1px dashed #ddd0ba;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--verde-broto-texto);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-toggle:hover,
+.carregar-mais:hover:not(:disabled) {
+  background: var(--areia);
+}
+
+.add-item {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--areia);
+  border-radius: 14px;
+  background: #fdf9f1;
+}
+
+.add-row {
+  display: grid;
+  grid-template-columns: 1fr 64px 64px;
+  gap: 8px;
+}
+
+/* 16px evita o zoom automático do iOS ao focar */
+.add-item .input {
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 16px;
+}
+
+.add-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.add-acoes .button {
+  flex: 1 1 0;
+}
+
+/* ---------- Rodapé da lista ---------- */
+
+.list-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--areia);
+}
+
+.list-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.list-total span {
+  color: var(--grafite-suave);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.list-total strong {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Histórico ---------- */
+
+.hist-section {
+  margin-top: 24px;
+}
+
+.hist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.hist-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.hist-gasto {
+  color: var(--grafite-suave);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--areia);
+  border-radius: 14px;
+  background: #fffdf8;
+}
+
+.hist-left {
+  min-width: 0;
+}
+
+.hist-left strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hist-left p {
+  margin: 2px 0 0;
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+.hist-right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.hist-right strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Resumo da conclusão ---------- */
+
+.resumo-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(34, 32, 28, 0.48);
+}
+
+.resumo-sheet {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+  padding: 20px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--creme);
+}
+
+.resumo-sheet h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.resumo-linha {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.resumo-linha.suave {
+  color: var(--grafite-suave);
+  font-size: 13px;
+}
+
+.resumo-total {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.resumo-next {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--areia);
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--verde-broto-texto);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.resumo-ok {
+  margin-top: 4px;
+  width: 100%;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 639px) {
+  .list-foot .button {
+    width: 100%;
+  }
+
+  .hist-right .badge {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .resumo-overlay {
+    align-items: center;
+  }
+
+  .resumo-sheet {
+    padding: 24px;
+    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+
+  .list-bar span {
+    transition: none;
+  }
+}
