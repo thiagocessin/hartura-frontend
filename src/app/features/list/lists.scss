@@ -2,6 +2,12 @@
   display: block;
 }
 
+.lists-page {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: 24px 16px 96px;
+}
+
 /* ---------- Carga e erro ---------- */
 
 .loading-page {
@@ -127,8 +133,8 @@
   display: grid;
   gap: 14px;
   margin-bottom: 16px;
-  border-color: #ddd0ba;
-  background: #fdf9f1;
+  border-color: #dce8d8;
+  background: #f5f8f2;
 }
 
 .nova-head {
@@ -185,9 +191,9 @@
   gap: 10px;
   justify-items: start;
   padding: 26px 18px;
-  border: 1px dashed #ddd0ba;
-  border-radius: 18px;
-  background: #fdf9f1;
+  border: 1px dashed #cbd9ca;
+  border-radius: 20px;
+  background: #fffefa;
 }
 
 .vazio-card h2 {
@@ -208,12 +214,20 @@
 /* ---------- Card da lista ---------- */
 
 .list-card {
-  margin-bottom: 14px;
-  padding: 16px;
+  margin-bottom: 16px;
+  padding: 20px;
   border: 1px solid var(--areia);
-  border-radius: 18px;
-  background: #fffdf8;
-  box-shadow: 0 1px 2px rgba(34, 32, 28, 0.04);
+  border-radius: 20px;
+  background: #fffefa;
+  box-shadow: 0 10px 30px rgba(35, 77, 63, 0.06);
+}
+
+.list-head {
+  max-width: none;
+  margin: -20px -20px 0;
+  padding: 20px;
+  border-radius: 19px 19px 0 0;
+  background: #eaf3e5;
 }
 
 .list-title h2 {
@@ -221,6 +235,7 @@
   font-family: var(--serif);
   font-size: clamp(19px, 4.5vw, 23px);
   font-weight: 600;
+  color: var(--verde-hartura);
   overflow-wrap: anywhere;
 }
 
@@ -243,7 +258,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--verde-broto);
+  background: var(--verde-hartura);
   transition: width 0.25s;
 }
 
@@ -260,7 +275,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--areia);
 }
 
@@ -300,7 +315,7 @@
 }
 
 .item-text strong {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -352,10 +367,10 @@
   width: 100%;
   min-height: 44px;
   margin-top: 12px;
-  border: 1px dashed #ddd0ba;
+  border: 1px dashed #bdcfbd;
   border-radius: 12px;
   background: transparent;
-  color: var(--verde-broto-texto);
+  color: var(--verde-hartura);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -449,7 +464,8 @@
 .hist-head h2 {
   margin: 0;
   font-family: var(--serif);
-  font-size: 18px;
+  color: var(--verde-hartura);
+  font-size: 24px;
   font-weight: 600;
 }
 
@@ -469,7 +485,7 @@
   padding: 12px 14px;
   border: 1px solid var(--areia);
   border-radius: 14px;
-  background: #fffdf8;
+  background: #fffefa;
 }
 
 .hist-left {
@@ -571,12 +587,40 @@
 /* ---------- Responsivo ---------- */
 
 @media (max-width: 639px) {
+  .lists-page {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
   .list-foot .button {
     width: 100%;
   }
 
   .hist-right .badge {
     display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lists-page {
+    padding: 28px 32px 64px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .lists-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+
+  .lists-page > :not(.list-card) {
+    grid-column: 1 / -1;
+  }
+
+  .list-card {
+    margin-bottom: 0;
   }
 }
 

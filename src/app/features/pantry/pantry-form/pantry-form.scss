@@ -2,82 +2,52 @@
   display: block;
 }
 
-/* ---------- Camada de fundo ---------- */
-
-/* ESTE É O ARQUIVO QUE FALTAVA. A versão anterior no repositório continha o
-   estilo do cartão de pergunta (.pergunta, .p-btn, .faixa, .fim) e nenhuma
-   regra do formulário.
-
-   Sem position: fixed e inset: 0, o "modal" não é modal: ele entra no fluxo do
-   documento, empurra o conteúdo da página e deixa a barra de navegação
-   aparecer atrás. Sem background, não há véu escuro separando o formulário do
-   resto. Era esse o defeito visível na tela de inserir. */
-
 .form-overlay {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   z-index: 60;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(34, 32, 28, 0.48);
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  background: rgba(21, 37, 29, 0.58);
 }
-
-/* ---------- Folha do formulário ---------- */
-
-/* Em telas estreitas a folha sobe de baixo, com canto arredondado só em cima.
-   Um modal centralizado em 390px fica apertado e o teclado cobre os campos. */
 
 .form-sheet {
-  display: block;
+  display: flex;
   width: 100%;
-  max-width: 560px;
-  max-height: 92vh;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
-  border: 1px solid var(--areia);
-  border-top-left-radius: 20px;
-  border-top-right-radius: 20px;
-  background: var(--creme);
-  box-shadow: 0 -8px 32px rgba(34, 32, 28, 0.18);
+  max-width: 580px;
+  max-height: min(90vh, 90dvh);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 24px 24px 0 0;
+  background: #fffefa;
+  box-shadow: 0 24px 70px rgba(20, 42, 31, 0.24);
 }
-
-/* ---------- Cabeçalho ---------- */
 
 .form-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.form-head > div {
-  min-width: 0;
+  gap: 16px;
+  padding: 24px 24px 16px;
 }
 
 .form-head h2 {
   margin: 0;
+  color: var(--verde-hartura);
   font-family: var(--serif);
-  font-size: clamp(20px, 5vw, 24px);
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 27px;
+  line-height: 1.15;
 }
 
 .form-head p {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   color: var(--grafite-suave);
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-/* 44px porque é alvo de toque, não botão de canto de card */
 .form-close {
   display: grid;
   width: 44px;
@@ -85,12 +55,11 @@
   flex: none;
   place-items: center;
   border: 0;
-  border-radius: 12px;
-  background: transparent;
+  border-radius: 14px;
+  background: var(--creme);
   color: var(--grafite-suave);
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1;
-  cursor: pointer;
 }
 
 .form-close:hover:not(:disabled) {
@@ -102,128 +71,85 @@
   opacity: 0.4;
 }
 
-/* ---------- Corpo ---------- */
-
 .form-body {
   display: grid;
-  gap: 12px;
+  min-height: 0;
+  gap: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 24px;
 }
 
-/* Pares de campo. Duas colunas mesmo em 320px: "1" e "un" cabem, e empilhar
-   tudo alongaria o formulário além da dobra. */
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  min-width: 0;
-}
-
-.form-row > .field {
-  min-width: 0;
-}
-
-/* Evita o iOS dar zoom ao focar: 16px é o piso que o Safari respeita */
 .form-sheet .input {
   font-size: 16px;
 }
 
-select.input {
-  appearance: none;
-  -webkit-appearance: none;
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
-
-/* ---------- Texto de apoio ---------- */
 
 .field-hint {
-  margin: 0;
+  margin: 2px 0 0;
   color: var(--grafite-suave);
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
-
-/* ---------- Prévia do status ---------- */
-
-/* Mostra a consequência antes de salvar. O badge interno usa as classes
-   globais .badge/.badge-verde/.badge-acafrao/.badge-terra do _ui.scss, que
-   atravessam a fronteira do componente — aqui só a moldura. */
 
 .form-preview {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 2px;
-  padding: 10px 12px;
-  border: 1px dashed #ddd0ba;
-  border-radius: 12px;
-  background: #fffdf8;
-}
-
-.form-preview > span:first-child {
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--areia);
+  border-radius: 14px;
+  background: var(--creme);
   color: var(--grafite-suave);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
-/* ---------- Erro ---------- */
-
 .form-erro {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid rgba(192, 91, 60, 0.35);
+  gap: 10px;
+  padding: 12px 14px;
   border-radius: 12px;
-  background: #fbeee8;
-}
-
-.form-erro span {
-  display: grid;
-  width: 18px;
-  height: 18px;
-  flex: none;
-  place-items: center;
-  border: 1px solid currentColor;
-  border-radius: 50%;
+  background: #fae9e3;
   color: var(--terracota-texto);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
 }
 
 .form-erro p {
   margin: 0;
-  color: var(--terracota-texto);
-  font-size: 13px;
-  line-height: 1.4;
 }
 
-/* ---------- Rodapé ---------- */
-
 .form-foot {
+  position: sticky;
+  bottom: 0;
   display: flex;
-  gap: 8px;
-  margin-top: 6px;
-  padding-top: 14px;
+  gap: 10px;
+  margin: 0 -24px;
+  padding: 14px 24px calc(18px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--areia);
+  background: #fffefa;
 }
 
 .form-foot .button {
   flex: 1 1 0;
 }
 
-/* Variante com prefixo .button para vencer o .button:hover global */
 .button.button-cancelar {
   border-color: var(--areia);
-  background: #fffdf8;
+  background: #fffefa;
   color: var(--grafite);
 }
 
 .button.button-cancelar:hover:not(:disabled) {
-  background: var(--areia);
+  background: var(--creme);
 }
-
-/* ---------- Desktop ---------- */
 
 @media (min-width: 640px) {
   .form-overlay {
@@ -232,9 +158,25 @@ select.input {
   }
 
   .form-sheet {
-    border-radius: 20px;
-    padding: 24px;
-    max-height: 88vh;
-    box-shadow: 0 24px 64px rgba(34, 32, 28, 0.28);
+    border-radius: 24px;
+  }
+}
+
+@media (max-width: 359px) {
+  .form-head {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .form-body {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .form-foot {
+    margin-right: -18px;
+    margin-left: -18px;
+    padding-right: 18px;
+    padding-left: 18px;
   }
 }

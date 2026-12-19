@@ -38,8 +38,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  border-bottom: 1px solid var(--areia);
-  background: var(--creme);
+  border-bottom: 1px solid #d5e3d3;
+  background: #edf4e9;
 }
 
 .mobile-brand,
@@ -139,9 +139,11 @@
   z-index: 20;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 4px 0 max(4px, env(safe-area-inset-bottom));
+  gap: 3px;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--areia);
-  background: #fffdf8;
+  background: #fffefa;
+  box-shadow: 0 -8px 24px rgba(35, 77, 63, 0.06);
 }
 
 .nav-btn,
@@ -162,6 +164,7 @@
   flex-direction: column;
   gap: 2px;
   overflow: hidden;
+  border-radius: 14px;
 }
 
 .nav-btn small {
@@ -171,6 +174,10 @@
 .nav-btn.active,
 .rail-link.active {
   color: var(--verde-hartura);
+}
+
+.nav-btn.active {
+  background: #dcebd8;
 }
 
 .nav-btn.active .ico {
@@ -204,15 +211,25 @@
     z-index: 30;
     display: flex;
     width: 240px;
-    padding: 26px 16px;
-    border-right: 1px solid var(--areia);
-    background: #fffdf8;
+    padding: 30px 16px;
+    border-right: 1px solid #204b3a;
+    background: linear-gradient(165deg, #1d493a, #12372c);
     flex-direction: column;
   }
 
   .rail-brand {
     margin: 0 4px 28px;
+    color: #fffefa;
     font-size: 26px;
+  }
+
+  .rail .brand-symbol {
+    color: var(--verde-hartura);
+    background: #dcebd8;
+  }
+
+  .rail .brand-dot {
+    color: #b6d59d;
   }
 
   .rail-links {
@@ -228,6 +245,7 @@
     gap: 12px;
     padding: 0 12px;
     border-radius: 12px;
+    color: #d5e4d7;
     text-align: left;
   }
 
@@ -237,12 +255,12 @@
   }
 
   .rail-link:hover {
-    background: var(--areia);
+    background: rgba(255, 255, 255, 0.1);
   }
 
   .rail-link.active {
-    color: #ffffff;
-    background: var(--verde-hartura);
+    color: #1d493a;
+    background: #e0eddb;
   }
 
   .rail-logout {
@@ -250,11 +268,12 @@
     margin-top: auto;
     padding: 0 12px;
     border-radius: 12px;
+    color: #d5e4d7;
     text-align: left;
   }
 
   .rail-logout:hover {
-    background: var(--areia);
+    background: rgba(255, 255, 255, 0.1);
   }
 
   .app-main {

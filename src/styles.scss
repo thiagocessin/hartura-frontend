@@ -1,16 +1,16 @@
 @use 'app/styles/ui';
 
 :root {
-  --verde-hartura: #1e4a3c;
-  --verde-broto: #7fa86a;
-  --verde-broto-texto: #4a6b3e;
+  --verde-hartura: #234d3f;
+  --verde-broto: #7fa786;
+  --verde-broto-texto: #3d6849;
   --acafrao: #e9a93c;
-  --terracota: #c05b3c;
-  --terracota-texto: #a64a2e;
-  --creme: #fbf6ed;
-  --areia: #f1e7d6;
-  --grafite: #22201c;
-  --grafite-suave: #6b655c;
+  --terracota: #b85c43;
+  --terracota-texto: #a44933;
+  --creme: #f8f7f1;
+  --areia: #e8ebe1;
+  --grafite: #27342d;
+  --grafite-suave: #647168;
   --branco: #ffffff;
   --serif: 'Fraunces', Georgia, serif;
   --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -32,11 +32,6 @@ body {
 body {
   color: var(--grafite);
   background-color: var(--creme);
-  background-image: radial-gradient(
-    rgba(34, 32, 28, 0.03) 1px,
-    transparent 1px
-  );
-  background-size: 4px 4px;
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
 }

@@ -156,8 +156,8 @@
   min-height: 76px;
   padding: 12px;
   border: 1px solid var(--areia);
-  border-radius: 16px;
-  background: #fffdf8;
+  border-radius: 18px;
+  background: #fffefa;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
@@ -302,7 +302,7 @@
 
 .pantry-list {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -312,12 +312,12 @@
 .pantry-item {
   display: grid;
   min-width: 0;
-  gap: 6px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 14px 16px;
   border: 1px solid var(--areia);
-  border-radius: 14px;
-  background: #fffdf8;
-  box-shadow: 0 1px 2px rgba(34, 32, 28, 0.04);
+  border-radius: 16px;
+  background: #fffefa;
+  box-shadow: 0 6px 20px rgba(35, 77, 63, 0.04);
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
@@ -340,7 +340,7 @@
 
 .item-name {
   min-width: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.35;
   overflow-wrap: anywhere;
