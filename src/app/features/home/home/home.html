@@ -49,8 +49,8 @@
             <span>Em dia</span>
           </div>
           <!-- ALTERADO: era o contador de "Acabando". Agora mostra SUFFICIENT,
-               que é exatamente no mínimo. O número inclui os itens legados
-               ainda gravados como LOW. -->
+               que é exatamente no mínimo. A soma com LOW saiu do service depois
+               da migração — este número já não carrega nenhum valor legado. -->
           <div class="stock-counter">
             <strong>{{ estoquePronto() ? suficiente() : '—' }}</strong>
             <span>Suficiente</span>
@@ -101,7 +101,13 @@
 
         <div class="stock-actions">
           <a class="button button-light" routerLink="/estoque">Abrir estoque</a>
-          <button type="button" class="button button-outline-light">
+          <!-- ALTERADO: era um <button> sem (click) — clicar não fazia nada.
+               Agora abre o formulário de item, como na tela de despensa. -->
+          <button
+            type="button"
+            class="button button-outline-light"
+            (click)="abrirNovo()"
+          >
             + Adicionar item
           </button>
         </div>
@@ -121,4 +127,12 @@
          herdaria as 12 colunas e ficaria em 8/12 ao lado do card da dica. -->
     <app-pantry-question />
   </main>
+
+  <!-- NOVO: formulário de item, fora do <main> para não herdar layout
+       nenhum. O componente é um overlay position: fixed, e o @if garante que
+       ele não exista no DOM enquanto estiver fechado — sem camada invisível
+       cobrindo a tela, que foi o defeito do protótipo no iOS. -->
+  @if (formAberto()) {
+    <app-pantry-form [item]="itemEmEdicao()" (salvo)="aoSalvar()" (fechado)="fecharForm()" />
+  }
 }

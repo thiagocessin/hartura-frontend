@@ -4,11 +4,16 @@ import { AuthService } from '../../../core/auth.service';
 import { PantryService } from '../../pantry/pantry.service';
 /* NOVO (Fase 1.5): cartão de conferência de estoque. */
 import { PantryQuestion } from '../../pantry/pantry-question/pantry-question';
+/* NOVO: o formulário entra na home. Antes ele existia só na despensa. */
+import { PantryForm } from '../../pantry/pantry-form/pantry-form';
+import { PantryItem } from '../../pantry/pantry.model';
 
 @Component({
   selector: 'app-home',
-  /* ALTERADO (Fase 1.5): PantryQuestion entrou em imports. */
-  imports: [RouterLink, PantryQuestion],
+  /* ALTERADO (Fase 1.5): PantryQuestion entrou em imports.
+     ALTERADO: PantryForm entrou em imports — sem isso o <app-pantry-form>
+     no template não seria reconhecido e o botão continuaria sem destino. */
+  imports: [RouterLink, PantryQuestion, PantryForm],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -27,8 +32,10 @@ export class Home implements OnInit {
   protected readonly total = this.pantry.totalItens;
   protected readonly emDia = this.pantry.emDia;
 
-  /* ALTERADO: `acabando` virou `suficiente`. Lê SUFFICIENT + LOW enquanto a
-     migração não reescrever os documentos antigos. */
+  /* ALTERADO: `acabando` virou `suficiente`.
+     O comentário anterior dizia que lia SUFFICIENT + LOW enquanto a migração
+     não rodava. A migração rodou e o service não soma mais LOW — este sinal
+     reflete apenas SUFFICIENT. */
   protected readonly suficiente = this.pantry.suficiente;
 
   protected readonly criticos = this.pantry.criticos;
@@ -44,6 +51,13 @@ export class Home implements OnInit {
   protected readonly locaisComItens = computed(
     () => this.porLocal().filter((local) => local.total > 0).length,
   );
+
+  /* NOVO: estado do formulário de item.
+     A home ganhou o mesmo par de signals que a despensa já tinha. O botão
+     "+ Adicionar item" do card de estoque não tinha handler nenhum — clicar
+     nele não fazia nada porque não havia para onde ir. */
+  protected readonly formAberto = signal(false);
+  protected readonly itemEmEdicao = signal<PantryItem | null>(null);
 
   /* Mesma lógica de antes, mas lendo os sinais derivados do summary. */
   /* ALTERADO: a chave `low` virou `sufficient`, para casar com a classe
@@ -101,6 +115,40 @@ export class Home implements OnInit {
 
   protected firstName(name: string): string {
     return name.trim().split(/\s+/)[0] ?? name;
+  }
+
+  /* ---------- Formulário de item ---------- */
+
+  /** Abre o formulário em modo cadastro. */
+  protected abrirNovo(): void {
+    this.itemEmEdicao.set(null);
+    this.formAberto.set(true);
+  }
+
+  protected fecharForm(): void {
+    this.formAberto.set(false);
+    this.itemEmEdicao.set(null);
+  }
+
+  /**
+   * O PantryForm já criou o item e o inseriu localmente em `pantry.items`.
+   * Falta o resumo, que é a fonte dos contadores desta tela — e ele não é
+   * atualizado por `criar()`, só por `resumo()`.
+   *
+   * Chamada sem filtro de propósito: a home mostra sempre o panorama completo.
+   * Enquanto o modal está aberto a tela de despensa não está visível, então
+   * sobrescrever o summary com o total global não atrapalha nenhum recorte
+   * ativo lá.
+   *
+   * Não recebe o item como parâmetro: os contadores vêm do servidor, não do
+   * objeto emitido. O que o usuário vê ao fechar o modal é o número do card
+   * verde mudando.
+   */
+  protected aoSalvar(): void {
+    this.formAberto.set(false);
+    this.itemEmEdicao.set(null);
+
+    this.pantry.resumo().subscribe({ error: () => {} });
   }
 
   /**
