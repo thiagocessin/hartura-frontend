@@ -190,6 +190,9 @@ export class Pantry implements OnInit {
    * Busca a próxima página e concatena.
    * `pagina` só avança no sucesso — se a requisição falhar, um novo clique
    * pede a mesma página de novo em vez de pular um bloco de 24 itens.
+   *
+   * Não pede resumo: acumular páginas não muda nenhuma contagem. O recorte é
+   * o mesmo, só o alcance da lista cresce.
    */
   protected carregarMais(): void {
     if (this.carregandoMais() || !this.temMais()) return;
@@ -367,9 +370,13 @@ export class Pantry implements OnInit {
         /* page e size explícitos. Sem eles o Spring devolve
            20 itens fixos e o resto da despensa fica inalcançável. */
         { ...this.filtros(), page: this.pagina(), size: TAMANHO_PAGINA },
-        /* O resumo só vem na primeira carga — ele é global e não muda
-           ao filtrar. */
-        { incluirResumo: !this.carregado() },
+        /* ALTERADO: era `{ incluirResumo: !this.carregado() }`, com o
+           comentário "o resumo é global e não muda ao filtrar".
+           Isso deixou de ser verdade quando o resumo passou a ser facetado: os
+           contadores agora dependem do recorte, então precisam vir em TODA
+           carga filtrada — não só na primeira. Sem isso, o chip continuaria
+           mostrando o número da abertura da tela para sempre. */
+        { incluirResumo: true },
       )
       .pipe(
         /* Um único instante para toda a lista, para a previsão usar o mesmo
@@ -383,7 +390,15 @@ export class Pantry implements OnInit {
       );
   }
 
+  /**
+   * Recalcula as contagens depois de criar, ajustar ou remover.
+   *
+   * ALTERADO: era `this.pantry.resumo()` sem argumento. Passa o recorte atual
+   * para o contador não voltar ao total global depois de uma ação — senão,
+   * com um filtro ativo, o número saltaria para o panorama inteiro até a
+   * próxima recarga.
+   */
   private atualizarResumo(): void {
-    this.pantry.resumo().subscribe({ error: () => {} });
+    this.pantry.resumo(this.filtros()).subscribe({ error: () => {} });
   }
 }

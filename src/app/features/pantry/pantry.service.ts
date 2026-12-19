@@ -62,14 +62,16 @@ export class PantryService {
   readonly totalItens = computed(() => this.summary()?.total ?? 0);
   readonly emDia = computed(() => this.summary()?.porStatus?.['OK'] ?? 0);
 
-  /* ALTERADO: `acabando` (que lia LOW) virou `suficiente`.
-     A soma com LOW é transitória: itens gravados antes da migração ainda
-     trazem o valor antigo, e sem ela eles desapareceriam da contagem. Depois
-     da migração, o segundo termo é sempre 0 e pode sair. */
+  /* ALTERADO: era `acabando`, que lia LOW, e depois virou `suficiente` somando
+     SUFFICIENT + LOW. A soma existia para não perder os documentos gravados
+     com o valor antigo enquanto a migração não rodava.
+     A migração rodou e não sobrou nenhum LOW, então o segundo termo passou a
+     ser sempre zero. Deixá-lo aqui faria a conta parecer maior do que é —
+     e, pior, se um LOW voltasse a aparecer por qualquer motivo, o contador
+     mostraria um item que o filtro não consegue trazer, porque o filtro pede
+     SUFFICIENT puro para a API. Contador e filtro precisam ler a mesma fonte. */
   readonly suficiente = computed(
-    () =>
-      (this.summary()?.porStatus?.['SUFFICIENT'] ?? 0) +
-      (this.summary()?.porStatus?.['LOW'] ?? 0),
+    () => this.summary()?.porStatus?.['SUFFICIENT'] ?? 0,
   );
 
   readonly criticos = computed(() => this.summary()?.porStatus?.['CRITICAL'] ?? 0);
@@ -113,15 +115,30 @@ export class PantryService {
       );
   }
 
-  /** GET /api/pantry/summary — contagens por status, local e categoria. */
-  resumo(): Observable<PantrySummary> {
+  /**
+   * GET /api/pantry/summary — contagens por status, local e categoria.
+   *
+   * ALTERADO: passou a aceitar o recorte da tela. Antes era sempre a
+   * residência inteira, e por isso o contador ao lado de um filtro mostrava o
+   * total global daquela dimensão enquanto a lista aplicava todos os filtros
+   * ativos: com "Em dia" e "Geladeira" marcados, o chip dizia 10 e a lista
+   * trazia 4.
+   *
+   * O backend aplica cada dimensão ignorando o filtro dela própria — então
+   * `porStatus` respeita o local, e `porLocal` respeita o status. Cada número
+   * é exatamente o que aquele clique vai mostrar.
+   *
+   * Chamadas sem argumento (a home, por exemplo) continuam recebendo o
+   * panorama completo, sem recorte nenhum.
+   */
+  resumo(query: PantryQuery = {}): Observable<PantrySummary> {
     return this.http
-      .get<PantrySummary>(`${this.base}/summary`)
+      .get<PantrySummary>(`${this.base}/summary`, { params: toFiltroParams(query) })
       .pipe(tap((summary) => this.summary.set(summary)));
   }
 
   /**
-   * Carrega a página e, quando solicitado, o summary global em paralelo.
+   * Carrega a página e, quando solicitado, o summary em paralelo.
    */
   carregar(
     query: PantryQuery = {},
@@ -148,7 +165,10 @@ export class PantryService {
     }> = incluirResumo
       ? forkJoin({
           page: this.listar(query, acumular),
-          summary: this.resumo(),
+          /* ALTERADO: era `this.resumo()` sem argumento. O resumo agora
+             depende do recorte, então precisa receber a mesma query da lista —
+             senão continua sendo o total global e divergindo dos cards. */
+          summary: this.resumo(query),
         })
       : this.listar(query, acumular).pipe(
           map((page) => ({
@@ -283,6 +303,23 @@ function toParams(query: PantryQuery): HttpParams {
   return params;
 }
 
+/**
+ * Params do resumo: só recorte, sem paginação nem ordenação.
+ *
+ * O endpoint /summary não pagina — o facet devolve contagens inteiras. Mandar
+ * page/size/sort seria ruído que o Spring ignoraria em silêncio; separar deixa
+ * explícito que o resumo só conhece filtro.
+ */
+function toFiltroParams(query: PantryQuery): HttpParams {
+  let params = new HttpParams();
+
+  if (query.status) params = params.set('status', query.status);
+  if (query.location) params = params.set('location', query.location);
+  if (query.q?.trim()) params = params.set('q', query.q.trim());
+
+  return params;
+}
+
 /** O backend ainda não padronizou o corpo de erro; isto cobre os casos conhecidos. */
 export function mensagemDeErro(err: unknown): string {
   const status = (err as { status?: number })?.status;
@@ -292,7 +329,15 @@ export function mensagemDeErro(err: unknown): string {
   if (status === 403) return 'Você não tem permissão para esta ação.';
   if (status === 404) return 'Item não encontrado.';
 
-  const message = (err as { error?: { message?: string } })?.error?.message;
+  /* ALTERADO: a versão anterior lia só `err.error.message`, que o Spring não
+     devolve — o corpo padrão dele traz `timestamp`, `status`, `error` e
+     `path`, sem `message`. Por isso a tela mostrava sempre o texto genérico,
+     mesmo quando o servidor tinha um motivo (era o caso do 400 ao filtrar).
+     Aqui a assinatura declara os dois formatos antes de acessar: o primeiro
+     é a mensagem do HttpErrorResponse ("Http failure response for ...: 400"),
+     o segundo é o corpo do backend quando ele padronizar. */
+  const resposta = err as { error?: { message?: string }; message?: string };
+  const message = resposta?.error?.message ?? resposta?.message;
 
   return message ?? 'Não foi possível concluir a operação.';
 }
