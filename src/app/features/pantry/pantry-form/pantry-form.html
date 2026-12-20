@@ -65,21 +65,15 @@
 
         <div class="field">
           <label class="label" for="pf-unidade">Unidade</label>
-          <input
+          <select
             id="pf-unidade"
-            type="text"
             class="input"
             formControlName="unit"
-            list="pf-unidades"
-            placeholder="un"
-            autocomplete="off"
-            maxlength="20"
-          />
-          <datalist id="pf-unidades">
+          >
             @for (unidade of unidades; track unidade) {
-              <option [value]="unidade"></option>
+              <option [value]="unidade">{{ unidade }}</option>
             }
-          </datalist>
+          </select>
         </div>
       </div>
 

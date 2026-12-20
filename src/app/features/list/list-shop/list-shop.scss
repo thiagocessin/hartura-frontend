@@ -1,0 +1,451 @@
+:host {
+  display: block;
+}
+
+.shop-page {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 16px 16px 96px;
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 1024px) {
+  .shop-page {
+    padding: 28px 32px 64px;
+  }
+}
+
+/* ---------- Carga ---------- */
+
+.skeleton {
+  border-radius: 16px;
+  background: linear-gradient(90deg, var(--areia), #f8f1e4, var(--areia));
+  background-size: 200% 100%;
+  animation: brilho 1.4s ease-in-out infinite;
+}
+
+.skeleton-title {
+  width: 60%;
+  height: 34px;
+}
+
+.skeleton-card {
+  height: 180px;
+}
+
+@keyframes brilho {
+  0%,
+  100% {
+    background-position: 200% 0;
+  }
+
+  50% {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- Cabeçalho ---------- */
+
+.shop-head {
+  display: grid;
+  gap: 4px;
+}
+
+.voltar {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--verde-hartura);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.shop-titulo h1 {
+  margin: 0;
+  font-family: var(--serif);
+  color: var(--verde-hartura);
+  font-size: clamp(26px, 5vw, 34px);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.shop-titulo p {
+  margin: 2px 0 0;
+  color: var(--grafite-suave);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* NOVO: ícone do carrinho dentro do eyebrow. */
+.eyebrow .ico {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Barra de progresso ---------- */
+
+.barra {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--areia);
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--verde-hartura);
+  transition: width 0.25s;
+}
+
+/* ---------- Faixas ---------- */
+
+.faixa-info,
+.faixa-erro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--areia);
+  border-radius: 12px;
+  background: var(--areia);
+  font-size: 13px;
+}
+
+.faixa-info {
+  margin: 0;
+  color: var(--grafite-suave);
+}
+
+.faixa-erro {
+  border-color: rgba(192, 91, 60, 0.35);
+  background: #fbeee8;
+  color: var(--terracota-texto);
+}
+
+.faixa-erro p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.faixa-x {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* 36px visíveis, alvo de 44px pelo ::before */
+.faixa-x::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+/* ---------- Itens de compra ---------- */
+
+.compra-lista {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* NOVO: linha tocável, com checkbox à esquerda. */
+.compra-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--areia);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--grafite);
+  text-align: left;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+
+.compra-item:hover:not(:disabled) {
+  background: #fffdf8;
+}
+
+.compra-item:disabled {
+  cursor: not-allowed;
+}
+
+/* Riscado e apagado: indica que o item já está no carrinho. */
+.compra-item.riscado {
+  opacity: 0.55;
+}
+
+.compra-item.riscado .item-texto strong {
+  text-decoration: line-through;
+}
+
+.check {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid #c9bfa9;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.check.marcado {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+}
+
+.item-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.item-texto strong {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.item-texto span {
+  color: var(--grafite-suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vazio {
+  padding: 14px 0;
+  color: var(--grafite-suave);
+  font-size: 13px;
+}
+
+/* ---------- Rodapé e finalização ---------- */
+
+.shop-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.finalizar {
+  width: 100%;
+  min-height: 52px;
+}
+
+@media (min-width: 640px) {
+  .finalizar {
+    width: auto;
+    min-width: 220px;
+  }
+}
+
+/* NOVO: painel com as duas perguntas. */
+.painel {
+  display: grid;
+  gap: 16px;
+}
+
+.painel h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.pergunta {
+  display: grid;
+  gap: 8px;
+}
+
+.pergunta p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hint {
+  color: var(--grafite-suave);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.painel-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.painel-acoes .button {
+  flex: 1 1 0;
+}
+
+/* Variante local. O prefixo .button é necessário para vencer o hover global. */
+.button.button-ghost {
+  border-color: #bdcfbd;
+  background: transparent;
+  color: var(--verde-hartura);
+}
+
+.button.button-ghost:hover:not(:disabled) {
+  background: var(--areia);
+}
+
+/* ---------- Resumo final ---------- */
+
+.resultado {
+  display: grid;
+  gap: 12px;
+}
+
+.resultado h1 {
+  margin: 0;
+  font-family: var(--serif);
+  color: var(--verde-hartura);
+  font-size: 26px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.resultado-linha {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.resultado-linha.suave {
+  color: var(--grafite-suave);
+  font-size: 14px;
+}
+
+.resultado-aviso {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(192, 91, 60, 0.35);
+  border-radius: 12px;
+  background: #fbeee8;
+  color: var(--terracota-texto);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.resultado-ok {
+  width: 100%;
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .barra span {
+    animation: none;
+    transition: none;
+  }
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(20, 42, 34, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.final-modal {
+  width: min(100%, 560px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border-radius: 22px;
+  box-shadow: 0 24px 70px rgba(18, 55, 44, 0.28);
+  animation: modal-entrada 0.18s ease-out;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mini-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--verde-broto-texto);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.modal-close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 12px;
+  background: var(--areia);
+  color: var(--grafite-suave);
+  font-size: 22px;
+}
+
+.modal-close:hover:not(:disabled) {
+  color: var(--grafite);
+  background: #dce2d4;
+}
+
+@keyframes modal-entrada {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 639px) {
+  .modal-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .final-modal {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+  }
+}

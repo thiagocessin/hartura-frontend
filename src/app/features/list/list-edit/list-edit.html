@@ -1,0 +1,118 @@
+@if (loading()) {
+  <main class="edit-page" aria-live="polite"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div></main>
+} @else if (erro()) {
+  <main class="edit-page">
+    <div class="card error-card"><h1>Não foi possível abrir a lista</h1><p>{{ erro() }}</p><button type="button" class="button" (click)="voltar()">Voltar para listas</button></div>
+  </main>
+} @else if (lista(); as l) {
+  <main class="edit-page">
+    <header class="edit-head">
+      <button type="button" class="voltar" (click)="voltar()" aria-label="Voltar às listas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div class="edit-head-copy">
+        <span class="eyebrow">✦ Editar lista</span>
+        <h1>{{ l.name }}</h1>
+        <p>{{ rotuloTipo[l.type] }} · {{ l.items.length }} {{ l.items.length === 1 ? 'item' : 'itens' }}</p>
+      </div>
+      <button type="button" class="button shop-button" (click)="irAsCompras()" [disabled]="somenteLeitura()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2h9.8L20 8H7"/><circle cx="10" cy="19" r="1"/><circle cx="17" cy="19" r="1"/></svg>
+        Ir às compras
+      </button>
+    </header>
+
+    @if (aviso()) {
+      <div class="faixa faixa-aviso" role="status"><span class="faixa-icone" aria-hidden="true">✓</span><p>{{ aviso() }}</p><button type="button" class="faixa-x" (click)="fecharAviso()" aria-label="Fechar">×</button></div>
+    }
+    @if (erroAcao()) {
+      <div class="faixa faixa-erro" role="alert"><span class="faixa-icone" aria-hidden="true">!</span><p>{{ erroAcao() }}</p><button type="button" class="faixa-x" (click)="fecharErro()" aria-label="Fechar">×</button></div>
+    }
+    @if (somenteLeitura()) {
+      <p class="faixa-info">Esta lista já foi concluída e está aberta somente para consulta.</p>
+    }
+
+    <section class="card nome-card">
+      <div class="secao-copy"><span class="mini-label">Detalhes</span><h2>Nome da lista</h2></div>
+      <div class="linha">
+        <input id="edit-nome" type="text" class="input" [value]="nome()" (input)="aoDigitarNome($event)" [disabled]="somenteLeitura()" autocomplete="off" maxlength="60" aria-label="Nome da lista" />
+        <button type="button" class="button" (click)="salvarNome()" [disabled]="somenteLeitura() || !nomeAlterado() || salvandoNome()">{{ salvandoNome() ? 'Salvando…' : 'Salvar' }}</button>
+      </div>
+    </section>
+
+    <section class="editor-grid">
+      <aside class="card add-card">
+        <div class="secao-copy"><span class="mini-label">Adicionar à lista</span><h2>O que está faltando?</h2><p>Adicione item por item. Depois você pode ajustar tudo.</p></div>
+        <form class="add-form" (submit)="adicionarItem($event)">
+          <div class="field">
+            <label class="label" for="novo-item-nome">Nome do item</label>
+            <input id="novo-item-nome" type="text" class="input" [value]="novoItemNome()" (input)="aoDigitarNovoItem('nome', $event)" [disabled]="somenteLeitura()" placeholder="Ex.: Banana" autocomplete="off" maxlength="60" />
+          </div>
+          <div class="add-medidas">
+            <div class="field">
+              <label class="label" for="novo-item-qtd">Quantidade</label>
+              <div class="stepper">
+                <button type="button" (click)="ajustarNovaQuantidade(-1)" [disabled]="somenteLeitura()" aria-label="Diminuir quantidade">−</button>
+                <input id="novo-item-qtd" type="text" inputmode="decimal" [value]="novoItemQtd()" (input)="aoDigitarNovoItem('qtd', $event)" [disabled]="somenteLeitura()" aria-label="Quantidade" />
+                <button type="button" (click)="ajustarNovaQuantidade(1)" [disabled]="somenteLeitura()" aria-label="Aumentar quantidade">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="novo-item-un">Unidade</label>
+              <select id="novo-item-un" class="input" [value]="novoItemUnidade()" (change)="aoDigitarNovoItem('unidade', $event)" [disabled]="somenteLeitura()">
+                @for (unidade of unidades; track unidade) { <option [value]="unidade">{{ unidade }}</option> }
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="button add-submit" [disabled]="somenteLeitura() || salvandoItem()"><span aria-hidden="true">+</span>{{ salvandoItem() ? 'Adicionando…' : 'Adicionar item' }}</button>
+        </form>
+      </aside>
+
+      <section class="card itens-card">
+        <div class="secao-copy itens-titulo"><div><span class="mini-label">Sua lista</span><h2>Itens planejados</h2></div><span>{{ l.items.length }}</span></div>
+        <ul class="itens">
+          @for (item of l.items; track item.id; let i = $index) {
+            <li class="item" [class.em-edicao]="editandoItemId() === item.id">
+              @if (editandoItemId() === item.id) {
+                <form class="form-edicao" (submit)="salvarEdicaoItem(item, $event)">
+                  <div class="form-edicao-campos">
+                    <div class="field form-nome"><label class="label" [attr.for]="'edit-item-nome-' + item.id">Item</label><input [id]="'edit-item-nome-' + item.id" type="text" class="input" [value]="editItemNome()" (input)="aoDigitarEdicaoItem('nome', $event)" [disabled]="salvandoEdicaoItem()" autocomplete="off" maxlength="60" /></div>
+                    <div class="field"><label class="label" [attr.for]="'edit-item-qtd-' + item.id">Qtd</label><input [id]="'edit-item-qtd-' + item.id" type="text" inputmode="decimal" class="input" [value]="editItemQtd()" (input)="aoDigitarEdicaoItem('qtd', $event)" [disabled]="salvandoEdicaoItem()" autocomplete="off" /></div>
+                    <div class="field form-un"><label class="label" [attr.for]="'edit-item-un-' + item.id">Un</label><select [id]="'edit-item-un-' + item.id" class="input" [value]="editItemUnidade()" (change)="aoDigitarEdicaoItem('unidade', $event)" [disabled]="salvandoEdicaoItem()">@for (unidade of unidades; track unidade) { <option [value]="unidade">{{ unidade }}</option> }</select></div>
+                  </div>
+                  <div class="form-edicao-acoes"><button type="button" class="button button-ghost" (click)="cancelarEdicaoItem()" [disabled]="salvandoEdicaoItem()">Cancelar</button><button type="submit" class="button" [disabled]="salvandoEdicaoItem()">{{ salvandoEdicaoItem() ? 'Salvando…' : 'Salvar' }}</button></div>
+                </form>
+              } @else {
+                <span class="item-numero">{{ i + 1 }}</span>
+                <div class="item-texto"><strong>{{ item.name }}</strong><span>{{ item.quantity }} {{ item.unit }}</span></div>
+                @if (!somenteLeitura()) {
+                  @if (confirmandoId() === item.id) {
+                    <div class="confirmar" role="alertdialog" [attr.aria-label]="'Remover ' + item.name">
+                      <button type="button" class="button button-danger" (click)="removerItem(item)">Remover</button>
+                      <button type="button" class="button button-ghost" (click)="cancelarRemocao()">Cancelar</button>
+                    </div>
+                  } @else {
+                    <div class="qtd-rapida">
+                      <button type="button" (click)="alterarQuantidade(item, -1)" [disabled]="itemPendente() === item.id || item.quantity <= 0.1" aria-label="Diminuir quantidade">−</button>
+                      <b>{{ item.quantity }}</b>
+                      <button type="button" (click)="alterarQuantidade(item, 1)" [disabled]="itemPendente() === item.id" aria-label="Aumentar quantidade">+</button>
+                    </div>
+                    <div class="item-acoes">
+                      <button type="button" class="item-editar" (click)="iniciarEdicaoItem(item)" [attr.aria-label]="'Editar ' + item.name">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-1 11-11-3-3L5 16l-1 4ZM14 7l3 3"/></svg>
+                      </button>
+                      <button type="button" class="item-remover" (click)="pedirRemocao(item)" [attr.aria-label]="'Remover ' + item.name">×</button>
+                    </div>
+                  }
+                }
+              }
+            </li>
+          } @empty {
+            <li class="vazio"><span aria-hidden="true">✦</span><strong>A lista está pronta para começar</strong><p>Adicione o primeiro item no painel ao lado.</p></li>
+          }
+        </ul>
+      </section>
+    </section>
+
+    <footer class="edit-foot"><span>{{ l.items.length }} {{ l.items.length === 1 ? 'item' : 'itens' }} na lista</span><button type="button" class="button" (click)="voltar()">Concluir edição</button></footer>
+  </main>
+}

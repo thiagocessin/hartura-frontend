@@ -168,13 +168,14 @@ export function formatarMoeda(valor: number | null | undefined): string {
   }).format(Number(valor ?? 0));
 }
 
-/** Data curta para o histórico: "8 de dezembro". */
+/** Data da compra, com ano para diferenciar listas de períodos semelhantes. */
 export function formatarData(iso: string | undefined): string {
   if (!iso) return '';
 
   return new Intl.DateTimeFormat('pt-BR', {
     day: 'numeric',
     month: 'long',
+    year: 'numeric',
   }).format(new Date(iso));
 }
 

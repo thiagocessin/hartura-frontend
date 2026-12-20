@@ -33,8 +33,8 @@ export class Shell {
   protected readonly nav: NavItem[] = [
     { path: '/inicio', label: 'Início', icon: 'home' },
     { path: '/estoque', label: 'Estoque', icon: 'box' },
-    { path: '/receitas', label: 'Receitas', icon: 'book' },
     { path: '/listas', label: 'Listas', icon: 'list' },
+    { path: '/receitas', label: 'Receitas', icon: 'book' },
     { path: '/perfil', label: 'Perfil', icon: 'user' },
   ];
 

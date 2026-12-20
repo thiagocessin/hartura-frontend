@@ -331,6 +331,12 @@ export const UNIDADES_SUGERIDAS = [
   'caixa',
   'maço',
   'dúzia',
+  'fatia',
+  'garrafa',
+  'lata',
+  'pote',
+  'rolo',
+  'saco',
 ] as const;
 
 export const CATEGORIAS_SUGERIDAS = [

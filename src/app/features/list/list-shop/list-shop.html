@@ -1,0 +1,235 @@
+@if (loading()) {
+  <main class="shop-page" aria-live="polite">
+    <div class="skeleton skeleton-title"></div>
+    <div class="skeleton skeleton-card"></div>
+  </main>
+} @else if (erro()) {
+  <main class="shop-page">
+    <div class="card">
+      <h1>Não foi possível abrir a lista</h1>
+      <p>{{ erro() }}</p>
+      <button type="button" class="button" (click)="voltar()">Voltar para listas</button>
+    </div>
+  </main>
+} @else if (resultado(); as r) {
+  <!-- NOVO: resumo depois da finalização. -->
+  <main class="shop-page">
+    <section class="card resultado">
+      <span class="eyebrow">✦ Compra finalizada</span>
+      <h1>{{ r.nomeLista }}</h1>
+
+      @if (r.enviadoEstoque) {
+        <p class="resultado-linha">
+          <strong>{{ r.naDespensa }}</strong>
+          {{ r.naDespensa === 1 ? 'item foi enviado' : 'itens foram enviados' }} para o estoque.
+        </p>
+      } @else {
+        <p class="resultado-linha suave">
+          Os {{ r.comprados }} itens comprados não foram enviados ao estoque.
+        </p>
+      }
+
+      @if (r.novaLista) {
+        <p class="resultado-linha">
+          Nova lista criada com os {{ r.sobras }}
+          {{ r.sobras === 1 ? 'item que sobrou' : 'itens que sobraram' }}:
+          <strong>{{ r.novaLista }}</strong>.
+        </p>
+      } @else if (r.sobras > 0) {
+        <p class="resultado-linha suave">
+          {{ r.sobras }} {{ r.sobras === 1 ? 'item ficou' : 'itens ficaram' }} sem marcar e
+          não entraram em nenhuma nova lista.
+        </p>
+      }
+
+      @if (r.avisoNova) {
+        <p class="resultado-aviso" role="alert">{{ r.avisoNova }}</p>
+      }
+
+      <button type="button" class="button resultado-ok" (click)="voltar()">
+        Voltar para listas
+      </button>
+    </section>
+  </main>
+} @else if (lista(); as l) {
+  <main class="shop-page">
+    <header class="shop-head">
+      <button type="button" class="voltar" (click)="voltar()">← Listas</button>
+
+      <div class="shop-titulo">
+        <span class="eyebrow">
+          <!-- NOVO: ícone de carrinho inline, sem depender do sprite do shell. -->
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H7" />
+            <circle cx="10" cy="19" r="1.5" />
+            <circle cx="17" cy="19" r="1.5" />
+          </svg>
+          Compras
+        </span>
+        <h1>{{ l.name }}</h1>
+        <p>{{ totalComprados() }} de {{ l.items.length }} comprados</p>
+      </div>
+    </header>
+
+    <div
+      class="barra"
+      role="img"
+      [attr.aria-label]="'Progresso: ' + progresso(l) + '%'"
+    >
+      <span [style.width.%]="progresso(l)"></span>
+    </div>
+
+    @if (somenteLeitura()) {
+      <p class="faixa-info">
+        Esta lista não está em andamento, por isso não pode ser usada para compras.
+      </p>
+    }
+
+    @if (erroAcao()) {
+      <div class="faixa-erro" role="alert">
+        <p>{{ erroAcao() }}</p>
+        <button type="button" class="faixa-x" (click)="erroAcao.set('')" aria-label="Fechar">
+          ×
+        </button>
+      </div>
+    }
+
+    <!-- Lista de itens. Toque para marcar; marcados ficam riscados. -->
+    <ul class="compra-lista">
+      @for (item of l.items; track item.id) {
+        <li>
+          <button
+            type="button"
+            class="compra-item"
+            [class.riscado]="item.checked"
+            [attr.aria-pressed]="item.checked"
+            [disabled]="somenteLeitura() || itemPendente() === item.id"
+            (click)="alternarItem(item)"
+          >
+            <span class="check" [class.marcado]="item.checked" aria-hidden="true">
+              @if (item.checked) {
+                ✓
+              }
+            </span>
+
+            <span class="item-texto">
+              <strong>{{ item.name }}</strong>
+              <span>{{ item.quantity }} {{ item.unit }}</span>
+            </span>
+          </button>
+        </li>
+      } @empty {
+        <li class="vazio">Esta lista não tem itens.</li>
+      }
+    </ul>
+
+    <!-- Finalização -->
+    @if (!somenteLeitura()) {
+      <footer class="shop-foot">
+        <button
+          type="button"
+          class="button finalizar"
+          (click)="abrirFinalizacao()"
+          [disabled]="!podeFinalizar()"
+        >
+          Finalizar compra
+        </button>
+      </footer>
+    }
+
+    @if (painelFinal()) {
+      <div class="modal-backdrop" (click)="fecharFinalizacao()" role="presentation">
+      <section
+        class="card painel final-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="painel-titulo"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="modal-head">
+          <div>
+            <span class="mini-label">Último passo</span>
+            <h2 id="painel-titulo">Finalizar compra</h2>
+          </div>
+          <button type="button" class="modal-close" (click)="fecharFinalizacao()" [disabled]="finalizando()" aria-label="Fechar">×</button>
+        </header>
+
+        <div class="pergunta">
+          <p>
+            Enviar os <strong>{{ totalComprados() }}</strong>
+            {{ totalComprados() === 1 ? 'item comprado' : 'itens comprados' }} para o estoque?
+          </p>
+          <div class="opcoes">
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="enviarEstoque()"
+              (click)="escolherEstoque(true)"
+            >
+              Sim, enviar
+            </button>
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="!enviarEstoque()"
+              (click)="escolherEstoque(false)"
+            >
+              Não enviar
+            </button>
+          </div>
+        </div>
+
+        @if (itensRestantes().length > 0) {
+          <div class="pergunta">
+            <p>
+              Criar uma nova lista com os
+              <strong>{{ itensRestantes().length }}</strong>
+              {{ itensRestantes().length === 1 ? 'item não marcado' : 'itens não marcados' }}?
+            </p>
+            <div class="opcoes">
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="criarNova()"
+                (click)="escolherNovaLista(true)"
+              >
+                Sim, criar
+              </button>
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="!criarNova()"
+                (click)="escolherNovaLista(false)"
+              >
+                Não criar
+              </button>
+            </div>
+            <p class="hint">
+              Sem nova lista, os itens não marcados ficam só no histórico desta lista.
+            </p>
+          </div>
+        }
+
+        <div class="painel-acoes">
+          <button
+            type="button"
+            class="button button-ghost"
+            (click)="fecharFinalizacao()"
+            [disabled]="finalizando()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="button"
+            (click)="confirmarFinalizacao()"
+            [disabled]="finalizando()"
+          >
+            {{ finalizando() ? 'Finalizando…' : 'Confirmar' }}
+          </button>
+        </div>
+      </section>
+      </div>
+    }
+  </main>
+}

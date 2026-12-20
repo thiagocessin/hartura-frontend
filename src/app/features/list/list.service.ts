@@ -42,15 +42,7 @@ export class ListService {
    */
   private readonly chavesConclusao = new Map<string, string>();
 
-  /* ALTERADO: um signal só (`listas`) não dava conta da tela.
-   *
-   * A tela tem duas seções visíveis ao mesmo tempo — em andamento e histórico —
-   * e cada uma vem de uma consulta diferente (status=ACTIVE e status=COMPLETED).
-   * Com um único signal, a segunda chamada sobrescrevia a primeira e uma das
-   * seções ficava vazia.
-   *
-   * Separar também é mais barato: as ativas são poucas e vêm inteiras numa
-   * chamada; o histórico pagina. */
+  /* Um signal para cada seção: em andamento (ativas) e histórico. */
   readonly ativas = signal<ShoppingList[]>([]);
   readonly historico = signal<ShoppingList[]>([]);
   readonly totalHistorico = signal(0);
@@ -207,14 +199,19 @@ export class ListService {
   /**
    * POST /api/lists/{id}/complete — o ponto onde o app aprende.
    *
+   * ALTERADO: agora aceita a escolha do usuário sobre o estoque e a envia no corpo.
+   * `enviarParaEstoque = true` mantém o comportamento anterior. Com `false`, a
+   * compra é registrada, mas a despensa não é alterada.
+   *
+   * ALTERADO: o backend não cria mais a lista "(continuação)" sozinho. Por isso
+   * `nextListId` sempre volta null e o trecho que recarregava as ativas por causa
+   * dele foi removido.
+   *
    * Exige o header Idempotency-Key. A chave vem do Map por lista e só é
    * descartada quando a resposta chega: uma nova tentativa depois de falha
    * reaproveita a mesma chave, e o servidor reconhece que já processou.
-   *
-   * É daqui que saem `itemsToPantry` (o que entrou na despensa) e `nextListId`
-   * (a próxima lista, criada pelo servidor quando o tipo é recorrente).
    */
-  concluir(listId: string): Observable<CompleteListResponse> {
+  concluir(listId: string, enviarParaEstoque = true): Observable<CompleteListResponse> {
     let chave = this.chavesConclusao.get(listId);
 
     if (!chave) {
@@ -224,21 +221,19 @@ export class ListService {
 
     const headers = new HttpHeaders({ 'Idempotency-Key': chave });
 
+    // ALTERADO: corpo com a escolha do usuário, em vez de {}.
+    const corpo = { enviarParaEstoque };
+
     return this.http
-      .post<CompleteListResponse>(`${this.base}/${listId}/complete`, {}, { headers })
+      .post<CompleteListResponse>(`${this.base}/${listId}/complete`, corpo, { headers })
       .pipe(
-        tap((resposta) => {
+        tap(() => {
           this.chavesConclusao.delete(listId);
 
-          /* Sai das ativas na hora. O histórico é recarregado pelo componente,
-             que também precisa buscar a próxima lista se `nextListId` vier. */
+          /* Sai das ativas na hora. O histórico é recarregado pelo componente. */
           this.ativas.update((atuais) =>
             atuais.filter((lista) => lista.id !== listId),
           );
-
-          if (resposta.nextListId) {
-            this.carregarAtivas().subscribe({ error: () => {} });
-          }
         }),
       );
   }
@@ -257,7 +252,7 @@ export class ListService {
   /* ---------- Locais ---------- */
 
   /**
-   * ALTERADO: procura nos dois sinais.
+   * Procura nos dois sinais.
    *
    * Os itens são embutidos na lista, então marcar um item devolve a lista
    * inteira atualizada. Ela pode estar em andamento ou no histórico carregado —

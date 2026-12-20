@@ -1,31 +1,39 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 
 import { ListService } from './list.service';
 import {
-  CompleteListResponse,
-  LIST_TYPE_BADGE,
   LIST_TYPE_LABEL,
   LIST_TYPES,
-  ListItem,
   ListType,
   ShoppingList,
   contarMarcados,
   formatarData,
   formatarMoeda,
   progresso,
-  totalDoItem,
 } from './list.model';
 import { mensagemDeErro } from '../pantry/pantry.service';
+import { UNIDADES_SUGERIDAS } from '../pantry/pantry.model';
+
+interface NovoItemLista {
+  id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+}
 
 @Component({
   selector: 'app-lists',
   templateUrl: './lists.html',
   styleUrl: './lists.scss',
+  host: { '(document:keydown.escape)': 'fecharNova()' },
 })
 export class Lists implements OnInit {
   private readonly lists = inject(ListService);
+  private readonly router = inject(Router);
+  private proximoItemId = 0;
 
-  /* Estado das duas seções, direto do service. */
+  /* Estado direto do service. */
   protected readonly ativas = this.lists.ativas;
   protected readonly historico = this.lists.historico;
   protected readonly totalHistorico = this.lists.totalHistorico;
@@ -36,13 +44,16 @@ export class Lists implements OnInit {
 
   /* Rótulos e funções do model, expostos para o template. */
   protected readonly rotuloTipo = LIST_TYPE_LABEL;
-  protected readonly badgeTipo = LIST_TYPE_BADGE;
   protected readonly tipos = LIST_TYPES;
-  protected readonly progresso = progresso;
   protected readonly contarMarcados = contarMarcados;
   protected readonly formatarMoeda = formatarMoeda;
   protected readonly formatarData = formatarData;
-  protected readonly totalDoItem = totalDoItem;
+  protected readonly progresso = progresso;
+  protected readonly progressoInteiro = (lista: ShoppingList) =>
+    Math.round(progresso(lista));
+  protected readonly totalItens = computed(() =>
+    this.ativas().reduce((total, lista) => total + lista.items.length, 0),
+  );
 
   /* ---------- Feedback ---------- */
 
@@ -55,26 +66,24 @@ export class Lists implements OnInit {
   protected readonly criando = signal(false);
   protected readonly novoNome = signal('');
   protected readonly novoTipo = signal<ListType>('WEEKLY');
+  protected readonly novosItens = signal<NovoItemLista[]>([]);
+  protected readonly novoItemNome = signal('');
+  protected readonly novoItemQtd = signal('1');
+  protected readonly novoItemUnidade = signal('un');
+  protected readonly unidades = UNIDADES_SUGERIDAS;
 
-  /* ---------- Item em edição ---------- */
+  /* ---------- Exclusão ---------- */
 
-  /* Uma lista por vez com o painel aberto. Permitir vários abertos ao mesmo
-     tempo numa tela de celular empurraria o resto para fora da vista. */
-  protected readonly listaComPainel = signal<string | null>(null);
-  protected readonly salvandoItem = signal(false);
-  protected readonly itemNome = signal('');
-  protected readonly itemQtd = signal('1');
-  protected readonly itemUnidade = signal('un');
-
-  /* ---------- Conclusão ---------- */
-
-  protected readonly concluindo = signal<string | null>(null);
-  protected readonly resumo = signal<CompleteListResponse | null>(null);
+  // NOVO: id da lista com confirmação de exclusão aberta (padrão da despensa).
+  protected readonly confirmandoExclusaoId = signal<string | null>(null);
+  // NOVO: evita dois DELETE para a mesma lista.
+  protected readonly excluindoId = signal<string | null>(null);
 
   /* ---------- Histórico ---------- */
 
   protected readonly carregandoMais = signal(false);
   protected readonly paginaHistorico = signal(0);
+  protected readonly reativandoId = signal<string | null>(null);
 
   protected readonly temMaisHistorico = computed(
     () => this.historico().length < this.totalHistorico(),
@@ -88,13 +97,71 @@ export class Lists implements OnInit {
     this.recarregarTudo();
   }
 
-  /* ---------- Ações de lista ---------- */
+  /* ---------- Navegação ---------- */
+
+  // ALTERADO: "Abrir lista" foi removido. O botão "Editar" substitui esse ponto de entrada.
+  // NOVO: abre a tela de edição (renomear, adicionar e remover itens).
+  protected editarLista(lista: ShoppingList): void {
+    this.router.navigate(['/listas', lista.id]);
+  }
+
+  // Mantido: abre o modo compra.
+  protected irAsCompras(lista: ShoppingList): void {
+    this.router.navigate(['/listas', lista.id, 'compras']);
+  }
+
+  protected irParaHistorico(): void {
+    document.getElementById('historico')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /* ---------- Exclusão ---------- */
+
+  // NOVO: abre a confirmação inline no próprio card.
+  protected pedirExclusao(lista: ShoppingList): void {
+    this.aviso.set('');
+    this.erroAcao.set('');
+    this.confirmandoExclusaoId.set(lista.id);
+  }
+
+  // NOVO
+  protected cancelarExclusao(): void {
+    if (this.excluindoId()) return;
+
+    this.confirmandoExclusaoId.set(null);
+  }
+
+  // NOVO: chama DELETE /api/lists/{id}. O service já remove a lista localmente.
+  protected excluirLista(lista: ShoppingList): void {
+    if (this.excluindoId()) return;
+
+    this.excluindoId.set(lista.id);
+    this.erroAcao.set('');
+
+    this.lists.remover(lista.id).subscribe({
+      next: () => {
+        this.excluindoId.set(null);
+        this.confirmandoExclusaoId.set(null);
+        this.aviso.set(`"${lista.name}" foi excluída.`);
+      },
+      error: (err) => {
+        this.excluindoId.set(null);
+        this.confirmandoExclusaoId.set(null);
+        this.erroAcao.set(mensagemDeErro(err));
+      },
+    });
+  }
+
+  /* ---------- Nova lista ---------- */
 
   protected abrirNova(): void {
     this.aviso.set('');
     this.erroAcao.set('');
     this.novoNome.set('');
     this.novoTipo.set('WEEKLY');
+    this.novosItens.set([]);
+    this.novoItemNome.set('');
+    this.novoItemQtd.set('1');
+    this.novoItemUnidade.set('un');
     this.novaAberta.set(true);
   }
 
@@ -112,6 +179,69 @@ export class Lists implements OnInit {
     this.novoTipo.set(tipo);
   }
 
+  protected sugerirNome(nome: string): void {
+    this.novoNome.set(nome);
+  }
+
+  protected aoDigitarNovoItem(
+    campo: 'nome' | 'qtd' | 'unidade',
+    event: Event,
+  ): void {
+    const valor = (event.target as HTMLInputElement | HTMLSelectElement).value;
+    if (campo === 'nome') this.novoItemNome.set(valor);
+    if (campo === 'qtd') this.novoItemQtd.set(valor);
+    if (campo === 'unidade') this.novoItemUnidade.set(valor);
+  }
+
+  protected adicionarNovoItem(event?: Event): void {
+    event?.preventDefault();
+    const name = this.novoItemNome().trim();
+    const quantity = Number(this.novoItemQtd().replace(',', '.'));
+
+    if (!name) {
+      this.erroAcao.set('Informe o nome do item antes de adicioná-lo.');
+      return;
+    }
+
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      this.erroAcao.set('A quantidade do item precisa ser maior que zero.');
+      return;
+    }
+
+    this.novosItens.update((itens) => [
+      ...itens,
+      {
+        id: ++this.proximoItemId,
+        name,
+        quantity,
+        unit: this.novoItemUnidade(),
+      },
+    ]);
+    this.novoItemNome.set('');
+    this.novoItemQtd.set('1');
+    this.erroAcao.set('');
+  }
+
+  protected removerNovoItem(id: number): void {
+    this.novosItens.update((itens) => itens.filter((item) => item.id !== id));
+  }
+
+  protected alterarQuantidadeNovoItem(id: number, delta: number): void {
+    this.novosItens.update((itens) =>
+      itens.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              quantity: Math.max(
+                0.1,
+                Number((item.quantity + delta).toFixed(2)),
+              ),
+            }
+          : item,
+      ),
+    );
+  }
+
   protected criar(): void {
     if (this.criando()) return;
 
@@ -125,138 +255,66 @@ export class Lists implements OnInit {
     this.criando.set(true);
     this.erroAcao.set('');
 
-    this.lists.criar({ name: nome, type: this.novoTipo() }).subscribe({
-      next: (lista) => {
-        this.criando.set(false);
-        this.novaAberta.set(false);
-        this.aviso.set(`"${lista.name}" foi criada.`);
-      },
-      error: (err) => {
-        this.criando.set(false);
-        this.erroAcao.set(mensagemDeErro(err));
-      },
-    });
-  }
-
-  /** Marca ou desmarca. O objeto devolvido é a lista inteira, já atualizada. */
-  protected alternarItem(lista: ShoppingList, item: ListItem): void {
-    this.erroAcao.set('');
-
     this.lists
-      .atualizarItem(lista.id, item.id, { checked: !item.checked })
-      .subscribe({
-        error: (err) => this.erroAcao.set(mensagemDeErro(err)),
-      });
-  }
-
-  protected removerItem(lista: ShoppingList, item: ListItem): void {
-    this.erroAcao.set('');
-
-    this.lists.removerItem(lista.id, item.id).subscribe({
-      next: () => this.aviso.set(`${item.name} saiu da lista.`),
-      error: (err) => this.erroAcao.set(mensagemDeErro(err)),
-    });
-  }
-
-  /* ---------- Painel de item ---------- */
-
-  protected abrirPainel(lista: ShoppingList): void {
-    this.listaComPainel.set(lista.id);
-    this.itemNome.set('');
-    this.itemQtd.set('1');
-    this.itemUnidade.set('un');
-    this.erroAcao.set('');
-  }
-
-  protected fecharPainel(): void {
-    if (this.salvandoItem()) return;
-
-    this.listaComPainel.set(null);
-  }
-
-  protected aoDigitarItem(campo: 'nome' | 'qtd' | 'unidade', event: Event): void {
-    const valor = (event.target as HTMLInputElement).value;
-
-    if (campo === 'nome') this.itemNome.set(valor);
-    if (campo === 'qtd') this.itemQtd.set(valor);
-    if (campo === 'unidade') this.itemUnidade.set(valor);
-  }
-
-  protected adicionarItem(lista: ShoppingList): void {
-    if (this.salvandoItem()) return;
-
-    const nome = this.itemNome().trim();
-
-    if (!nome) {
-      this.erroAcao.set('Informe o nome do item.');
-      return;
-    }
-
-    /* Vírgula decimal, como o usuário brasileiro digita. */
-    const quantidade = Number(this.itemQtd().replace(',', '.'));
-
-    if (!Number.isFinite(quantidade) || quantidade <= 0) {
-      this.erroAcao.set('A quantidade precisa ser maior que zero.');
-      return;
-    }
-
-    this.salvandoItem.set(true);
-    this.erroAcao.set('');
-
-    this.lists
-      .adicionarItem(lista.id, {
+      .criar({
         name: nome,
-        quantity: quantidade,
-        unit: this.itemUnidade().trim() || 'un',
+        type: this.novoTipo(),
+        items: this.novosItens().map(({ name: itemName, quantity, unit }) => ({
+          name: itemName,
+          quantity,
+          unit,
+        })),
       })
       .subscribe({
-        next: () => {
-          this.salvandoItem.set(false);
-          /* O painel continua aberto: quem está montando a lista adiciona
-             vários itens seguidos, e fechar a cada um obrigaria a reabrir. */
-          this.itemNome.set('');
-          this.itemQtd.set('1');
+        next: (lista) => {
+          this.criando.set(false);
+          this.novaAberta.set(false);
+          this.novosItens.set([]);
+          this.aviso.set(`"${lista.name}" foi criada.`);
         },
         error: (err) => {
-          this.salvandoItem.set(false);
+          this.criando.set(false);
           this.erroAcao.set(mensagemDeErro(err));
         },
       });
   }
 
-  /* ---------- Conclusão ---------- */
+  /* ---------- Histórico ---------- */
 
-  /**
-   * Conclui a lista. O backend aplica os itens marcados na despensa e, para
-   * tipos recorrentes, cria a próxima lista — `nextListId` volta preenchido.
-   *
-   * Depois de concluir, recarrego tudo: a lista sai das ativas, entra no
-   * histórico e a próxima (se houver) aparece no topo.
-   */
-  protected concluir(lista: ShoppingList): void {
-    if (this.concluindo()) return;
+  protected reativar(lista: ShoppingList): void {
+    if (this.reativandoId()) return;
 
-    this.concluindo.set(lista.id);
+    this.reativandoId.set(lista.id);
+    this.aviso.set('');
     this.erroAcao.set('');
 
-    this.lists.concluir(lista.id).subscribe({
-      next: (resposta) => {
-        this.concluindo.set(null);
-        this.resumo.set(resposta);
-        this.recarregarTudo();
-      },
-      error: (err) => {
-        this.concluindo.set(null);
-        this.erroAcao.set(mensagemDeErro(err));
-      },
-    });
+    this.lists
+      .criar({
+        name: lista.name,
+        type: lista.type,
+        items: lista.items.map((item) => ({
+          name: item.name,
+          quantity: item.quantity,
+          unit: item.unit,
+          category: item.category,
+          notes: item.notes,
+        })),
+      })
+      .subscribe({
+        next: (nova) => {
+          this.reativandoId.set(null);
+          this.aviso.set(`"${nova.name}" foi reativada com ${nova.items.length} itens.`);
+          document.getElementById('listas-ativas')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        },
+        error: (err) => {
+          this.reativandoId.set(null);
+          this.erroAcao.set(mensagemDeErro(err));
+        },
+      });
   }
-
-  protected fecharResumo(): void {
-    this.resumo.set(null);
-  }
-
-  /* ---------- Histórico ---------- */
 
   protected carregarMais(): void {
     if (this.carregandoMais() || !this.temMaisHistorico()) return;
