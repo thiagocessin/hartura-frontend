@@ -2,6 +2,8 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { ListService } from '../list.service';
+import { HttpErrorResponse } from '@angular/common/http';
+
 import {
   CompleteListResponse,
   ListItem,
@@ -120,6 +122,7 @@ export class ListShop implements OnInit {
   /* ---------- Itens ---------- */
 
   /** Marca ou desmarca. O servidor devolve a lista inteira, já atualizada. */
+    /** Marca ou desmarca. O servidor devolve a lista inteira, já atualizada. */
   protected alternarItem(item: ListItem): void {
     if (this.somenteLeitura() || this.itemPendente()) return;
 
@@ -135,11 +138,22 @@ export class ListShop implements OnInit {
         },
         error: (err) => {
           this.itemPendente.set(null);
+
+          // NOVO: lista alterada por outra pessoa. Recarrega a tela e mostra mensagem clara.
+          if (err instanceof HttpErrorResponse && err.status === 409) {
+            this.erroAcao.set(
+              'Esta lista foi alterada por outra pessoa. A tela foi atualizada, marque o item novamente.',
+            );
+            this.lists.buscar(this.listaId).subscribe({
+              next: (atualizada) => this.lista.set(atualizada),
+            });
+            return;
+          }
+
           this.erroAcao.set(mensagemDeErro(err));
         },
       });
   }
-
   /* ---------- Finalização ---------- */
 
   protected abrirFinalizacao(): void {
@@ -222,6 +236,17 @@ export class ListShop implements OnInit {
       },
       error: (err) => {
         this.finalizando.set(false);
+
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          this.lists.buscar(this.listaId).subscribe({
+            next: (atualizada) => this.lista.set(atualizada),
+          });
+          this.erroAcao.set(
+            'Esta lista já foi finalizada por outra pessoa. A tela foi atualizada.',
+          );
+          return;
+        }
+
         this.erroAcao.set(mensagemDeErro(err));
       },
     });

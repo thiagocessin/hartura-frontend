@@ -211,3 +211,321 @@ a {
 .input::placeholder {
   color: #a49c8f;
 }
+
+/* New-list modal; global to keep the list component within its style budget. */
+.nova-lista-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(21, 37, 29, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+.nova-lista-sheet {
+  display: flex;
+  width: 100%;
+  max-width: 680px;
+  max-height: min(92vh, 92dvh);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 24px 24px 0 0;
+  background: #fffefa;
+  box-shadow: 0 24px 70px rgba(20, 42, 31, 0.28);
+  animation: nova-lista-entrada 0.18s ease-out;
+}
+
+.nova-lista-sheet .nova-head {
+  align-items: flex-start;
+  padding: 22px 24px 14px;
+}
+
+.nova-lista-sheet .nova-head h2 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.15;
+}
+
+.nova-lista-sheet .nova-head p {
+  margin: 5px 0 0;
+  color: var(--grafite-suave);
+  font-size: 13px;
+}
+
+.nova-lista-sheet .nova-x {
+  width: 44px;
+  height: 44px;
+  background: var(--creme);
+}
+
+.nova-lista-body {
+  display: grid;
+  min-height: 0;
+  gap: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 24px 18px;
+}
+
+.nova-lista-body .faixa {
+  margin: 0;
+}
+
+.nova-lista-sheet .nova-dados {
+  grid-template-columns: 1.3fr 1fr;
+}
+
+.nova-lista-sheet .input {
+  font-size: 16px;
+}
+
+.nova-lista-sheet .novo-compositor {
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #dbe5d5;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #f7faf3, #fffefa);
+}
+
+.novo-item-form {
+  grid-template-columns: minmax(150px, 1fr) 76px 110px 112px;
+}
+
+.itens-preview {
+  overflow: hidden;
+  border: 1px solid var(--areia);
+  border-radius: 16px;
+  background: #fffefa;
+}
+
+.itens-preview > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--areia);
+}
+
+.itens-preview h3 {
+  margin: 0;
+  color: var(--verde-hartura);
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.itens-preview > header > b {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e4eedf;
+  color: var(--verde-hartura);
+  font-size: 12px;
+}
+
+.novos-itens {
+  display: grid;
+  gap: 0;
+  padding: 0 16px;
+}
+
+.novos-itens li {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--areia);
+  border-radius: 0;
+  background: transparent;
+}
+
+.novos-itens li:last-child {
+  border-bottom: 0;
+}
+
+.novo-item-numero {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 9px;
+  background: #f0eadc;
+  color: #8b7655;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.novo-item-texto {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.novo-item-texto strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.novo-item-texto span {
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+.novo-item-qtd {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid var(--areia);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.novo-item-qtd button {
+  display: grid;
+  width: 30px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--verde-hartura);
+  font-size: 16px;
+}
+
+.novo-item-qtd button:disabled {
+  opacity: 0.35;
+}
+
+.novo-item-qtd b {
+  min-width: 24px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.novo-item-remover {
+  width: 40px !important;
+  height: 40px !important;
+  flex: none;
+  border: 0;
+  border-radius: 11px;
+  background: transparent !important;
+  color: var(--terracota-texto);
+  font-size: 20px !important;
+}
+
+.novo-item-remover:hover {
+  background: #fbeee8 !important;
+}
+
+.nova-lista-sheet .nova-foot {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: 14px 24px calc(18px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--areia);
+  background: #fffefa;
+}
+
+@keyframes nova-lista-entrada {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (min-width: 700px) {
+  .nova-lista-overlay {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .nova-lista-sheet {
+    border-radius: 24px;
+  }
+}
+
+@media (max-width: 699px) {
+  .nova-lista-sheet .nova-head,
+  .nova-lista-body,
+  .nova-lista-sheet .nova-foot {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .nova-lista-sheet .nova-dados,
+  .novo-item-form {
+    grid-template-columns: 1fr;
+  }
+
+  .novo-item-form .button {
+    width: 100%;
+  }
+
+  .novos-itens li {
+    flex-wrap: wrap;
+  }
+
+  .novo-item-texto {
+    min-width: calc(100% - 48px);
+  }
+
+  .novo-item-qtd {
+    margin-left: 38px;
+  }
+
+  .novo-item-remover {
+    margin-left: auto;
+  }
+}
+
+/* New-list composer base styles. */
+.nova-dados{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}.novo-compositor{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--areia)}.novo-compositor h3{margin:0;font-family:var(--serif);font-size:18px}.novo-item-form{display:grid;grid-template-columns:minmax(160px,1fr) 72px 110px auto;gap:8px;align-items:end}.novo-item-form .button{height:44px}.novos-itens{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}.novos-itens li{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 7px 6px 12px;border:1px solid #cedcc9;border-radius:12px;background:#eef5e9;font-size:13px}.novos-itens small{color:var(--grafite-suave)}.novos-itens button{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--terracota-texto);font-size:18px}.novos-itens button:hover{background:#f4ddd5}.novos-itens-vazio{margin:0;padding:11px 12px;border:1px dashed var(--areia);border-radius:12px;color:var(--grafite-suave);font-size:12px}.nova-foot{align-items:center;justify-content:space-between}.nova-foot>span{color:var(--grafite-suave);font-size:12px}.nova-foot>div{display:flex;gap:8px}@media(max-width:640px){.nova-dados,.novo-item-form{grid-template-columns:1fr}.novo-item-form .button{width:100%}.nova-foot{align-items:stretch;flex-direction:column}.nova-foot>div{width:100%}.nova-foot .button{flex:1;min-width:0}}
+
+/* List history date and reactivation styles. */
+.lista-data {
+  margin: -5px 0 0;
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+.hist-card {
+  min-width: 0;
+}
+
+.hist-right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.reativar-btn {
+  min-height: 38px;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 639px) {
+  .hist-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .hist-left {
+    min-width: calc(100% - 50px);
+  }
+
+  .hist-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 46px;
+  }
+}
+
+/* Shared loading skeleton styles. */
+.skeleton{border-radius:18px;background:linear-gradient(90deg,var(--areia),#f8f1e4,var(--areia));background-size:200% 100%;animation:brilho 1.4s infinite}.skeleton-title{width:60%;height:54px}.skeleton-card{height:220px}@keyframes brilho{50%{background-position:-200% 0}}

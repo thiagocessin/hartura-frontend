@@ -33,6 +33,8 @@ export interface ShoppingList {
   items: ListItem[];
   /** Soma de price × quantity, calculada no servidor. Zero quando não há preço. */
   totalEstimated: number;
+  /** NOVO: versão de controle de concorrência. O cliente devolve a que leu nas alterações. */
+  version?: number;
   completedAt?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -59,6 +61,8 @@ export interface PatchListRequest {
   name?: string;
   type?: ListType;
   status?: ListStatus;
+  /** NOVO: versão lida pelo cliente. Se estiver desatualizada, o backend responde 409. */
+  version?: number;
 }
 
 export interface PatchItemRequest {
@@ -69,6 +73,8 @@ export interface PatchItemRequest {
   checked?: boolean;
   price?: number;
   notes?: string;
+  /** NOVO: versão lida pelo cliente. Se estiver desatualizada, o backend responde 409. */
+  version?: number;
 }
 
 /**

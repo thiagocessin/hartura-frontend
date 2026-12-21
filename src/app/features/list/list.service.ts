@@ -1,6 +1,6 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, forkJoin, map, tap, throwError } from 'rxjs';
+import { Observable, catchError, forkJoin, map, switchMap, tap, throwError } from 'rxjs';
 
 import { API_BASE_URL } from '../../core/app-config';
 import { SpringPage } from '../../core/spring-page.model';
@@ -147,11 +147,14 @@ export class ListService {
       .pipe(tap((lista) => this.ativas.update((atual) => [lista, ...atual])));
   }
 
-  /** PATCH /api/lists/{id} */
+  /** PATCH /api/lists/{id} — envia a versão lida; se o cliente não informar, usa a versão local. */
   atualizar(id: string, body: PatchListRequest): Observable<ShoppingList> {
-    return this.http
-      .patch<ShoppingList>(`${this.base}/${id}`, body)
-      .pipe(tap((lista) => this.substituirLocalmente(lista)));
+    const corpo: PatchListRequest = { ...body, version: body.version ?? this.versaoLocal(id) };
+
+    return this.http.patch<ShoppingList>(`${this.base}/${id}`, corpo).pipe(
+      tap((lista) => this.substituirLocalmente(lista)),
+      catchError(this.tratarConflito(id)),
+    );
   }
 
   /** DELETE /api/lists/{id} — 204 sem corpo. */
@@ -164,7 +167,7 @@ export class ListService {
   /* ---------- Itens ---------- */
 
   /**
-   * POST /api/lists/{id}/items
+   * POST /api/lists/{id}/items — versão enviada no header If-Match.
    *
    * Devolve a lista INTEIRA, não o item: os itens são uma classe embutida, então
    * qualquer alteração é uma escrita no documento pai. Aproveitamos para
@@ -172,26 +175,41 @@ export class ListService {
    */
   adicionarItem(listId: string, item: CreateItemRequest): Observable<ShoppingList> {
     return this.http
-      .post<ShoppingList>(`${this.base}/${listId}/items`, item)
-      .pipe(tap((lista) => this.substituirLocalmente(lista)));
+      .post<ShoppingList>(`${this.base}/${listId}/items`, item, {
+        headers: this.cabecalhoVersao(listId),
+      })
+      .pipe(
+        tap((lista) => this.substituirLocalmente(lista)),
+        catchError(this.tratarConflito(listId)),
+      );
   }
 
-  /** PATCH /api/lists/{id}/items/{itemId} — marca, desmarca, corrige preço. */
+  /** PATCH /api/lists/{id}/items/{itemId} — marca, desmarca, corrige preço. Versão no corpo. */
   atualizarItem(
     listId: string,
     itemId: string,
     patch: PatchItemRequest,
   ): Observable<ShoppingList> {
+    const corpo: PatchItemRequest = { ...patch, version: patch.version ?? this.versaoLocal(listId) };
+
     return this.http
-      .patch<ShoppingList>(`${this.base}/${listId}/items/${itemId}`, patch)
-      .pipe(tap((lista) => this.substituirLocalmente(lista)));
+      .patch<ShoppingList>(`${this.base}/${listId}/items/${itemId}`, corpo)
+      .pipe(
+        tap((lista) => this.substituirLocalmente(lista)),
+        catchError(this.tratarConflito(listId)),
+      );
   }
 
-  /** DELETE /api/lists/{id}/items/{itemId} */
+  /** DELETE /api/lists/{id}/items/{itemId} — versão enviada no header If-Match. */
   removerItem(listId: string, itemId: string): Observable<ShoppingList> {
     return this.http
-      .delete<ShoppingList>(`${this.base}/${listId}/items/${itemId}`)
-      .pipe(tap((lista) => this.substituirLocalmente(lista)));
+      .delete<ShoppingList>(`${this.base}/${listId}/items/${itemId}`, {
+        headers: this.cabecalhoVersao(listId),
+      })
+      .pipe(
+        tap((lista) => this.substituirLocalmente(lista)),
+        catchError(this.tratarConflito(listId)),
+      );
   }
 
   /* ---------- Conclusão ---------- */
@@ -247,6 +265,38 @@ export class ListService {
     this.loading.set(false);
     this.error.set('');
     this.chavesConclusao.clear();
+  }
+
+  /* ---------- Versão (NOVO) ---------- */
+
+  /** Versão da lista que está na memória local (ativas ou histórico). */
+  private versaoLocal(listId: string): number | undefined {
+    const lista = [...this.ativas(), ...this.historico()].find((l) => l.id === listId);
+    return lista?.version;
+  }
+
+  /** Header If-Match com a versão local. Sem versão conhecida, o header não é enviado. */
+  private cabecalhoVersao(listId: string): HttpHeaders {
+    const versao = this.versaoLocal(listId);
+    return versao !== undefined
+      ? new HttpHeaders({ 'If-Match': String(versao) })
+      : new HttpHeaders();
+  }
+
+  /**
+   * Em 409 (lista alterada por outra pessoa), recarrega a lista do servidor,
+   * atualiza a memória local e repassa o erro para o componente mostrar a mensagem.
+   */
+  private tratarConflito(listId: string) {
+    return (erro: unknown) => {
+      if (erro instanceof HttpErrorResponse && erro.status === 409) {
+        return this.http.get<ShoppingList>(`${this.base}/${listId}`).pipe(
+          tap((lista) => this.substituirLocalmente(lista)),
+          switchMap(() => throwError(() => erro)),
+        );
+      }
+      return throwError(() => erro);
+    };
   }
 
   /* ---------- Locais ---------- */
