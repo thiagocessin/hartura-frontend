@@ -1,7 +1,11 @@
 {
-  "name": "hartura-frontend",
-  "short_name": "hartura-frontend",
+  "name": "Hartura — Compras sem desperdício",
+  "short_name": "Hartura",
+  "description": "Organize listas de compras e acompanhe o estoque da casa.",
   "display": "standalone",
+  "background_color": "#f8f7f1",
+  "theme_color": "#234d3f",
+  "lang": "pt-BR",
   "scope": "./",
   "start_url": "./",
   "icons": [

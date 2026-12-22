@@ -1,3 +1,3 @@
 export const environment = {
-  apiBaseUrl: 'https://SEU-BACKEND.onrender.com',
+  apiBaseUrl: 'https://hartura-staging.fly.dev',
 };
