@@ -138,6 +138,19 @@ export class ListService {
     return this.http.get<ShoppingList>(`${this.base}/${id}`);
   }
 
+   /**
+   * Guarda uma lista lida diretamente (ex.: ao abrir a tela de compra), para que
+   * as alterações seguintes enviem a versão correta e o conflito (409) seja detectado.
+   */
+  registrarLocal(lista: ShoppingList): void {
+    if (lista.status !== 'ACTIVE') return;
+
+    this.ativas.update((atuais) => [
+      lista,
+      ...atuais.filter((existente) => existente.id !== lista.id),
+    ]);
+  }
+
   /* ---------- Lista ---------- */
 
   /** POST /api/lists — nasce ACTIVE, então entra na seção de cima. */

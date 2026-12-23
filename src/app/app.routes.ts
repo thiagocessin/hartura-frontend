@@ -6,6 +6,11 @@ import { Shell } from './layout/shell/shell';
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: Login },
+   {
+    path: 'convite',
+    loadComponent: () =>
+      import('./features/profile/convite/convite').then((m) => m.Convite),
+  },
   {
     path: '',
     component: Shell,
@@ -49,11 +54,10 @@ export const routes: Routes = [
           import('./features/em-breve/em-breve').then((m) => m.EmBreve),
         data: { titulo: 'Receitas' },
       },
-      {
+       {
         path: 'perfil',
         loadComponent: () =>
-          import('./features/em-breve/em-breve').then((m) => m.EmBreve),
-        data: { titulo: 'Perfil' },
+          import('./features/profile/profile').then((m) => m.Profile),
       },
     ],
   },

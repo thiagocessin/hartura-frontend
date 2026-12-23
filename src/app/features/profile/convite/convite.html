@@ -1,0 +1,20 @@
+<main class="convite-page">
+  @if (estado() === 'carregando') {
+    <div class="card convite-card" aria-live="polite">
+      <p>Entrando na casa…</p>
+    </div>
+  } @else if (estado() === 'ok') {
+    <section class="card convite-card">
+      <span class="eyebrow">✦ Convite aceito</span>
+      <h1>Você entrou na casa.</h1>
+      <p>As listas e o estoque agora são compartilhados com você.</p>
+      <a class="button" routerLink="/inicio">Ir para o início</a>
+    </section>
+  } @else {
+    <section class="card convite-card" role="alert">
+      <h1>Não foi possível entrar na casa</h1>
+      <p>{{ mensagem() }}</p>
+      <a class="button button-ghost" routerLink="/inicio">Voltar</a>
+    </section>
+  }
+</main>

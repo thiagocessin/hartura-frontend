@@ -1,0 +1,27 @@
+:host {
+  display: block;
+}
+
+.convite-page {
+  width: min(100%, 480px);
+  margin: 0 auto;
+  padding: 48px 16px;
+}
+
+.convite-card {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+.convite-card h1 {
+  margin: 0;
+  font-family: var(--serif);
+  color: var(--verde-hartura);
+  font-size: 26px;
+}
+
+.convite-card p {
+  margin: 0;
+  color: var(--grafite-suave);
+}

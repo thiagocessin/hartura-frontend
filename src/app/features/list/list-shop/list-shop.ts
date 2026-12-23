@@ -104,6 +104,7 @@ export class ListShop implements OnInit {
     this.lists.buscar(id).subscribe({
       next: (lista) => {
         this.lista.set(lista);
+        this.lists.registrarLocal(lista);
         this.loading.set(false);
       },
       error: (err) => {

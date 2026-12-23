@@ -321,23 +321,25 @@ function toFiltroParams(query: PantryQuery): HttpParams {
 }
 
 /** O backend ainda não padronizou o corpo de erro; isto cobre os casos conhecidos. */
+/** Converte um erro HTTP em texto para o usuário, sem expor detalhes técnicos. */
 export function mensagemDeErro(err: unknown): string {
   const status = (err as { status?: number })?.status;
 
   if (status === 0) return 'Sem conexão com o servidor.';
   if (status === 401) return 'Sua sessão expirou. Entre novamente.';
+
+  /* O backend devolve a mensagem no campo "erro" (GlobalExceptionHandler).
+     Ela vem antes dos fallbacks por status, para não ser escondida por eles. */
+  const corpo = (err as { error?: { erro?: string; message?: string } })?.error;
+  const doServidor = corpo?.erro ?? corpo?.message;
+
+  if (doServidor) return doServidor;
+
   if (status === 403) return 'Você não tem permissão para esta ação.';
   if (status === 404) return 'Item não encontrado.';
+  if (status !== undefined && status >= 500) {
+    return 'O servidor não conseguiu concluir a operação. Tente novamente.';
+  }
 
-  /* ALTERADO: a versão anterior lia só `err.error.message`, que o Spring não
-     devolve — o corpo padrão dele traz `timestamp`, `status`, `error` e
-     `path`, sem `message`. Por isso a tela mostrava sempre o texto genérico,
-     mesmo quando o servidor tinha um motivo (era o caso do 400 ao filtrar).
-     Aqui a assinatura declara os dois formatos antes de acessar: o primeiro
-     é a mensagem do HttpErrorResponse ("Http failure response for ...: 400"),
-     o segundo é o corpo do backend quando ele padronizar. */
-  const resposta = err as { error?: { message?: string }; message?: string };
-  const message = resposta?.error?.message ?? resposta?.message;
-
-  return message ?? 'Não foi possível concluir a operação.';
+  return 'Não foi possível concluir a operação.';
 }
