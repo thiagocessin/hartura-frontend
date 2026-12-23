@@ -1,0 +1,97 @@
+@if (loading()) {
+  <main class="profile-page" aria-live="polite">
+    <div class="skeleton skeleton-head"></div>
+    <div class="skeleton skeleton-card"></div>
+  </main>
+} @else {
+  <main class="profile-page">
+    <section class="page-head">
+      <div>
+        <span class="eyebrow">✦ Perfil</span>
+        <h1>Minha casa</h1>
+        <p>Veja quem participa e compartilhe a mesma rotina de compras.</p>
+      </div>
+    </section>
+
+    @if (error()) {
+      <div class="feedback error" role="alert">{{ error() }}</div>
+    }
+
+    @if (feedback()) {
+      <div class="feedback success" role="status">{{ feedback() }}</div>
+    }
+
+    @if (user(); as profile) {
+      <section class="card account-card">
+        <span class="avatar" aria-hidden="true">
+          {{ profile.name.charAt(0).toUpperCase() }}
+        </span>
+        <div>
+          <h2>{{ profile.name }}</h2>
+          <p>{{ profile.email }}</p>
+        </div>
+      </section>
+    }
+
+    <section class="card household-card">
+      <header class="section-head">
+        <div>
+          <span class="mini-label">Casa compartilhada</span>
+          <h2>Membros</h2>
+        </div>
+        <span>{{ members().length }}</span>
+      </header>
+
+      <ul class="members">
+        @for (member of members(); track member.id) {
+          <li>
+            <span class="member-avatar" aria-hidden="true">
+              {{ member.name.charAt(0).toUpperCase() }}
+            </span>
+            <strong>{{ member.name }}</strong>
+          </li>
+        } @empty {
+          <li class="empty-members">Nenhum membro encontrado.</li>
+        }
+      </ul>
+
+      <div class="invite-box">
+        <span class="mini-label">Convite</span>
+        <h3>Compartilhe suas listas</h3>
+        <p>
+          A pessoa convidada verá as mesmas listas e estoque. Cada convite
+          expira em 24 horas e só pode ser usado uma vez.
+        </p>
+
+        @if (invite(); as createdInvite) {
+          <div class="invite-link">
+            <label for="invite-url">Link do convite</label>
+            <input id="invite-url" class="input" [value]="inviteUrl()" readonly />
+            <small>
+              Válido até
+              {{ createdInvite.expiraEm }}
+            </small>
+          </div>
+
+          <div class="invite-actions">
+            <button type="button" class="button button-ghost" (click)="copyInvite()">
+              Copiar link
+            </button>
+            <button type="button" class="button" (click)="shareInvite()">
+              Enviar pelo WhatsApp
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="button"
+            (click)="createInvite()"
+            [disabled]="creatingInvite()"
+          >
+            {{ creatingInvite() ? 'Gerando convite…' : 'Convidar pessoa' }}
+          </button>
+        }
+      </div>
+    </section>
+  </main>
+}

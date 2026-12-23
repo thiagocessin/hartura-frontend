@@ -1,0 +1,225 @@
+:host {
+  display: block;
+}
+
+.profile-page {
+  width: min(100%, 900px);
+  margin: 0 auto;
+  padding: 20px 16px 96px;
+  display: grid;
+  gap: 16px;
+}
+
+.page-head {
+  margin-bottom: 0;
+}
+
+.feedback {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.feedback.error {
+  border: 1px solid #edc8bc;
+  background: #fbeee8;
+  color: var(--terracota-texto);
+}
+
+.feedback.success {
+  border: 1px solid #c9dbc4;
+  background: #edf3e9;
+  color: var(--verde-broto-texto);
+}
+
+.account-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar,
+.member-avatar {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e4eedf;
+  color: var(--verde-hartura);
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+.avatar {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  font-size: 24px;
+}
+
+.account-card h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--verde-hartura);
+}
+
+.account-card p {
+  margin: 3px 0 0;
+  color: var(--grafite-suave);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.household-card {
+  display: grid;
+  gap: 16px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mini-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--verde-broto-texto);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.section-head h2,
+.invite-box h3 {
+  margin: 0;
+  font-family: var(--serif);
+  color: var(--verde-hartura);
+}
+
+.section-head > span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e4eedf;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.members {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.members li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--areia);
+}
+
+.members li:last-child {
+  border-bottom: 0;
+}
+
+.member-avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+.members strong {
+  font-size: 14px;
+}
+
+.empty-members {
+  color: var(--grafite-suave);
+  font-size: 13px;
+}
+
+.invite-box {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid #dbe5d5;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #f7faf3, #fffefa);
+}
+
+.invite-box p {
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.invite-link {
+  display: grid;
+  gap: 6px;
+}
+
+.invite-link label {
+  color: var(--grafite-suave);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.invite-link small {
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+.invite-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.invite-actions .button {
+  flex: 1;
+}
+
+.button.button-ghost {
+  border-color: #bdcfbd;
+  background: transparent;
+  color: var(--verde-hartura);
+}
+
+.skeleton {
+  border-radius: 18px;
+  background: linear-gradient(90deg, var(--areia), #f8f1e4, var(--areia));
+  background-size: 200% 100%;
+  animation: brilho 1.4s infinite;
+}
+
+.skeleton-head {
+  height: 150px;
+}
+
+.skeleton-card {
+  height: 280px;
+}
+
+@keyframes brilho {
+  50% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .invite-actions {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
