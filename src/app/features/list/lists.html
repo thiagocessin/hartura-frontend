@@ -212,6 +212,17 @@
                   <button type="button" class="icon-btn excluir-btn" (click)="pedirExclusao(lista)" [attr.aria-label]="'Excluir ' + lista.name">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>
                   </button>
+
+                                    <!-- NOVO (WhatsApp): envia a lista em texto pelo WhatsApp -->
+                  <button
+                    type="button"
+                    class="button button-ghost"
+                    (click)="compartilharLista(lista)"
+                    [attr.aria-label]="'Compartilhar ' + lista.name + ' pelo WhatsApp'"
+                  >
+                    Compartilhar
+                  </button>
+                  
                   <button type="button" class="button acao-compras" (click)="irAsCompras(lista)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2h9.8L20 8H7"/><circle cx="10" cy="19" r="1"/><circle cx="17" cy="19" r="1"/></svg>
                     Ir às compras

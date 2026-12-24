@@ -1,5 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'; // NOVO (Estoque)
 import { Router } from '@angular/router';
+import {
+  Subject, // NOVO (Estoque)
+  catchError, // NOVO (Estoque)
+  debounceTime, // NOVO (Estoque)
+  distinctUntilChanged, // NOVO (Estoque)
+  of, // NOVO (Estoque)
+  switchMap, // NOVO (Estoque)
+} from 'rxjs';
 
 import { ListService } from './list.service';
 import {
@@ -12,8 +21,9 @@ import {
   formatarMoeda,
   progresso,
 } from './list.model';
-import { mensagemDeErro } from '../pantry/pantry.service';
-import { UNIDADES_SUGERIDAS } from '../pantry/pantry.model';
+import { PantryService, mensagemDeErro } from '../pantry/pantry.service'; // ALTERADO (Estoque): inclui PantryService
+import { PantryItem, UNIDADES_SUGERIDAS } from '../pantry/pantry.model'; // ALTERADO (Estoque): inclui PantryItem
+import { abrirWhatsApp, montarTextoLista } from './list-share'; // NOVO (WhatsApp)
 
 interface NovoItemLista {
   id: number;
@@ -31,7 +41,12 @@ interface NovoItemLista {
 export class Lists implements OnInit {
   private readonly lists = inject(ListService);
   private readonly router = inject(Router);
+  private readonly pantry = inject(PantryService); // NOVO (Estoque)
   private proximoItemId = 0;
+
+  /* NOVO (Estoque): item do estoque com o mesmo nome do que está sendo digitado. */
+  protected readonly itemNoEstoque = signal<PantryItem | null>(null);
+  private readonly buscaEstoque$ = new Subject<string>(); // NOVO (Estoque)
 
   /* Estado direto do service. */
   protected readonly ativas = this.lists.ativas;
@@ -74,9 +89,7 @@ export class Lists implements OnInit {
 
   /* ---------- Exclusão ---------- */
 
-  // NOVO: id da lista com confirmação de exclusão aberta (padrão da despensa).
   protected readonly confirmandoExclusaoId = signal<string | null>(null);
-  // NOVO: evita dois DELETE para a mesma lista.
   protected readonly excluindoId = signal<string | null>(null);
 
   /* ---------- Histórico ---------- */
@@ -93,19 +106,32 @@ export class Lists implements OnInit {
     () => this.lists.carregado() && this.ativas().length === 0,
   );
 
+  // NOVO (Estoque): busca no estoque com espera de 300 ms entre as teclas.
+  constructor() {
+    this.buscaEstoque$
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        switchMap((nome) =>
+          nome.trim()
+            ? this.pantry.buscarPorNome(nome).pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((item) => this.itemNoEstoque.set(item));
+  }
+
   ngOnInit(): void {
     this.recarregarTudo();
   }
 
   /* ---------- Navegação ---------- */
 
-  // ALTERADO: "Abrir lista" foi removido. O botão "Editar" substitui esse ponto de entrada.
-  // NOVO: abre a tela de edição (renomear, adicionar e remover itens).
   protected editarLista(lista: ShoppingList): void {
     this.router.navigate(['/listas', lista.id]);
   }
 
-  // Mantido: abre o modo compra.
   protected irAsCompras(lista: ShoppingList): void {
     this.router.navigate(['/listas', lista.id, 'compras']);
   }
@@ -114,23 +140,28 @@ export class Lists implements OnInit {
     document.getElementById('historico')?.scrollIntoView({ behavior: 'smooth' });
   }
 
+  /* ---------- Compartilhamento (NOVO WhatsApp) ---------- */
+
+  // NOVO (WhatsApp): monta o texto da lista e abre o WhatsApp para escolher o contato.
+  protected compartilharLista(lista: ShoppingList): void {
+    this.erroAcao.set('');
+    abrirWhatsApp(montarTextoLista(lista));
+  }
+
   /* ---------- Exclusão ---------- */
 
-  // NOVO: abre a confirmação inline no próprio card.
   protected pedirExclusao(lista: ShoppingList): void {
     this.aviso.set('');
     this.erroAcao.set('');
     this.confirmandoExclusaoId.set(lista.id);
   }
 
-  // NOVO
   protected cancelarExclusao(): void {
     if (this.excluindoId()) return;
 
     this.confirmandoExclusaoId.set(null);
   }
 
-  // NOVO: chama DELETE /api/lists/{id}. O service já remove a lista localmente.
   protected excluirLista(lista: ShoppingList): void {
     if (this.excluindoId()) return;
 
@@ -162,6 +193,7 @@ export class Lists implements OnInit {
     this.novoItemNome.set('');
     this.novoItemQtd.set('1');
     this.novoItemUnidade.set('un');
+    this.itemNoEstoque.set(null); // NOVO (Estoque)
     this.novaAberta.set(true);
   }
 
@@ -183,12 +215,17 @@ export class Lists implements OnInit {
     this.novoNome.set(nome);
   }
 
+  // ALTERADO (Estoque): dispara a busca no estoque ao digitar o nome do item.
   protected aoDigitarNovoItem(
     campo: 'nome' | 'qtd' | 'unidade',
     event: Event,
   ): void {
     const valor = (event.target as HTMLInputElement | HTMLSelectElement).value;
-    if (campo === 'nome') this.novoItemNome.set(valor);
+
+    if (campo === 'nome') {
+      this.novoItemNome.set(valor);
+      this.buscaEstoque$.next(valor); // NOVO (Estoque)
+    }
     if (campo === 'qtd') this.novoItemQtd.set(valor);
     if (campo === 'unidade') this.novoItemUnidade.set(valor);
   }
@@ -219,6 +256,7 @@ export class Lists implements OnInit {
     ]);
     this.novoItemNome.set('');
     this.novoItemQtd.set('1');
+    this.itemNoEstoque.set(null); // NOVO (Estoque)
     this.erroAcao.set('');
   }
 
