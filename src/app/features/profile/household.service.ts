@@ -10,8 +10,21 @@ export interface HouseholdMember {
   dono: boolean;
   eu: boolean;
 }
+
 export interface HouseholdInvite {
   token: string;
+  expiraEm: string;
+}
+
+export interface EmailInvite {
+  id: string;
+  email: string;
+  expiraEm: string;
+}
+
+export interface PendingInvite {
+  id: string;
+  nomeDaCasa: string;
   expiraEm: string;
 }
 
@@ -24,15 +37,31 @@ export class HouseholdService {
     return this.http.get<HouseholdMember[]>(`${this.baseUrl}/members`);
   }
 
+  removeMember(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/members/${id}`);
+  }
+
   createInvite(): Observable<HouseholdInvite> {
     return this.http.post<HouseholdInvite>(`${this.baseUrl}/invites`, {});
   }
 
-  join(token: string): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/join`, { token });
+  inviteByEmail(email: string): Observable<EmailInvite> {
+    return this.http.post<EmailInvite>(`${this.baseUrl}/invites/email`, { email });
   }
 
-   removeMember(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/members/${id}`);
+  pendingInvites(): Observable<PendingInvite[]> {
+    return this.http.get<PendingInvite[]>(`${this.baseUrl}/invites/pendentes`);
+  }
+
+  acceptInvite(id: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/invites/${id}/aceitar`, {});
+  }
+
+  declineInvite(id: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/invites/${id}/recusar`, {});
+  }
+
+  join(token: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/join`, { token });
   }
 }

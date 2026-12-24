@@ -90,6 +90,11 @@ export interface PantryItem {
 
   createdAt: string;
   updatedAt: string;
+    /** Quando o item entrou no estoque. Itens antigos podem vir sem data. */
+  estocadoEm?: string | null;
+
+  /** Dias desde a inclusão, calculados pelo servidor a cada resposta. */
+  diasNoEstoque?: number | null;
 }
 
 /** PantrySummary.java — record devolvido por GET /api/pantry/summary */
@@ -349,3 +354,20 @@ export const CATEGORIAS_SUGERIDAS = [
   'Higiene',
   'Limpeza',
 ] as const;
+
+
+/**
+ * Linha do card: "Em estoque desde dd/mm/aaaa · N dias".
+ * Item sem data (anterior à migração) mostra "—", sem número inventado.
+ */
+export function descreverEstoque(item: PantryItem): string {
+  if (!item.estocadoEm || item.diasNoEstoque == null) return '—';
+
+  const data = new Date(item.estocadoEm).toLocaleDateString('pt-BR');
+  const dias = item.diasNoEstoque;
+
+  if (dias === 0) return `Em estoque desde ${data} · entrou hoje`;
+  if (dias === 1) return `Em estoque desde ${data} · 1 dia`;
+
+  return `Em estoque desde ${data} · ${dias} dias`;
+}

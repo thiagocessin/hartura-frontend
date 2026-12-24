@@ -34,6 +34,7 @@ import {
   STATUS_LABEL,
   calcularStatus,
   descreverPrevisao,
+  descreverEstoque,
 } from './pantry.model';
 
 @Component({
@@ -115,6 +116,8 @@ export class Pantry implements OnInit {
 
   protected readonly rotuloLocal = LOCATION_LABEL;
   protected readonly rotuloStatus = STATUS_LABEL;
+  protected readonly descreverEstoque = descreverEstoque;
+
 
   private readonly busca$ = new Subject<string>();
 

@@ -663,6 +663,17 @@
   line-height: 1.5;
 }
 
+/* ---------- Data de inclusão no estoque ---------- */
+
+.item-estoque {
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Mobile ---------- */
 
 @media (max-width: 639px) {
