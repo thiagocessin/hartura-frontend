@@ -7,8 +7,9 @@ import { API_BASE_URL } from '../../core/app-config';
 export interface HouseholdMember {
   id: string;
   name: string;
+  dono: boolean;
+  eu: boolean;
 }
-
 export interface HouseholdInvite {
   token: string;
   expiraEm: string;
@@ -29,5 +30,9 @@ export class HouseholdService {
 
   join(token: string): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/join`, { token });
+  }
+
+   removeMember(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/members/${id}`);
   }
 }

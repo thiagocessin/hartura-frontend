@@ -24,6 +24,8 @@ export class Profile implements OnInit {
   protected readonly creatingInvite = signal(false);
   protected readonly error = signal('');
   protected readonly feedback = signal('');
+  protected readonly paraRemover = signal<string | null>(null);
+  protected readonly removendo = signal<string | null>(null);
 
   ngOnInit(): void {
     this.loadProfile();
@@ -78,6 +80,48 @@ export class Profile implements OnInit {
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
 
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  }
+
+    protected souDono(): boolean {
+    return this.members().some((m) => m.eu && m.dono);
+  }
+
+  protected pedirRemocao(id: string): void {
+    this.error.set('');
+    this.feedback.set('');
+    this.paraRemover.set(id);
+  }
+
+  protected cancelarRemocao(): void {
+    this.paraRemover.set(null);
+  }
+
+  protected confirmarRemocao(membro: HouseholdMember): void {
+    if (this.removendo()) return;
+
+    this.removendo.set(membro.id);
+    this.error.set('');
+    this.feedback.set('');
+
+    this.household.removeMember(membro.id).subscribe({
+      next: () => {
+        this.removendo.set(null);
+        this.paraRemover.set(null);
+        this.feedback.set(`${membro.name} foi removido da casa.`);
+        this.recarregarMembros();
+      },
+      error: (err) => {
+        this.removendo.set(null);
+        this.error.set(mensagemDeErro(err));
+      },
+    });
+  }
+
+  private recarregarMembros(): void {
+    this.household.members().subscribe({
+      next: (membros) => this.members.set(membros),
+      error: (err) => this.error.set(mensagemDeErro(err)),
+    });
   }
 
   private loadProfile(): void {

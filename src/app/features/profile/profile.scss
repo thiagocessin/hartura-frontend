@@ -206,6 +206,21 @@
   height: 280px;
 }
 
+.members li > .button,
+.remover-confirma {
+  margin-left: auto;
+}
+
+.remover-confirma {
+  display: flex;
+  gap: 6px;
+}
+
+.remover {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
 @keyframes brilho {
   50% {
     background-position: -200% 0;

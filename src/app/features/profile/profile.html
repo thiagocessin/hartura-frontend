@@ -49,6 +49,32 @@
               {{ member.name.charAt(0).toUpperCase() }}
             </span>
             <strong>{{ member.name }}</strong>
+
+            @if (souDono() && !member.eu) {
+              @if (paraRemover() === member.id) {
+                <span class="remover-confirma">
+                  <button type="button" class="button button-ghost" (click)="cancelarRemocao()">
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    class="button"
+                    (click)="confirmarRemocao(member)"
+                    [disabled]="removendo() === member.id"
+                  >
+                    {{ removendo() === member.id ? 'Removendo…' : 'Confirmar' }}
+                  </button>
+                </span>
+              } @else {
+                <button
+                  type="button"
+                  class="button button-ghost remover"
+                  (click)="pedirRemocao(member.id)"
+                >
+                  Remover
+                </button>
+              }
+            }
           </li>
         } @empty {
           <li class="empty-members">Nenhum membro encontrado.</li>
