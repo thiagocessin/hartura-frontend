@@ -8,6 +8,7 @@ import {
   finalize,
   forkJoin,
   map,
+  of, // NOVO (Estoque): usado pelo buscarPorNome
   tap,
   throwError,
 } from 'rxjs';
@@ -195,6 +196,22 @@ export class PantryService {
     return this.http.get<PantryItem>(`${this.base}/${id}`);
   }
 
+  // NOVO (Estoque): procura um item do estoque com o mesmo nome (sem acento e sem caixa).
+  // Não altera os sinais da tela de estoque, então a despensa não é afetada.
+  buscarPorNome(nome: string): Observable<PantryItem | null> {
+    const alvo = normalizarNome(nome);
+
+    if (!alvo) return of(null);
+
+    const params = new HttpParams().set('q', nome.trim()).set('size', 50);
+
+    return this.http.get<SpringPage<PantryItem>>(this.base, { params }).pipe(
+      map((page) =>
+        (page.content ?? []).find((item) => normalizarNome(item.name) === alvo) ?? null,
+      ),
+    );
+  }
+
   /* NOVO (Fase 1.5): GET /api/pantry/review?limit=N
    *
    * Fila de conferência para o cartão da home. NÃO usa `carregar` nem
@@ -320,7 +337,6 @@ function toFiltroParams(query: PantryQuery): HttpParams {
   return params;
 }
 
-/** O backend ainda não padronizou o corpo de erro; isto cobre os casos conhecidos. */
 /** Converte um erro HTTP em texto para o usuário, sem expor detalhes técnicos. */
 export function mensagemDeErro(err: unknown): string {
   const status = (err as { status?: number })?.status;
@@ -334,7 +350,6 @@ export function mensagemDeErro(err: unknown): string {
   const doServidor = corpo?.erro ?? corpo?.message;
 
   if (doServidor) return doServidor;
-
   if (status === 403) return 'Você não tem permissão para esta ação.';
   if (status === 404) return 'Item não encontrado.';
   if (status !== undefined && status >= 500) {
@@ -342,4 +357,14 @@ export function mensagemDeErro(err: unknown): string {
   }
 
   return 'Não foi possível concluir a operação.';
+}
+
+// NOVO (Estoque): nome para comparação, sem acento, sem caixa e com espaços simples.
+export function normalizarNome(nome: string | null | undefined): string {
+  return (nome ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
 }
