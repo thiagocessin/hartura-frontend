@@ -10,7 +10,9 @@
     @if (erro()) {
       <div class="aviso aviso-erro" role="alert">
         <span>{{ erro() }}</span>
-        <button type="button" class="aviso-x" (click)="fecharErro()" aria-label="Fechar aviso">×</button>
+        <button type="button" class="aviso-x" (click)="fecharErro()" aria-label="Fechar aviso">
+          ×
+        </button>
       </div>
     }
 
@@ -46,9 +48,7 @@
     }
 
     @if (!cameraAtiva()) {
-      <button type="button" class="botao principal" (click)="abrirCamera()">
-        Abrir câmera
-      </button>
+      <button type="button" class="botao principal" (click)="abrirCamera()">Abrir câmera</button>
       <button type="button" class="botao claro" (click)="abrirManual()">
         Digitar a chave do cupom
       </button>
@@ -58,8 +58,10 @@
 
     <div class="dica">
       <span class="dica-ic" aria-hidden="true">✓</span>
-      <p><strong>A mesma nota não soma duas vezes</strong>
-        Se você ler de novo, avisamos em vez de duplicar o estoque.</p>
+      <p>
+        <strong>A mesma nota não soma duas vezes</strong> Se você ler de novo, avisamos em vez de
+        duplicar o estoque.
+      </p>
     </div>
   }
 
@@ -74,14 +76,16 @@
     </header>
 
     <p class="ajuda">
-      Os 44 números ficam impressos no cupom, logo abaixo do QR code, em blocos
-      de quatro. Pode colar com espaço ou sem.
+      Os 44 números ficam impressos no cupom, logo abaixo do QR code, em blocos de quatro. Pode
+      colar com espaço ou sem.
     </p>
 
     @if (erro()) {
       <div class="aviso aviso-erro" role="alert">
         <span>{{ erro() }}</span>
-        <button type="button" class="aviso-x" (click)="fecharErro()" aria-label="Fechar aviso">×</button>
+        <button type="button" class="aviso-x" (click)="fecharErro()" aria-label="Fechar aviso">
+          ×
+        </button>
       </div>
     }
 
@@ -106,7 +110,9 @@
   <!-- ===================== CONFERÊNCIA ===================== -->
   @if (modo() === 'conferencia' && leitura(); as nota) {
     <header class="cabeca">
-      <button type="button" class="voltar" (click)="descartar()" aria-label="Descartar e voltar">←</button>
+      <button type="button" class="voltar" (click)="descartar()" aria-label="Descartar e voltar">
+        ←
+      </button>
       <div>
         <span class="selo">Cupom lido</span>
         <h1>O que vai para o estoque?</h1>
@@ -176,7 +182,9 @@
     @if (erro()) {
       <div class="aviso aviso-erro" role="alert">
         <span>{{ erro() }}</span>
-        <button type="button" class="aviso-x" (click)="fecharErro()" aria-label="Fechar aviso">×</button>
+        <button type="button" class="aviso-x" (click)="fecharErro()" aria-label="Fechar aviso">
+          ×
+        </button>
       </div>
     }
 
@@ -185,12 +193,7 @@
         <strong>{{ marcados() === 1 ? '1 item' : marcados() + ' itens' }}</strong>
         <span>{{ moeda(totalEscolhido()) }} em compras</span>
       </div>
-      <button
-        type="button"
-        class="botao principal"
-        [disabled]="!podeAplicar()"
-        (click)="aplicar()"
-      >
+      <button type="button" class="botao principal" [disabled]="!podeAplicar()" (click)="aplicar()">
         {{ aplicando() ? 'Aplicando…' : 'Adicionar ao estoque' }}
       </button>
     </div>
@@ -206,9 +209,7 @@
         no estoque da casa.
       </p>
 
-      <button type="button" class="botao principal" (click)="irParaEstoque()">
-        Ver estoque
-      </button>
+      <button type="button" class="botao principal" (click)="irParaEstoque()">Ver estoque</button>
       <button type="button" class="botao claro" (click)="lerOutra()">Ler outro cupom</button>
     </div>
   }
