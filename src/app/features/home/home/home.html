@@ -11,13 +11,19 @@
 } @else if (user(); as profile) {
   <main class="home-page">
     <header class="welcome">
-      <div>
+      <div class="welcome-copy">
         <span class="overline">SEU DIA NO HARTURA</span>
         <h1>{{ greeting() }}, {{ firstName(profile.name) }}!</h1>
         <p>Vamos deixar sua casa em dia?</p>
+        <div class="welcome-chips">
+          <span class="welcome-chip"><strong>{{ total() }}</strong> {{ total() === 1 ? 'item no estoque' : 'itens no estoque' }}</span>
+          <span class="welcome-chip"><strong>{{ listasAtivas().length }}</strong> {{ listasAtivas().length === 1 ? 'lista ativa' : 'listas ativas' }}</span>
+        </div>
       </div>
       <span class="welcome-icon" aria-hidden="true">✦</span>
     </header>
+
+    <app-pantry-question />
 
     <div class="dashboard">
       <section class="stock-card" aria-labelledby="stock-title">
@@ -37,7 +43,6 @@
           </div>
           <span class="stock-icon" aria-hidden="true">▦</span>
         </div>
-
         <div class="stock-counters">
           <div class="stock-counter"><strong>{{ estoquePronto() ? emDia() : '—' }}</strong><span>Em dia</span></div>
           <div class="stock-counter"><strong>{{ estoquePronto() ? suficiente() : '—' }}</strong><span>Suficiente</span></div>
@@ -62,39 +67,103 @@
         </div>
       </section>
 
-      <app-pantry-question />
-
       <section class="shopping-card" aria-labelledby="shopping-title">
         <header class="shopping-head">
           <div><span class="overline">COMPRAS</span><h2 id="shopping-title">Suas listas</h2></div>
-          <a class="round-link" routerLink="/listas" aria-label="Abrir listas de compras">→</a>
+          <div class="shopping-head-acoes">
+            @if (listasAtivas().length > 0) {
+              <span class="list-count">{{ listasAtivas().length }} {{ listasAtivas().length === 1 ? 'lista ativa' : 'listas ativas' }}</span>
+            }
+            <a class="round-link" routerLink="/listas" aria-label="Abrir listas de compras">→</a>
+          </div>
         </header>
+
         @if (listasCarregando()) {
           <p class="list-message" aria-live="polite">Carregando suas listas…</p>
         } @else if (listasErro()) {
           <p class="list-message" role="alert">Não foi possível carregar suas listas. Acesse Listas para tentar novamente.</p>
           <a class="text-link" routerLink="/listas">Ir para listas →</a>
-        } @else if (listaPrincipal(); as lista) {
-          <div class="list-info">
-            <div><h3>{{ lista.name }}</h3><p>{{ contarMarcados(lista) }} de {{ lista.items.length }} itens comprados</p></div>
-            <span class="list-count">{{ listasAtivas().length }} {{ listasAtivas().length === 1 ? 'lista ativa' : 'listas ativas' }}</span>
-          </div>
-          <div class="list-progress" role="img" [attr.aria-label]="'Progresso da lista: ' + contarMarcados(lista) + ' de ' + lista.items.length + ' itens comprados'">
-            <span [style.width.%]="progressoLista(lista)"></span>
-          </div>
-          <ul class="shopping-items">
-            @for (item of lista.items.slice(0, 4); track item.id) {
-              <li [class.checked]="item.checked">
-                <span class="item-check" aria-hidden="true">{{ item.checked ? '✓' : '' }}</span>
-                <span class="item-name">{{ item.name }}</span><span class="item-quantity">{{ item.quantity }} {{ item.unit }}</span>
-              </li>
-            } @empty {
-              <li class="list-message">Sua lista está pronta para receber itens.</li>
+        } @else if (listasAtivas().length > 0) {
+          @if (listasAtivas().length > 1) {
+            <p class="scroll-hint">Arraste para o lado para ver todas as listas</p>
+          }
+          <div class="shopping-scroller" tabindex="0" aria-label="Listas ativas">
+            @for (lista of listasAtivas(); track lista.id) {
+              <article class="shopping-slide">
+                <!-- ALTERADO: topo só com o ícone e o título; o nome ocupa a largura toda -->
+                <div class="slide-top">
+                  <span class="slide-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H7" /><circle cx="10" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>
+                  </span>
+                  <div class="slide-title">
+                    <h3>{{ lista.name }}</h3>
+                    <p>{{ contarMarcados(lista) }} de {{ lista.items.length }} {{ lista.items.length === 1 ? 'item comprado' : 'itens comprados' }}</p>
+                  </div>
+                </div>
+
+                <div class="list-progress" role="img" [attr.aria-label]="'Progresso da lista: ' + contarMarcados(lista) + ' de ' + lista.items.length + ' itens comprados'">
+                  <span [style.width.%]="progressoLista(lista)"></span>
+                </div>
+
+                <ul class="slide-items">
+                  @for (item of lista.items.slice(0, 4); track item.id) {
+                    <li [class.riscado]="item.checked">
+                      <span class="slide-item-name">{{ item.name }}</span>
+                      <span class="item-quantity">{{ item.quantity }} {{ item.unit }}</span>
+                    </li>
+                  } @empty {
+                    <li class="list-message">Sua lista está pronta para receber itens.</li>
+                  }
+                </ul>
+                @if (lista.items.length > 4) {
+                  <p class="slide-more">+ {{ lista.items.length - 4 }} {{ lista.items.length - 4 === 1 ? 'item' : 'itens' }}</p>
+                }
+
+                <!-- ALTERADO: editar e compartilhar agora ficam no rodapé, junto do "Ir às compras" -->
+                <div class="shopping-actions">
+                  <div class="slide-acoes">
+                    <a
+                      class="slide-icon-btn slide-edit"
+                      [routerLink]="['/listas', lista.id]"
+                      [attr.aria-label]="'Editar ' + lista.name"
+                      title="Editar lista"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+                        <path d="M14 5l4 4" />
+                      </svg>
+                    </a>
+
+                    <button
+                      type="button"
+                      class="slide-icon-btn slide-share"
+                      (click)="compartilharLista(lista)"
+                      [attr.aria-label]="'Compartilhar ' + lista.name + ' pelo WhatsApp'"
+                      title="Compartilhar pelo WhatsApp"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 20l1.3-4A8.5 8.5 0 1 1 8.9 18.8L4 20Z" />
+                        <path d="M9.2 8.3c.2-.5.5-.5.7-.5h.5c.2 0 .4 0 .6.5l.7 1.7c.1.3 0 .5-.1.7l-.5.6c-.2.2-.2.4-.1.6a6 6 0 0 0 2.8 2.2c.3.1.5 0 .7-.2l.5-.6c.2-.2.4-.2.6-.1l1.6.8c.3.2.4.3.4.5 0 .7-.4 1.5-1 1.8-.6.3-1.5.4-4.2-.6a9 9 0 0 1-4.2-4.1c-.5-1.2-.6-2.3-.4-2.9Z" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <a class="shopping-primary" [routerLink]="['/listas', lista.id, 'compras']">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H7" /><circle cx="10" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>
+                    Ir às compras
+                  </a>
+                </div>
+              </article>
             }
-          </ul>
-          <div class="shopping-actions">
-            <a class="shopping-primary" [routerLink]="['/listas', lista.id, 'compras']">Ir às compras <span aria-hidden="true">→</span></a>
-            <a class="text-link" routerLink="/listas">Ver todas as listas</a>
+
+            <a class="shopping-slide slide-final" routerLink="/listas">
+              <span aria-hidden="true">→</span>
+              <strong>Ver todas as listas</strong>
+            </a>
+          </div>
+
+          <div class="stock-actions">
+            <a class="stock-add" routerLink="/listas">+ Criar nova lista</a>
           </div>
         } @else {
           <div class="list-empty">
@@ -106,9 +175,7 @@
         }
       </section>
     </div>
-
   </main>
-
   @if (formAberto()) {
     <app-pantry-form [item]="itemEmEdicao()" (salvo)="aoSalvar()" (fechado)="fecharForm()" />
   }

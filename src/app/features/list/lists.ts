@@ -370,6 +370,30 @@ export class Lists implements OnInit {
     this.erroAcao.set('');
   }
 
+    /* ---------- Compartilhar ---------- */
+
+  /**
+   * Envia a lista em texto pelo WhatsApp. Abre o WhatsApp com a mensagem
+   * pronta, e o usuário escolhe o contato ou grupo.
+   */
+  protected compartilharLista(lista: ShoppingList): void {
+    const linhas: string[] = [`*${lista.name}*`];
+
+    if (lista.items.length === 0) {
+      linhas.push('', 'Lista sem itens por enquanto.');
+    } else {
+      linhas.push(
+        '',
+        ...lista.items.map(
+          (item) => `- ${item.name} (${item.quantity} ${item.unit ?? ''})`.trim(),
+        ),
+      );
+    }
+
+    const texto = encodeURIComponent(linhas.join('\n'));
+    window.open(`https://wa.me/?text=${texto}`, '_blank', 'noopener');
+  }
+
   /* ---------- Privados ---------- */
 
   private recarregarTudo(): void {

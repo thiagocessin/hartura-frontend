@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   OnInit,
   ViewChild,
@@ -37,6 +38,10 @@ import {
   descreverEstoque,
 } from './pantry.model';
 
+/* NOVO (Toast): tempo que a mensagem fica visível antes de sumir sozinha. */
+const AVISO_DURACAO_MS = 4000;
+const AVISO_ERRO_DURACAO_MS = 6000;
+
 @Component({
   selector: 'app-pantry',
   // O formulário é componente próprio, importado aqui
@@ -46,9 +51,13 @@ import {
 })
 export class Pantry implements OnInit {
   private readonly pantry = inject(PantryService);
+  private readonly destroyRef = inject(DestroyRef);
 
   @ViewChild('campoBusca')
   private campoBusca?: ElementRef<HTMLInputElement>;
+
+  /* NOVO (Toast): guarda o timer para cancelar o anterior quando chega um novo aviso. */
+  private avisoTimeout?: ReturnType<typeof setTimeout>;
 
   protected readonly items = this.pantry.items;
   protected readonly summary = this.pantry.summary;
@@ -59,13 +68,10 @@ export class Pantry implements OnInit {
 
   protected readonly total = this.pantry.totalItens;
   protected readonly emDia = this.pantry.emDia;
-
   /* ALTERADO: `acabando` virou `suficiente`. O template usa este nome no
      segundo contador e no botão de filtro. */
   protected readonly suficiente = this.pantry.suficiente;
-
   protected readonly criticos = this.pantry.criticos;
-
   /* Os chips de local vêm do service — mesma fonte que a home usa. */
   protected readonly porLocal = this.pantry.porLocal;
 
@@ -105,11 +111,9 @@ export class Pantry implements OnInit {
    * (vem de totalElements). A diferença é quanto ainda falta.
    */
   protected readonly totalFiltrado = this.pantry.total;
-
   protected readonly temMais = computed(
     () => this.items().length < this.totalFiltrado(),
   );
-
   protected readonly restantes = computed(() =>
     Math.max(this.totalFiltrado() - this.items().length, 0),
   );
@@ -117,7 +121,6 @@ export class Pantry implements OnInit {
   protected readonly rotuloLocal = LOCATION_LABEL;
   protected readonly rotuloStatus = STATUS_LABEL;
   protected readonly descreverEstoque = descreverEstoque;
-
 
   private readonly busca$ = new Subject<string>();
 
@@ -138,29 +141,47 @@ export class Pantry implements OnInit {
         takeUntilDestroyed(),
       )
       .subscribe();
+
+    /* NOVO (Toast): cancela o timer se a tela for fechada antes do aviso sumir. */
+    this.destroyRef.onDestroy(() => clearTimeout(this.avisoTimeout));
   }
 
   ngOnInit(): void {
     this.recarregar().subscribe();
   }
 
+  /* ---------- Avisos ---------- */
+
+  /**
+   * NOVO (Toast): mostra a mensagem e a remove sozinha após alguns segundos.
+   * Um novo aviso cancela o timer do anterior, para que a mensagem nova
+   * fique o tempo completo na tela. Mensagem vazia limpa o aviso.
+   */
+  protected mostrarAviso(mensagem: string, erro = false): void {
+    clearTimeout(this.avisoTimeout);
+    this.aviso.set(mensagem);
+
+    if (!mensagem) return;
+
+    this.avisoTimeout = setTimeout(
+      () => this.aviso.set(''),
+      erro ? AVISO_ERRO_DURACAO_MS : AVISO_DURACAO_MS,
+    );
+  }
+
   /* ---------- Busca e filtros ---------- */
 
   protected aoBuscar(event: Event): void {
     const valor = (event.target as HTMLInputElement).value;
-
     this.busca.set(valor);
-
     /* Qualquer mudança de recorte volta para a primeira página.
        Sem isso, buscar estando na página 3 pediria a página 3 do novo filtro. */
     this.pagina.set(0);
-
     this.busca$.next(valor);
   }
 
   protected limparBusca(): void {
     if (this.campoBusca) this.campoBusca.nativeElement.value = '';
-
     this.busca.set('');
     this.pagina.set(0);
     this.busca$.next('');
@@ -183,9 +204,7 @@ export class Pantry implements OnInit {
     this.filtroLocal.set('');
     this.busca.set('');
     this.pagina.set(0);
-
     if (this.campoBusca) this.campoBusca.nativeElement.value = '';
-
     this.recarregar().subscribe();
   }
 
@@ -201,7 +220,6 @@ export class Pantry implements OnInit {
     if (this.carregandoMais() || !this.temMais()) return;
 
     const proxima = this.pagina() + 1;
-
     this.carregandoMais.set(true);
 
     this.pantry
@@ -212,20 +230,20 @@ export class Pantry implements OnInit {
       .pipe(finalize(() => this.carregandoMais.set(false)))
       .subscribe({
         next: () => this.pagina.set(proxima),
-        error: (err) => this.aviso.set(mensagemDeErro(err)),
+        error: (err) => this.mostrarAviso(mensagemDeErro(err), true),
       });
   }
 
   /* ---------- Formulário ---------- */
 
   protected abrirNovo(): void {
-    this.aviso.set('');
+    this.mostrarAviso('');
     this.itemEmEdicao.set(null);
     this.formAberto.set(true);
   }
 
   protected abrirEdicao(item: PantryItem): void {
-    this.aviso.set('');
+    this.mostrarAviso('');
     this.confirmando.set(null);
     this.itemEmEdicao.set(item);
     this.formAberto.set(true);
@@ -251,7 +269,8 @@ export class Pantry implements OnInit {
        página que ainda não foi carregada. */
     this.pagina.set(0);
 
-    this.aviso.set(
+    /* ALTERADO (Toast): o aviso agora some sozinho. */
+    this.mostrarAviso(
       eraEdicao
         ? `${item.name} foi atualizado.`
         : `${item.name} entrou no estoque.`,
@@ -291,7 +310,7 @@ export class Pantry implements OnInit {
               : i,
           ),
         );
-        this.aviso.set('Não foi possível alterar a quantidade.');
+        this.mostrarAviso('Não foi possível alterar a quantidade.', true);
       },
     });
   }
@@ -309,17 +328,17 @@ export class Pantry implements OnInit {
   /* ---------- Demais ações ---------- */
 
   protected repor(item: PantryItem): void {
-    this.aviso.set('');
+    this.mostrarAviso('');
 
     this.pantry.repor(item.id).subscribe({
       next: (resposta) => {
-        this.aviso.set(
+        this.mostrarAviso(
           resposta.listCreated
             ? `Lista ativa criada com ${resposta.itemName}.`
             : `${resposta.itemName} foi para a lista ativa.`,
         );
       },
-      error: (err) => this.aviso.set(mensagemDeErro(err)),
+      error: (err) => this.mostrarAviso(mensagemDeErro(err), true),
     });
   }
 
@@ -335,18 +354,19 @@ export class Pantry implements OnInit {
     this.pantry.remover(item.id).subscribe({
       next: () => {
         this.confirmando.set(null);
-        this.aviso.set(`${item.name} foi removido do estoque.`);
+        this.mostrarAviso(`${item.name} foi removido do estoque.`);
         this.atualizarResumo();
       },
       error: (err) => {
         this.confirmando.set(null);
-        this.aviso.set(mensagemDeErro(err));
+        this.mostrarAviso(mensagemDeErro(err), true);
       },
     });
   }
 
+  /* ALTERADO (Toast): o "×" continua funcionando e cancela o timer. */
   protected fecharAviso(): void {
-    this.aviso.set('');
+    this.mostrarAviso('');
   }
 
   protected formatarQuantidade(valor: number): string {
@@ -373,12 +393,8 @@ export class Pantry implements OnInit {
         /* page e size explícitos. Sem eles o Spring devolve
            20 itens fixos e o resto da despensa fica inalcançável. */
         { ...this.filtros(), page: this.pagina(), size: TAMANHO_PAGINA },
-        /* ALTERADO: era `{ incluirResumo: !this.carregado() }`, com o
-           comentário "o resumo é global e não muda ao filtrar".
-           Isso deixou de ser verdade quando o resumo passou a ser facetado: os
-           contadores agora dependem do recorte, então precisam vir em TODA
-           carga filtrada — não só na primeira. Sem isso, o chip continuaria
-           mostrando o número da abertura da tela para sempre. */
+        /* Os contadores dependem do recorte, então precisam vir em TODA
+           carga filtrada — não só na primeira. */
         { incluirResumo: true },
       )
       .pipe(
@@ -386,8 +402,7 @@ export class Pantry implements OnInit {
            relógio em todos os cards. */
         tap(() => this.agora.set(new Date())),
         catchError((err) => {
-          if (this.pantry.carregado()) this.aviso.set(mensagemDeErro(err));
-
+          if (this.pantry.carregado()) this.mostrarAviso(mensagemDeErro(err), true);
           return EMPTY;
         }),
       );
@@ -396,10 +411,9 @@ export class Pantry implements OnInit {
   /**
    * Recalcula as contagens depois de criar, ajustar ou remover.
    *
-   * ALTERADO: era `this.pantry.resumo()` sem argumento. Passa o recorte atual
-   * para o contador não voltar ao total global depois de uma ação — senão,
-   * com um filtro ativo, o número saltaria para o panorama inteiro até a
-   * próxima recarga.
+   * Passa o recorte atual para o contador não voltar ao total global depois
+   * de uma ação — senão, com um filtro ativo, o número saltaria para o
+   * panorama inteiro até a próxima recarga.
    */
   private atualizarResumo(): void {
     this.pantry.resumo(this.filtros()).subscribe({ error: () => {} });

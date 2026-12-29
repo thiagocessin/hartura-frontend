@@ -11,6 +11,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  of,
+  switchMap,
+} from 'rxjs'; // NOVO (Duplicado): busca com espera entre as teclas
 import { PantryService, mensagemDeErro } from '../pantry.service';
 import {
   CATEGORIAS_SUGERIDAS,
@@ -23,6 +31,9 @@ import {
   UNIDADES_SUGERIDAS,
   calcularStatus,
 } from '../pantry.model';
+
+/* NOVO (Duplicado): o que o usuário escolhe quando o item já existe. */
+type EscolhaExistente = 'somar' | 'editar';
 
 @Component({
   selector: 'app-pantry-form',
@@ -44,12 +55,19 @@ export class PantryForm implements OnInit {
   protected readonly salvando = signal(false);
   protected readonly erro = signal('');
 
+  /* NOVO (Duplicado): item do estoque com o mesmo nome e a escolha do usuário. */
+  protected readonly existente = signal<PantryItem | null>(null);
+  protected readonly escolha = signal<EscolhaExistente | null>(null);
+
   protected readonly locais = PANTRY_LOCATIONS;
   protected readonly rotuloLocal = LOCATION_LABEL;
   protected readonly unidades = UNIDADES_SUGERIDAS;
   protected readonly categorias = CATEGORIAS_SUGERIDAS;
 
-  protected readonly editando = computed(() => this.item() !== null);
+  /* ALTERADO (Duplicado): também é edição quando o usuário escolhe "Editar o existente". */
+  protected readonly editando = computed(
+    () => this.item() !== null || this.escolha() === 'editar',
+  );
 
   /**
    * Reaproveita as variantes globais do _ui.scss em vez de recriar
@@ -90,11 +108,24 @@ export class PantryForm implements OnInit {
 
   private readonly valores = signal(this.form.getRawValue());
 
-  /** Prévia do status que o item vai ter, com a mesma regra do backend. */
-  protected readonly statusPrevisto = computed(() => {
-    const v = this.valores();
+  /* NOVO (Duplicado): quantidade digitada, já convertida para número. */
+  protected readonly quantidadeDigitada = computed(
+    () => Number((this.valores().quantity || '0').replace(',', '.')) || 0,
+  );
 
-    return calcularStatus(Number(v.quantity) || 0, Number(v.minQuantity) || 0);
+  /**
+   * Prévia do status que o item vai ter, com a mesma regra do backend.
+   * ALTERADO (Duplicado): ao somar, a prévia usa a quantidade total.
+   */
+  protected readonly statusPrevisto = computed(() => {
+    const ex = this.existente();
+
+    if (this.escolha() === 'somar' && ex) {
+      return calcularStatus(ex.quantity + this.quantidadeDigitada(), ex.minQuantity);
+    }
+
+    const minimo = Number((this.valores().minQuantity || '0').replace(',', '.')) || 0;
+    return calcularStatus(this.quantidadeDigitada(), minimo);
   });
 
   @ViewChild('campoNome')
@@ -106,6 +137,24 @@ export class PantryForm implements OnInit {
     this.form.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.valores.set(this.form.getRawValue()));
+
+    /* NOVO (Duplicado): ao digitar o nome, procura item com o mesmo nome no estoque. */
+    this.form.controls.name.valueChanges
+      .pipe(
+        debounceTime(300),
+        map((nome) => (nome ?? '').trim()),
+        distinctUntilChanged(),
+        switchMap((nome) =>
+          this.deveBuscar(nome)
+            ? this.pantry.buscarPorNome(nome).pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((encontrado) => {
+        this.existente.set(encontrado);
+        this.escolha.set(null);
+      });
   }
 
   /**
@@ -139,6 +188,38 @@ export class PantryForm implements OnInit {
     this.fechar();
   }
 
+  /* NOVO (Duplicado): busca só faz sentido ao cadastrar um item novo. */
+  private deveBuscar(nome: string): boolean {
+    return this.item() === null && nome.length >= 2;
+  }
+
+  /**
+   * NOVO (Duplicado): o usuário escolheu somar ou editar o item existente.
+   * Ao editar, o formulário carrega os dados do item sem disparar nova busca.
+   */
+  protected escolherExistente(opcao: EscolhaExistente): void {
+    const ex = this.existente();
+    if (!ex) return;
+
+    this.escolha.set(opcao);
+    this.erro.set('');
+
+    if (opcao === 'editar') {
+      this.form.patchValue(
+        {
+          name: ex.name,
+          quantity: String(ex.quantity),
+          unit: ex.unit,
+          category: ex.category ?? '',
+          location: ex.location,
+          minQuantity: String(ex.minQuantity),
+        },
+        { emitEvent: false },
+      );
+      this.valores.set(this.form.getRawValue());
+    }
+  }
+
   protected salvar(): void {
     if (this.salvando()) return;
 
@@ -152,6 +233,10 @@ export class PantryForm implements OnInit {
     /* Aceita vírgula decimal, que é como o usuário brasileiro digita. */
     const quantidade = Number(v.quantity.replace(',', '.'));
     const minimo = Number((v.minQuantity || '0').replace(',', '.'));
+
+    const ex = this.existente();
+    const escolha = this.escolha();
+    const somar = !this.item() && ex !== null && escolha === 'somar';
 
     if (!nome) {
       this.erro.set('Informe o nome do item.');
@@ -168,23 +253,48 @@ export class PantryForm implements OnInit {
       return;
     }
 
+    if (somar && quantidade <= 0) {
+      this.erro.set('Informe a quantidade a somar, maior que zero.');
+      return;
+    }
+
     if (!Number.isFinite(minimo) || minimo < 0) {
       this.erro.set('O mínimo precisa ser um número igual ou maior que zero.');
       return;
     }
 
-    const body: CreatePantryRequest = {
-      name: nome,
-      quantity: quantidade,
-      unit: unidade,
-      category: v.category.trim(),
-      location: v.location,
-      minQuantity: minimo,
-    };
+    /* NOVO (Duplicado): não cria item repetido sem uma escolha explícita. */
+    if (!this.item() && ex && !escolha) {
+      this.erro.set(
+        `"${ex.name}" já está no estoque. Escolha somar à quantidade ou editar o item existente.`,
+      );
+      return;
+    }
 
-    const emEdicao = this.item();
-    const requisicao = emEdicao
-      ? this.pantry.atualizar(emEdicao.id, body)
+    /* Item que será atualizado: o da edição, ou o existente escolhido. */
+    const alvo = this.item() ?? (ex && escolha ? ex : null);
+
+    const body: CreatePantryRequest =
+      somar && ex
+        ? {
+            name: ex.name,
+            quantity: ex.quantity + quantidade,
+            unit: ex.unit,
+            category: ex.category ?? '',
+            location: ex.location,
+            minQuantity: ex.minQuantity,
+          }
+        : {
+            name: nome,
+            quantity: quantidade,
+            unit: unidade,
+            category: v.category.trim(),
+            location: v.location,
+            minQuantity: minimo,
+          };
+
+    const requisicao = alvo
+      ? this.pantry.atualizar(alvo.id, body)
       : this.pantry.criar(body);
 
     this.salvando.set(true);

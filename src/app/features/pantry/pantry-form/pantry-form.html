@@ -1,4 +1,3 @@
-<!-- Backdrop: clicar fora fecha. O clique dentro é barrado no <section>. -->
 <div class="form-overlay" (click)="fechar()" role="presentation">
   <section
     class="form-sheet"
@@ -31,7 +30,6 @@
       </button>
     </header>
 
-    <!-- novalidate: a validação é feita no componente, com mensagens em português -->
     <form class="form-body" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
       <div class="field">
         <label class="label" for="pf-nome">Nome do item</label>
@@ -47,11 +45,46 @@
         />
       </div>
 
+      <!-- NOVO (Duplicado): aviso quando o nome já existe no estoque -->
+      @if (existente(); as ex) {
+        @if (!escolha()) {
+          <div class="dup-aviso" role="alert">
+            <p class="dup-titulo">
+              <strong>"{{ ex.name }}" já está no estoque</strong>
+              · {{ ex.quantity }} {{ ex.unit }} em {{ rotuloLocal[ex.location] }}
+            </p>
+            <p class="dup-texto">Quer somar a quantidade ou editar o item que já existe?</p>
+            <div class="dup-acoes">
+              <button type="button" class="button" (click)="escolherExistente('somar')">
+                Somar à quantidade
+              </button>
+              <button type="button" class="button button-cancelar" (click)="escolherExistente('editar')">
+                Editar o existente
+              </button>
+            </div>
+          </div>
+        } @else if (escolha() === 'somar') {
+          <div class="dup-info" role="status">
+            <p>
+              Vamos somar <strong>{{ quantidadeDigitada() }}</strong> ao estoque atual de
+              <strong>{{ ex.quantity }} {{ ex.unit }}</strong>. Quantidade final:
+              <strong>{{ ex.quantity + quantidadeDigitada() }} {{ ex.unit }}</strong>.
+            </p>
+            <p class="dup-texto">Unidade, local e mínimo do item atual serão mantidos.</p>
+          </div>
+        } @else {
+          <div class="dup-info" role="status">
+            <p>Você está editando o item que já existe no estoque.</p>
+          </div>
+        }
+      }
+
       <div class="form-row">
         <div class="field">
-          <label class="label" for="pf-qtd">Quantidade</label>
-          <!-- text + inputmode decimal: type=number recusa a vírgula em vários
-               navegadores, e o usuário brasileiro digita 2,5 -->
+          <label class="label" for="pf-qtd">
+            {{ escolha() === 'somar' ? 'Quantidade a somar' : 'Quantidade' }}
+          </label>
+
           <input
             id="pf-qtd"
             type="text"
@@ -116,9 +149,7 @@
             placeholder="0"
             autocomplete="off"
           />
-          <!-- ALTERADO: dizia "Abaixo disso, o item entra em Acabando", que não
-               existe mais na régua. Agora explica os dois lados do mínimo:
-               exatamente nele é Suficiente, abaixo dele é Crítico. -->
+
           <p class="field-hint">
             Exatamente no mínimo, o item fica em "Suficiente". Abaixo disso,
             entra em "Crítico".
@@ -126,17 +157,16 @@
         </div>
       </div>
 
-      <!-- Prévia do status: mostra a consequência antes de salvar -->
       <div class="form-preview">
-        <span>Status ao salvar</span>
-        <span class="badge" [class]="badgeDoStatus[statusPrevisto()]">
+        Status ao salvar
+        <span [class]="badgeDoStatus[statusPrevisto()]">
           {{ rotuloStatus[statusPrevisto()] }}
         </span>
       </div>
 
       @if (erro()) {
         <div class="form-erro" role="alert">
-          <span aria-hidden="true">!</span>
+          !
           <p>{{ erro() }}</p>
         </div>
       }

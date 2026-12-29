@@ -9,7 +9,7 @@ import { PantryQuestion } from '../../pantry/pantry-question/pantry-question';
 import { PantryForm } from '../../pantry/pantry-form/pantry-form';
 import { PantryItem } from '../../pantry/pantry.model';
 import { ListService } from '../../list/list.service';
-import { contarMarcados, progresso } from '../../list/list.model';
+import { ShoppingList, contarMarcados, progresso } from '../../list/list.model'; // ALTERADO: ShoppingList para o compartilhar
 
 @Component({
   selector: 'app-home',
@@ -27,49 +27,43 @@ export class Home implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly user = this.auth.user;
+
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly greeting = signal(buildGreeting());
+
   protected readonly listasCarregando = signal(true);
   protected readonly listasErro = signal(false);
   protected readonly estoqueErro = signal(false);
   protected readonly estoqueCarregando = signal(true);
+
   protected readonly listasAtivas = this.lists.ativas;
   protected readonly listaPrincipal = computed(() => this.listasAtivas()[0] ?? null);
+
   protected readonly contarMarcados = contarMarcados;
   protected readonly progressoLista = progresso;
 
   /* REMOVIDO: o signal `stock` com total 20 / ok 14 / low 4 / critical 2.
      Agora tudo vem do PantryService, que é a mesma fonte da tela de despensa. */
-
   protected readonly total = this.pantry.totalItens;
   protected readonly emDia = this.pantry.emDia;
-
-  /* ALTERADO: `acabando` virou `suficiente`.
-     O comentário anterior dizia que lia SUFFICIENT + LOW enquanto a migração
-     não rodava. A migração rodou e o service não soma mais LOW — este sinal
-     reflete apenas SUFFICIENT. */
+  /* ALTERADO: `acabando` virou `suficiente`. */
   protected readonly suficiente = this.pantry.suficiente;
-
   protected readonly criticos = this.pantry.criticos;
   protected readonly attention = this.pantry.precisamAtencao;
+
   protected readonly estoquePronto = computed(
     () => this.pantry.summary() !== null && !this.estoqueCarregando() && !this.estoqueErro(),
   );
 
-  /* NOVO: estado do formulário de item.
-     A home ganhou o mesmo par de signals que a despensa já tinha. O botão
-     "+ Adicionar item" do card de estoque não tinha handler nenhum — clicar
-     nele não fazia nada porque não havia para onde ir. */
+  /* NOVO: estado do formulário de item. */
   protected readonly formAberto = signal(false);
   protected readonly itemEmEdicao = signal<PantryItem | null>(null);
 
-  /* Mesma lógica de antes, mas lendo os sinais derivados do summary. */
   /* ALTERADO: a chave `low` virou `sufficient`, para casar com a classe
      .bar-sufficient usada no home.html. */
   protected readonly segments = computed(() => {
     const total = Math.max(this.total(), 1); // evita divisão por zero
-
     return {
       ok: (this.emDia() / total) * 100,
       sufficient: (this.suficiente() / total) * 100,
@@ -77,7 +71,6 @@ export class Home implements OnInit {
     };
   });
 
-  /* Monta a frase só com as partes que têm item. */
   /* ALTERADO: o segundo trecho dizia "estão acabando" e passou a "estão no
      mínimo", que é o que SUFFICIENT significa na régua nova. */
   protected readonly alertText = computed(() => {
@@ -90,13 +83,11 @@ export class Home implements OnInit {
         `${criticos} ${criticos === 1 ? 'item está crítico' : 'itens estão críticos'}`,
       );
     }
-
     if (suficiente > 0) {
       partes.push(
         `${suficiente} ${criticos === 0 ? (suficiente === 1 ? 'item ' : 'itens ') : ''}${suficiente === 1 ? 'está no mínimo' : 'estão no mínimo'}`,
       );
     }
-
     return `${partes.join(' e ')}.`;
   });
 
@@ -116,6 +107,7 @@ export class Home implements OnInit {
     }
 
     this.carregarEstoque();
+
     this.lists.carregarAtivas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.listasCarregando.set(false),
       error: () => {
@@ -127,6 +119,30 @@ export class Home implements OnInit {
 
   protected firstName(name: string): string {
     return name.trim().split(/\s+/)[0] ?? name;
+  }
+
+  /* ---------- Compartilhar ---------- */
+
+  /**
+   * NOVO: envia a lista em texto pelo WhatsApp. Mesma lógica do lists.ts:
+   * abre o WhatsApp com a mensagem pronta e o usuário escolhe o contato.
+   */
+  protected compartilharLista(lista: ShoppingList): void {
+    const linhas: string[] = [`*${lista.name}*`];
+
+    if (lista.items.length === 0) {
+      linhas.push('', 'Lista sem itens por enquanto.');
+    } else {
+      linhas.push(
+        '',
+        ...lista.items.map(
+          (item) => `- ${item.name} (${item.quantity} ${item.unit ?? ''})`.trim(),
+        ),
+      );
+    }
+
+    const texto = encodeURIComponent(linhas.join('\n'));
+    window.open(`https://wa.me/?text=${texto}`, '_blank', 'noopener');
   }
 
   /* ---------- Formulário de item ---------- */
@@ -142,30 +158,16 @@ export class Home implements OnInit {
     this.itemEmEdicao.set(null);
   }
 
-  /**
-   * O PantryForm já criou o item e o inseriu localmente em `pantry.items`.
-   * Falta o resumo, que é a fonte dos contadores desta tela — e ele não é
-   * atualizado por `criar()`, só por `resumo()`.
-   *
-   * Chamada sem filtro de propósito: a home mostra sempre o panorama completo.
-   * Enquanto o modal está aberto a tela de despensa não está visível, então
-   * sobrescrever o summary com o total global não atrapalha nenhum recorte
-   * ativo lá.
-   *
-   * Não recebe o item como parâmetro: os contadores vêm do servidor, não do
-   * objeto emitido. O que o usuário vê ao fechar o modal é o número do card
-   * verde mudando.
-   */
   protected aoSalvar(): void {
     this.formAberto.set(false);
     this.itemEmEdicao.set(null);
-
     this.carregarEstoque();
   }
 
   protected carregarEstoque(): void {
     this.estoqueErro.set(false);
     this.estoqueCarregando.set(true);
+
     this.pantry.resumo().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.estoqueCarregando.set(false),
       error: () => {
@@ -178,7 +180,6 @@ export class Home implements OnInit {
 
 function buildGreeting(): string {
   const hour = new Date().getHours();
-
   if (hour < 12) return 'Bom dia';
   if (hour < 18) return 'Boa tarde';
   return 'Boa noite';
