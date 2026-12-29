@@ -26,6 +26,16 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/pantry/pantry').then((m) => m.Pantry),
       },
+
+      // NOVO: leitura de cupom fiscal pelo QR code (NFC-e).
+      // Fica na barra inferior, no centro, para ser o caminho mais curto
+      // a partir de qualquer tela.
+      {
+        path: 'nota',
+        loadComponent: () =>
+          import('./features/nota-fiscal/nota-fiscal').then((m) => m.NotaFiscal),
+      },
+
       {
         path: 'listas',
         loadComponent: () =>
