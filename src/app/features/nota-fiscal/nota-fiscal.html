@@ -1,0 +1,216 @@
+<div class="pagina">
+  <!-- ===================== CÂMERA ===================== -->
+  @if (modo() === 'camera') {
+    <header class="cabeca">
+      <span class="selo">Nota fiscal</span>
+      <h1>Ler cupom</h1>
+      <p>Aponte para o QR code que fica perto do total, no rodapé do cupom.</p>
+    </header>
+
+    @if (erro()) {
+      <div class="aviso aviso-erro" role="alert">
+        <span>{{ erro() }}</span>
+        <button type="button" class="aviso-x" (click)="fecharErro()" aria-label="Fechar aviso">
+          ×
+        </button>
+      </div>
+    }
+
+    <div class="camera" [class.ativa]="cameraAtiva()">
+      <video #video class="video" muted playsinline aria-label="Imagem da câmera"></video>
+
+      @if (!cameraAtiva()) {
+        <div class="camera-vazio">
+          <div class="mira" aria-hidden="true">
+            <span class="canto c1"></span>
+            <span class="canto c2"></span>
+            <span class="canto c3"></span>
+            <span class="canto c4"></span>
+          </div>
+          <p class="camera-texto">
+            <strong>Toque para abrir a câmera</strong>
+            A leitura é automática. Nada é gravado sem você confirmar.
+          </p>
+        </div>
+      } @else {
+        <div class="mira sobreposta" aria-hidden="true">
+          <span class="canto c1"></span>
+          <span class="canto c2"></span>
+          <span class="canto c3"></span>
+          <span class="canto c4"></span>
+        </div>
+        <p class="camera-dica">Enquadre o código</p>
+      }
+    </div>
+
+    @if (cameraErro()) {
+      <p class="nota-camera">{{ cameraErro() }}</p>
+    }
+
+    @if (!cameraAtiva()) {
+      <button type="button" class="botao principal" (click)="abrirCamera()">Abrir câmera</button>
+      <button type="button" class="botao claro" (click)="abrirManual()">
+        Digitar a chave do cupom
+      </button>
+    } @else {
+      <button type="button" class="botao claro" (click)="fecharCamera()">Fechar câmera</button>
+    }
+
+    <div class="dica">
+      <span class="dica-ic" aria-hidden="true">✓</span>
+      <p>
+        <strong>A mesma nota não soma duas vezes</strong> Se você ler de novo, avisamos em vez de
+        duplicar o estoque.
+      </p>
+    </div>
+  }
+
+  <!-- ===================== CHAVE MANUAL ===================== -->
+  @if (modo() === 'manual') {
+    <header class="cabeca">
+      <button type="button" class="voltar" (click)="descartar()" aria-label="Voltar">←</button>
+      <div>
+        <span class="selo">Nota fiscal</span>
+        <h1>Digitar a chave</h1>
+      </div>
+    </header>
+
+    <p class="ajuda">
+      Os 44 números ficam impressos no cupom, logo abaixo do QR code, em blocos de quatro. Pode
+      colar com espaço ou sem.
+    </p>
+
+    @if (erro()) {
+      <div class="aviso aviso-erro" role="alert">
+        <span>{{ erro() }}</span>
+        <button type="button" class="aviso-x" (click)="fecharErro()" aria-label="Fechar aviso">
+          ×
+        </button>
+      </div>
+    }
+
+    <label class="campo">
+      <span>Chave de acesso</span>
+      <input
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000"
+        [value]="chaveDigitada()"
+        (input)="aoDigitarChave($event)"
+        maxlength="60"
+      />
+    </label>
+
+    <button type="button" class="botao principal" [disabled]="lendo()" (click)="enviarChave()">
+      {{ lendo() ? 'Consultando…' : 'Ler cupom' }}
+    </button>
+  }
+
+  <!-- ===================== CONFERÊNCIA ===================== -->
+  @if (modo() === 'conferencia' && leitura(); as nota) {
+    <header class="cabeca">
+      <button type="button" class="voltar" (click)="descartar()" aria-label="Descartar e voltar">
+        ←
+      </button>
+      <div>
+        <span class="selo">Cupom lido</span>
+        <h1>O que vai para o estoque?</h1>
+      </div>
+    </header>
+
+    <section class="loja">
+      <div class="loja-info">
+        <strong>{{ nota.emitente || 'Mercado' }}</strong>
+        <span>{{ dataCurta(nota.emitidaEm) }} · {{ total() }} itens · {{ nota.chaveResumo }}</span>
+      </div>
+      <div class="loja-total">
+        <strong>{{ moeda(nota.valorTotal) }}</strong>
+        <small>total pago</small>
+      </div>
+    </section>
+
+    @if (nota.homologacao) {
+      <p class="faixa-simulada">Cupom de teste — nenhum valor foi lido de uma nota real.</p>
+    }
+
+    <div class="barra">
+      <div class="barra-texto">
+        <strong>{{ marcados() }} de {{ total() }} vão para o estoque</strong>
+        <small>Toque no item para incluir ou tirar</small>
+      </div>
+    </div>
+
+    <div class="atalhos">
+      <button type="button" class="chip" (click)="marcarTodos()">Todos</button>
+      <button type="button" class="chip" (click)="marcarPereciveis()">Só perecíveis</button>
+      <button type="button" class="chip" (click)="desmarcarTodos()">Nenhum</button>
+    </div>
+
+    <ul class="itens">
+      @for (item of itens(); track item.codigo; let i = $index) {
+        <li>
+          <button
+            type="button"
+            class="item"
+            [class.marcado]="item.marcado"
+            (click)="alternar(i)"
+            [attr.aria-pressed]="item.marcado"
+          >
+            <span class="check" aria-hidden="true">{{ item.marcado ? '✓' : '' }}</span>
+
+            <span class="item-texto">
+              <span class="item-nome">{{ item.descricao }}</span>
+              <span class="item-meta">
+                {{ quantidade(item.quantidade, item.unidade) }}
+                @if (item.categoria) {
+                  · {{ item.categoria }}
+                }
+              </span>
+            </span>
+
+            @if (itemRisco(item)) {
+              <span class="etiqueta novo">novo</span>
+            }
+
+            <span class="item-valor">{{ moeda(item.valorTotal) }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    @if (erro()) {
+      <div class="aviso aviso-erro" role="alert">
+        <span>{{ erro() }}</span>
+        <button type="button" class="aviso-x" (click)="fecharErro()" aria-label="Fechar aviso">
+          ×
+        </button>
+      </div>
+    }
+
+    <div class="rodape">
+      <div class="rodape-resumo">
+        <strong>{{ marcados() === 1 ? '1 item' : marcados() + ' itens' }}</strong>
+        <span>{{ moeda(totalEscolhido()) }} em compras</span>
+      </div>
+      <button type="button" class="botao principal" [disabled]="!podeAplicar()" (click)="aplicar()">
+        {{ aplicando() ? 'Aplicando…' : 'Adicionar ao estoque' }}
+      </button>
+    </div>
+  }
+
+  <!-- ===================== APLICADO ===================== -->
+  @if (modo() === 'aplicada') {
+    <div class="sucesso">
+      <span class="sucesso-ic" aria-hidden="true">✓</span>
+      <h1>Estoque atualizado</h1>
+      <p>
+        {{ aplicados() === 1 ? '1 item entrou' : aplicados() + ' itens entraram' }}
+        no estoque da casa.
+      </p>
+
+      <button type="button" class="botao principal" (click)="irParaEstoque()">Ver estoque</button>
+      <button type="button" class="botao claro" (click)="lerOutra()">Ler outro cupom</button>
+    </div>
+  }
+</div>
