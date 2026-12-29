@@ -11,7 +11,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
       </button>
       <div class="edit-head-copy">
-        <span class="eyebrow">✦ Editar lista</span>
+        <span>✦ Editar lista</span>
         <h1>{{ l.name }}</h1>
         <p>{{ rotuloTipo[l.type] }} · {{ l.items.length }} {{ l.items.length === 1 ? 'item' : 'itens' }}</p>
       </div>
@@ -32,7 +32,7 @@
     }
 
     <section class="card nome-card">
-      <div class="secao-copy"><span class="mini-label">Detalhes</span><h2>Nome da lista</h2></div>
+      <div class="secao-copy"><span>Detalhes</span><h2>Nome da lista</h2></div>
       <div class="linha">
         <input id="edit-nome" type="text" class="input" [value]="nome()" (input)="aoDigitarNome($event)" [disabled]="somenteLeitura()" autocomplete="off" maxlength="60" aria-label="Nome da lista" />
         <button type="button" class="button" (click)="salvarNome()" [disabled]="somenteLeitura() || !nomeAlterado() || salvandoNome()">{{ salvandoNome() ? 'Salvando…' : 'Salvar' }}</button>
@@ -41,12 +41,29 @@
 
     <section class="editor-grid">
       <aside class="card add-card">
-        <div class="secao-copy"><span class="mini-label">Adicionar à lista</span><h2>O que está faltando?</h2><p>Adicione item por item. Depois você pode ajustar tudo.</p></div>
+        <div class="secao-copy"><span>Adicionar à lista</span><h2>O que está faltando?</h2><p>Adicione item por item. Depois você pode ajustar tudo.</p></div>
         <form class="add-form" (submit)="adicionarItem($event)">
           <div class="field">
             <label class="label" for="novo-item-nome">Nome do item</label>
             <input id="novo-item-nome" type="text" class="input" [value]="novoItemNome()" (input)="aoDigitarNovoItem('nome', $event)" [disabled]="somenteLeitura()" placeholder="Ex.: Banana" autocomplete="off" maxlength="60" />
           </div>
+
+          <!-- NOVO (Duplicado): item já está na lista -->
+          @if (itemJaNaLista()) {
+            <div class="faixa faixa-erro" role="alert">
+              <span class="faixa-icone" aria-hidden="true">!</span>
+              <p>Esse item já está na lista.</p>
+            </div>
+          }
+
+          <!-- NOVO (Estoque): aviso quando o nome digitado já existe no estoque -->
+          @if (itemNoEstoque(); as itemEstoque) {
+            <div class="faixa faixa-aviso aviso-estoque" role="status">
+              <span class="faixa-icone" aria-hidden="true">i</span>
+              <p>Você já tem <strong>{{ itemEstoque.name }}</strong> no estoque: {{ itemEstoque.quantity }} {{ itemEstoque.unit }}.</p>
+            </div>
+          }
+
           <div class="add-medidas">
             <div class="field">
               <label class="label" for="novo-item-qtd">Quantidade</label>
@@ -63,12 +80,13 @@
               </select>
             </div>
           </div>
-          <button type="submit" class="button add-submit" [disabled]="somenteLeitura() || salvandoItem()"><span aria-hidden="true">+</span>{{ salvandoItem() ? 'Adicionando…' : 'Adicionar item' }}</button>
+
+          <button type="submit" class="button add-submit" [disabled]="somenteLeitura() || salvandoItem() || itemJaNaLista()">+{{ salvandoItem() ? 'Adicionando…' : 'Adicionar item' }}</button>
         </form>
       </aside>
 
       <section class="card itens-card">
-        <div class="secao-copy itens-titulo"><div><span class="mini-label">Sua lista</span><h2>Itens planejados</h2></div><span>{{ l.items.length }}</span></div>
+        <div class="secao-copy itens-titulo"><div><span>Sua lista</span><h2>Itens planejados</h2></div><span>{{ l.items.length }}</span></div>
         <ul class="itens">
           @for (item of l.items; track item.id; let i = $index) {
             <li class="item" [class.em-edicao]="editandoItemId() === item.id">

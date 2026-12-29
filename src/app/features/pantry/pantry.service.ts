@@ -1,14 +1,12 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { SessionService } from '../../core/session.service';
-
 import {
   Observable,
   catchError,
   finalize,
   forkJoin,
   map,
-  of, // NOVO (Estoque): usado pelo buscarPorNome
   tap,
   throwError,
 } from 'rxjs';
@@ -43,6 +41,14 @@ export class PantryService {
   private readonly session = inject(SessionService);
   private readonly base = `${API_BASE_URL}/api/pantry`;
 
+  /* NOVO (Resumo): último recorte usado no resumo. Os cards do topo são
+     recarregados com ele sempre que um item muda, para seguirem a lista. */
+  private ultimaQueryResumo: PantryQuery = {};
+
+  /* NOVO (Compra): última consulta da lista. Permite recarregar a tela de
+     estoque depois de uma compra, mantendo o filtro que o usuário escolheu. */
+  private ultimaQueryLista: PantryQuery = {};
+
   constructor() {
     // Sem isso, os itens do usuário anterior continuam em memória depois
     // do logout — e como `carregado` fica true, a próxima pessoa nem vê
@@ -74,7 +80,6 @@ export class PantryService {
   readonly suficiente = computed(
     () => this.summary()?.porStatus?.['SUFFICIENT'] ?? 0,
   );
-
   readonly criticos = computed(() => this.summary()?.porStatus?.['CRITICAL'] ?? 0);
 
   /* ALTERADO: acompanha o nome novo. "Atenção" continua sendo tudo que não
@@ -99,20 +104,42 @@ export class PantryService {
     query: PantryQuery = {},
     acumular = false,
   ): Observable<SpringPage<PantryItem>> {
+    if (!acumular) this.ultimaQueryLista = query; // NOVO (Compra)
+
     return this.http
       .get<SpringPage<PantryItem>>(this.base, { params: toParams(query) })
       .pipe(
         tap((page) => {
           const conteudo = page.content ?? [];
-
           if (acumular) {
             this.items.update((atuais) => [...atuais, ...conteudo]);
           } else {
             this.items.set(conteudo);
           }
-
           this.total.set(page.totalElements ?? 0);
         }),
+      );
+  }
+
+  /**
+   * NOVO (Estoque): procura um item pelo nome, ignorando acento e maiúsculas.
+   * Usa http direto, de propósito: não passa por `listar`, que sobrescreveria
+   * `items` e `total` da tela de estoque enquanto o usuário digita numa lista.
+   * Devolve null quando nenhum item tem exatamente esse nome.
+   */
+  buscarPorNome(nome: string): Observable<PantryItem | null> {
+    const alvo = normalizarNome(nome);
+    if (!alvo) return throwError(() => new Error('Nome vazio'));
+
+    const params = toParams({ q: nome.trim(), size: 10 });
+    return this.http
+      .get<SpringPage<PantryItem>>(this.base, { params })
+      .pipe(
+        map((page) =>
+          (page.content ?? []).find(
+            (item) => normalizarNome(item.name) === alvo,
+          ) ?? null,
+        ),
       );
   }
 
@@ -133,6 +160,7 @@ export class PantryService {
    * panorama completo, sem recorte nenhum.
    */
   resumo(query: PantryQuery = {}): Observable<PantrySummary> {
+    this.ultimaQueryResumo = query; // NOVO (Resumo): lembra o recorte para recarregar depois.
     return this.http
       .get<PantrySummary>(`${this.base}/summary`, { params: toFiltroParams(query) })
       .pipe(tap((summary) => this.summary.set(summary)));
@@ -151,13 +179,11 @@ export class PantryService {
     const { incluirResumo = false, acumular = false } = opcoes;
 
     const primeiraCarga = !this.carregado();
-
     if (primeiraCarga) {
       this.loading.set(true);
     } else {
       this.refreshing.set(true);
     }
-
     this.error.set('');
 
     const requisicao: Observable<{
@@ -196,22 +222,6 @@ export class PantryService {
     return this.http.get<PantryItem>(`${this.base}/${id}`);
   }
 
-  // NOVO (Estoque): procura um item do estoque com o mesmo nome (sem acento e sem caixa).
-  // Não altera os sinais da tela de estoque, então a despensa não é afetada.
-  buscarPorNome(nome: string): Observable<PantryItem | null> {
-    const alvo = normalizarNome(nome);
-
-    if (!alvo) return of(null);
-
-    const params = new HttpParams().set('q', nome.trim()).set('size', 50);
-
-    return this.http.get<SpringPage<PantryItem>>(this.base, { params }).pipe(
-      map((page) =>
-        (page.content ?? []).find((item) => normalizarNome(item.name) === alvo) ?? null,
-      ),
-    );
-  }
-
   /* NOVO (Fase 1.5): GET /api/pantry/review?limit=N
    *
    * Fila de conferência para o cartão da home. NÃO usa `carregar` nem
@@ -223,31 +233,34 @@ export class PantryService {
    * A ordem e o filtro de "não confirmado hoje" vêm do servidor. */
   revisao(limite = 3): Observable<PantryItem[]> {
     const params = new HttpParams().set('limit', limite);
-
     return this.http.get<PantryItem[]>(`${this.base}/review`, { params });
   }
 
   /** POST /api/pantry — devolve 201 com o item criado. */
   criar(body: CreatePantryRequest): Observable<PantryItem> {
-    return this.http
-      .post<PantryItem>(this.base, body)
-      .pipe(tap((item) => this.inserirLocalmente(item)));
+    return this.http.post<PantryItem>(this.base, body).pipe(
+      tap((item) => this.inserirLocalmente(item)),
+      tap(() => this.atualizarResumo()), // NOVO (Resumo)
+    );
   }
 
   /** PATCH /api/pantry/{id} */
   atualizar(id: string, body: PatchPantryRequest): Observable<PantryItem> {
-    return this.http
-      .patch<PantryItem>(`${this.base}/${id}`, body)
-      .pipe(tap((item) => this.substituirLocalmente(item)));
+    return this.http.patch<PantryItem>(`${this.base}/${id}`, body).pipe(
+      tap((item) => this.substituirLocalmente(item)),
+      tap(() => this.atualizarResumo()), // NOVO (Resumo)
+    );
   }
 
   /** PATCH /api/pantry/{id}/quantity — atalho do backend para só a quantidade. */
   ajustarQuantidade(id: string, quantity: number): Observable<PantryItem> {
     const body: QuantityRequest = { quantity };
-
     return this.http
       .patch<PantryItem>(`${this.base}/${id}/quantity`, body)
-      .pipe(tap((item) => this.substituirLocalmente(item)));
+      .pipe(
+        tap((item) => this.substituirLocalmente(item)),
+        tap(() => this.atualizarResumo()), // NOVO (Resumo)
+      );
   }
 
   /* POST /api/pantry/{id}/confirm
@@ -258,16 +271,18 @@ export class PantryService {
    *
    * Devolve o PantryItem já com status e consumptionRate atualizados. */
   confirmar(id: string, body: ConfirmRequest): Observable<PantryItem> {
-    return this.http
-      .post<PantryItem>(`${this.base}/${id}/confirm`, body)
-      .pipe(tap((item) => this.substituirLocalmente(item)));
+    return this.http.post<PantryItem>(`${this.base}/${id}/confirm`, body).pipe(
+      tap((item) => this.substituirLocalmente(item)),
+      tap(() => this.atualizarResumo()), // NOVO (Resumo)
+    );
   }
 
   /** DELETE /api/pantry/{id} — devolve 204 sem corpo. */
   remover(id: string): Observable<void> {
-    return this.http
-      .delete<void>(`${this.base}/${id}`)
-      .pipe(tap(() => this.removerLocalmente(id)));
+    return this.http.delete<void>(`${this.base}/${id}`).pipe(
+      tap(() => this.removerLocalmente(id)),
+      tap(() => this.atualizarResumo()), // NOVO (Resumo)
+    );
   }
 
   /**
@@ -276,6 +291,13 @@ export class PantryService {
    */
   repor(id: string): Observable<RepurchaseResponse> {
     return this.http.post<RepurchaseResponse>(`${this.base}/${id}/repurchase`, {});
+  }
+
+  /* NOVO (Compra): recarrega a lista e os cards depois que a compra é enviada
+     ao estoque. Usa as últimas consultas, para manter o filtro da tela. */
+  atualizarAposCompra(): void {
+    this.listar(this.ultimaQueryLista).subscribe({ error: () => {} });
+    this.resumo(this.ultimaQueryResumo).subscribe({ error: () => {} });
   }
 
   /** Limpa o estado ao sair da sessão. */
@@ -287,36 +309,45 @@ export class PantryService {
     this.loading.set(false);
     this.refreshing.set(false);
     this.error.set('');
+    this.ultimaQueryResumo = {}; // NOVO (Resumo): não reaproveita o recorte de outra sessão.
+    this.ultimaQueryLista = {}; // NOVO (Compra): idem para a lista.
+  }
+
+  /* NOVO (Resumo): recarrega os cards do topo com o recorte atual.
+     Chamado após cada alteração, para os números acompanharem a lista. */
+  private atualizarResumo(): void {
+    this.resumo(this.ultimaQueryResumo).subscribe({ error: () => {} });
   }
 
   private inserirLocalmente(item: PantryItem): void {
     this.items.update((atual) => [item, ...atual]);
     this.total.update((n) => n + 1);
+    this.atualizarResumo(); // NOVO (Resumo)
   }
 
   private substituirLocalmente(item: PantryItem): void {
     this.items.update((atual) =>
       atual.map((existente) => (existente.id === item.id ? item : existente)),
     );
+    this.atualizarResumo(); // NOVO (Resumo)
   }
 
   private removerLocalmente(id: string): void {
     this.items.update((atual) => atual.filter((item) => item.id !== id));
     this.total.update((n) => Math.max(n - 1, 0));
+    this.atualizarResumo(); // NOVO (Resumo)
   }
 }
 
 /** Monta o query string só com os campos preenchidos. */
 function toParams(query: PantryQuery): HttpParams {
   let params = new HttpParams();
-
   if (query.status) params = params.set('status', query.status);
   if (query.location) params = params.set('location', query.location);
   if (query.q?.trim()) params = params.set('q', query.q.trim());
   if (query.page != null) params = params.set('page', query.page);
   if (query.size != null) params = params.set('size', query.size);
   if (query.sort) params = params.set('sort', query.sort);
-
   return params;
 }
 
@@ -329,18 +360,26 @@ function toParams(query: PantryQuery): HttpParams {
  */
 function toFiltroParams(query: PantryQuery): HttpParams {
   let params = new HttpParams();
-
   if (query.status) params = params.set('status', query.status);
   if (query.location) params = params.set('location', query.location);
   if (query.q?.trim()) params = params.set('q', query.q.trim());
-
   return params;
 }
 
+/* NOVO (Estoque, Duplicado): compara nomes sem acento, sem maiúsculas e sem espaços extras.
+   Exportada para as telas de lista usarem a mesma regra. */
+export function normalizarNome(nome: string): string {
+  return nome
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+/** O backend ainda não padronizou o corpo de erro; isto cobre os casos conhecidos. */
 /** Converte um erro HTTP em texto para o usuário, sem expor detalhes técnicos. */
 export function mensagemDeErro(err: unknown): string {
   const status = (err as { status?: number })?.status;
-
   if (status === 0) return 'Sem conexão com o servidor.';
   if (status === 401) return 'Sua sessão expirou. Entre novamente.';
 
@@ -348,23 +387,12 @@ export function mensagemDeErro(err: unknown): string {
      Ela vem antes dos fallbacks por status, para não ser escondida por eles. */
   const corpo = (err as { error?: { erro?: string; message?: string } })?.error;
   const doServidor = corpo?.erro ?? corpo?.message;
-
   if (doServidor) return doServidor;
+
   if (status === 403) return 'Você não tem permissão para esta ação.';
   if (status === 404) return 'Item não encontrado.';
   if (status !== undefined && status >= 500) {
     return 'O servidor não conseguiu concluir a operação. Tente novamente.';
   }
-
   return 'Não foi possível concluir a operação.';
-}
-
-// NOVO (Estoque): nome para comparação, sem acento, sem caixa e com espaços simples.
-export function normalizarNome(nome: string | null | undefined): string {
-  return (nome ?? '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ');
 }

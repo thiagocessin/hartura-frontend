@@ -21,7 +21,7 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 24px 24px 0 0;
-  background: #fffefa;
+  background: #fffdf7;
   box-shadow: 0 24px 70px rgba(20, 42, 31, 0.24);
 }
 
@@ -117,7 +117,7 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #fae9e3;
+  background: #f5e8dc;
   color: var(--terracota-texto);
   font-size: 13px;
 }
@@ -134,7 +134,7 @@
   margin: 0 -24px;
   padding: 14px 24px calc(18px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--areia);
-  background: #fffefa;
+  background: #fffdf7;
 }
 
 .form-foot .button {
@@ -143,7 +143,7 @@
 
 .button.button-cancelar {
   border-color: var(--areia);
-  background: #fffefa;
+  background: #fffdf7;
   color: var(--grafite);
 }
 
@@ -178,5 +178,56 @@
     margin-left: -18px;
     padding-right: 18px;
     padding-left: 18px;
+  }
+}
+
+.form-overlay {
+  background: rgba(41, 53, 45, 0.56);
+  backdrop-filter: blur(5px);
+}
+
+.form-sheet {
+  border-color: rgba(255, 255, 255, 0.8);
+  border-radius: 28px 28px 0 0;
+  background: #fffdf7;
+  box-shadow: 0 28px 80px rgba(41, 53, 45, 0.28);
+}
+
+.form-head {
+  padding-top: 28px;
+}
+
+.form-head h2 {
+  font-size: 30px;
+}
+
+.form-close {
+  background: var(--sol-claro);
+  color: #3e5a34;
+}
+
+.form-preview {
+  border-color: #e8dfca;
+  border-radius: 16px;
+  background: #f7f2e6;
+}
+
+.form-foot {
+  background: #fffdf7;
+}
+
+.button.button-cancelar {
+  border-color: #e8dfca;
+}
+
+.button.form-salvar {
+  border-color: var(--acafrao);
+  background: var(--acafrao);
+  color: #1f3d28;
+}
+
+@media (min-width: 640px) {
+  .form-sheet {
+    border-radius: 28px;
   }
 }

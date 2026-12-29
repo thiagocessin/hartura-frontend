@@ -1,10 +1,19 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'; // NOVO (Estoque)
 import { ActivatedRoute, Router } from '@angular/router';
+import {
+  Subject, // NOVO (Estoque)
+  catchError, // NOVO (Estoque)
+  debounceTime, // NOVO (Estoque)
+  distinctUntilChanged, // NOVO (Estoque)
+  of, // NOVO (Estoque)
+  switchMap, // NOVO (Estoque)
+} from 'rxjs';
 
 import { ListService } from '../list.service';
 import { LIST_TYPE_LABEL, ListItem, ShoppingList } from '../list.model';
-import { mensagemDeErro } from '../../pantry/pantry.service';
-import { UNIDADES_SUGERIDAS } from '../../pantry/pantry.model';
+import { PantryService, mensagemDeErro, normalizarNome } from '../../pantry/pantry.service'; // ALTERADO (Duplicado): inclui normalizarNome
+import { PantryItem, UNIDADES_SUGERIDAS } from '../../pantry/pantry.model'; // ALTERADO (Estoque): inclui PantryItem
 
 // Tela de edição de uma lista (renomear, adicionar, editar e remover itens).
 // Acessada por /listas/:id.
@@ -17,6 +26,7 @@ export class ListEdit implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly lists = inject(ListService);
+  private readonly pantry = inject(PantryService); // NOVO (Estoque)
 
   /* Identificador vindo da URL. Preenchido em ngOnInit. */
   private listaId = '';
@@ -54,6 +64,19 @@ export class ListEdit implements OnInit {
   protected readonly salvandoItem = signal(false);
   protected readonly unidades = UNIDADES_SUGERIDAS;
 
+  // NOVO (Duplicado): verdadeiro quando o nome digitado já está nos itens da lista.
+  protected readonly itemJaNaLista = computed(() => {
+    const nome = this.novoItemNome().trim();
+    const itens = this.lista()?.items ?? [];
+    if (!nome) return false;
+    const alvo = normalizarNome(nome);
+    return itens.some((item) => normalizarNome(item.name) === alvo);
+  });
+
+  /* NOVO (Estoque): item do estoque com o mesmo nome do que está sendo digitado. */
+  protected readonly itemNoEstoque = signal<PantryItem | null>(null);
+  private readonly buscaEstoque$ = new Subject<string>(); // NOVO (Estoque)
+
   /* ---------- Edição de item (NOVO) ---------- */
 
   // NOVO: id do item com o formulário de edição aberto. Só um por vez.
@@ -71,6 +94,23 @@ export class ListEdit implements OnInit {
 
   /* Rótulos e funções do model, expostos para o template. */
   protected readonly rotuloTipo = LIST_TYPE_LABEL;
+
+  // NOVO (Estoque): busca no estoque com espera de 300 ms entre as teclas.
+  constructor() {
+    this.buscaEstoque$
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        switchMap((nome) =>
+          nome.trim()
+            ? this.pantry.buscarPorNome(nome).pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((item) => this.itemNoEstoque.set(item));
+  }
+
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
 
@@ -140,10 +180,14 @@ export class ListEdit implements OnInit {
 
   /* ---------- Novo item ---------- */
 
+  // ALTERADO (Estoque): dispara a busca no estoque ao digitar o nome do item.
   protected aoDigitarNovoItem(campo: 'nome' | 'qtd' | 'unidade', event: Event): void {
     const valor = (event.target as HTMLInputElement).value;
 
-    if (campo === 'nome') this.novoItemNome.set(valor);
+    if (campo === 'nome') {
+      this.novoItemNome.set(valor);
+      this.buscaEstoque$.next(valor); // NOVO (Estoque)
+    }
     if (campo === 'qtd') this.novoItemQtd.set(valor);
     if (campo === 'unidade') this.novoItemUnidade.set(valor);
   }
@@ -169,6 +213,9 @@ export class ListEdit implements OnInit {
       return;
     }
 
+    // NOVO (Duplicado): não inclui o mesmo item duas vezes.
+    if (this.itemJaNaLista()) return;
+
     this.salvandoItem.set(true);
     this.erroAcao.set('');
 
@@ -185,6 +232,7 @@ export class ListEdit implements OnInit {
           /* Mantém o formulário pronto para o próximo item. */
           this.novoItemNome.set('');
           this.novoItemQtd.set('1');
+          this.itemNoEstoque.set(null); // NOVO (Estoque)
           this.aviso.set(`${nome} foi adicionado.`);
         },
         error: (err) => {

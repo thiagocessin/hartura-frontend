@@ -1,287 +1,32 @@
-:host {
-  display: block;
-  min-height: 100dvh;
+:host { display: block; min-height: 100dvh; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ico { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rail { display: none; }
+.app-main { min-width: 0; min-height: 100dvh; }
+.mobile-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 10px 18px; border-bottom: 1px solid #e8dfca; background: #fffdf7; }
+.mobile-brand, .rail-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--verde-hartura); font-family: var(--serif); font-size: 23px; font-weight: 600; }
+.brand-symbol { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 12px; background: var(--terracota); color: #fffdf7; font-family: var(--serif); font-size: 21px; font-weight: 700; }
+.mobile-head-right { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.stock-badge { max-width: 140px; overflow: hidden; padding: 6px 9px; border-radius: 999px; background: #eef2e6; color: #3e5a34; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-logout { min-height: 44px; padding: 0 12px; border: 1px solid #d8ccb0; border-radius: 10px; background: transparent; color: var(--verde-hartura); font-size: 12px; font-weight: 700; }
+.bottom-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 6px max(6px, env(safe-area-inset-bottom)); background: #1f3d28; box-shadow: 0 -4px 18px rgba(0,0,0,.18); }
+.nav-btn { display: flex; min-width: 0; min-height: 58px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; color: #cfdbc3; font-weight: 600; }
+.nav-btn small { font-size: 10px; }
+.nav-btn.active { color: #fff; background: rgba(255,255,255,.12); }
+.nav-btn.active .ico { stroke-width: 2.2; }
+.rail-link, .rail-logout { border: 0; background: transparent; color: #d9e3cf; font: inherit; font-weight: 600; }
+@media (max-width: 360px) {
+  .mobile-head { padding-inline: 12px; }
+  .stock-badge { max-width: 95px; }
 }
-
-/* Sprite de ícones fora do fluxo visual, mas ainda no DOM para o <use> funcionar */
-.sprite {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
-.ico {
-  width: 24px;
-  height: 24px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Rail lateral: só existe a partir de 1024px */
-.rail {
-  display: none;
-}
-
-.app-main {
-  min-width: 0;
-  min-height: 100dvh;
-}
-
-.mobile-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border-bottom: 1px solid #d5e3d3;
-  background: #edf4e9;
-}
-
-.mobile-brand,
-.rail-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--verde-hartura);
-  font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.brand-symbol {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 11px;
-  color: var(--creme);
-  background: var(--verde-hartura);
-  font-family: var(--serif);
-}
-
-.brand-symbol.small {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  font-size: 16px;
-}
-
-.brand-dot {
-  color: var(--grafite);
-}
-
-.stock-badge {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  max-width: 100%;
-  padding: 4px 9px;
-  border-radius: 999px;
-  color: var(--verde-broto-texto);
-  background: #e4eedc;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* NOVO: agrupa badge + Sair no header mobile. Antes o header tinha só
-   dois filhos (marca e badge); com o botão, precisa de um container
-   para o space-between não espalhar três itens. */
-.mobile-head-right {
-  display: flex;
-  min-width: 0;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
-
-/* O badge pode encolher quando o Sair entra na linha */
-.mobile-head-right .stock-badge {
-  min-width: 0;
-  flex: 0 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* NOVO: única saída da conta abaixo de 1024px — o .rail-logout vive
-   dentro do <aside class="rail">, que tem display: none no mobile. */
-.mobile-logout {
-  display: inline-flex;
-  min-height: 44px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  padding: 0 12px;
-  border: 1px solid var(--areia);
-  border-radius: 12px;
-  background: #fffdf8;
-  color: var(--grafite-suave);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.mobile-logout:hover {
-  background: var(--areia);
-  color: var(--grafite);
-}
-
-/* Bottom-nav: navegação principal no mobile */
-.bottom-nav {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 20;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 3px;
-  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--areia);
-  background: #fffefa;
-  box-shadow: 0 -8px 24px rgba(35, 77, 63, 0.06);
-}
-
-.nav-btn,
-.rail-link,
-.rail-logout {
-  border: 0;
-  color: var(--grafite-suave);
-  background: transparent;
-  font-weight: 600;
-}
-
-.nav-btn {
-  display: flex;
-  min-width: 0;
-  min-height: 56px;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 2px;
-  overflow: hidden;
-  border-radius: 14px;
-}
-
-.nav-btn small {
-  font-size: 11px;
-}
-
-.nav-btn.active,
-.rail-link.active {
-  color: var(--verde-hartura);
-}
-
-.nav-btn.active {
-  background: #dcebd8;
-}
-
-.nav-btn.active .ico {
-  stroke-width: 2.3;
-}
-
-/* Mobile estreito: header ganha quebra de linha antes de espremer o badge */
-@media (max-width: 639px) {
-  .mobile-head {
-    flex-wrap: wrap;
-    align-items: flex-start;
-  }
-
-  .mobile-brand {
-    flex: 1 1 auto;
-  }
-
-  /* NOVO: marca numa linha, badge + Sair na de baixo, nas pontas.
-     Em 320px os três na mesma linha não cabem. */
-  .mobile-head-right {
-    flex: 1 1 100%;
-    justify-content: space-between;
-  }
-}
-
-/* Desktop: rail fixa de 240px, header e bottom-nav somem */
 @media (min-width: 1024px) {
-  .rail {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 30;
-    display: flex;
-    width: 240px;
-    padding: 30px 16px;
-    border-right: 1px solid #204b3a;
-    background: linear-gradient(165deg, #1d493a, #12372c);
-    flex-direction: column;
-  }
-
-  .rail-brand {
-    margin: 0 4px 28px;
-    color: #fffefa;
-    font-size: 26px;
-  }
-
-  .rail .brand-symbol {
-    color: var(--verde-hartura);
-    background: #dcebd8;
-  }
-
-  .rail .brand-dot {
-    color: #b6d59d;
-  }
-
-  .rail-links {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .rail-link {
-    display: flex;
-    min-height: 44px;
-    align-items: center;
-    gap: 12px;
-    padding: 0 12px;
-    border-radius: 12px;
-    color: #d5e4d7;
-    text-align: left;
-  }
-
-  .rail-link .ico {
-    width: 22px;
-    height: 22px;
-  }
-
-  .rail-link:hover {
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  .rail-link.active {
-    color: #1d493a;
-    background: #e0eddb;
-  }
-
-  .rail-logout {
-    min-height: 44px;
-    margin-top: auto;
-    padding: 0 12px;
-    border-radius: 12px;
-    color: #d5e4d7;
-    text-align: left;
-  }
-
-  .rail-logout:hover {
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  .app-main {
-    margin-left: 240px;
-  }
-
-  .mobile-head,
-  .bottom-nav {
-    display: none;
-  }
+  .rail { position: fixed; inset: 0 auto 0 0; z-index: 30; display: flex; width: 240px; flex-direction: column; padding: 28px 16px; background: #1f3d28; }
+  .rail-brand { margin: 0 8px 26px; color: #fbf6ea; font-size: 23px; }
+  .rail-links { display: grid; gap: 5px; }
+  .rail-link { display: flex; min-height: 48px; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; }
+  .rail-link:hover, .rail-logout:hover { background: rgba(255,255,255,.1); }
+  .rail-link.active { background: rgba(255,255,255,.14); color: #fff; box-shadow: inset 3px 0 0 var(--terracota); }
+  .rail-logout { min-height: 44px; margin-top: auto; padding: 0 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; text-align: left; }
+  .app-main { margin-left: 240px; }
+  .mobile-head, .bottom-nav { display: none; }
 }

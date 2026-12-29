@@ -23,8 +23,10 @@
 <!-- Rail lateral: só aparece a partir de 1024px -->
 <aside class="rail" aria-label="Navegação principal">
   <a class="rail-brand" routerLink="/inicio" aria-label="Hartura — início">
-    <span class="brand-symbol" aria-hidden="true">H</span>
-    <span>hartura<span class="brand-dot">.</span></span>
+    <span class="brand-symbol" aria-hidden="true">
+      H
+    </span>
+    <span>Hartura</span>
   </a>
 
   <nav class="rail-links">
@@ -33,7 +35,7 @@
         class="rail-link"
         [routerLink]="item.path"
         routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
+        [routerLinkActiveOptions]="{ exact: item.path !== '/listas' }"
         ariaCurrentWhenActive="page"
       >
         <svg class="ico" aria-hidden="true"><use [attr.href]="'#i-' + item.icon" /></svg>
@@ -49,8 +51,10 @@
     <!-- Header mobile: escondido a partir de 1024px -->
   <header class="mobile-head">
     <a class="mobile-brand" routerLink="/inicio">
-      <span class="brand-symbol small" aria-hidden="true">H</span>
-      <span>hartura<span class="brand-dot">.</span></span>
+      <span class="brand-symbol small" aria-hidden="true">
+        H
+      </span>
+      <span>Hartura</span>
     </a>
 
     <!-- NOVO: o .rail nasce com display:none e só aparece em 1024px, então
@@ -82,7 +86,7 @@
       class="nav-btn"
       [routerLink]="item.path"
       routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
+      [routerLinkActiveOptions]="{ exact: item.path !== '/listas' }"
       ariaCurrentWhenActive="page"
     >
       <svg class="ico" aria-hidden="true"><use [attr.href]="'#i-' + item.icon" /></svg>

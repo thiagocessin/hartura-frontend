@@ -21,8 +21,8 @@
 }
 
 .feedback.error {
-  border: 1px solid #edc8bc;
-  background: #fbeee8;
+  border: 1px solid #e3c9b8;
+  background: #f5e8dc;
   color: var(--terracota-texto);
 }
 
@@ -43,7 +43,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #e4eedf;
+  background: #e3efd9;
   color: var(--verde-hartura);
   font-family: var(--serif);
   font-weight: 600;
@@ -105,7 +105,7 @@
   height: 32px;
   place-items: center;
   border-radius: 50%;
-  background: #e4eedf;
+  background: #e3efd9;
   font-size: 13px;
   font-weight: 700;
 }
@@ -150,7 +150,7 @@
   padding: 18px;
   border: 1px solid #dbe5d5;
   border-radius: 18px;
-  background: linear-gradient(145deg, #f7faf3, #fffefa);
+  background: linear-gradient(145deg, #f7faf3, #fffdf7);
 }
 
 .invite-box p {
@@ -193,7 +193,7 @@
 
 .skeleton {
   border-radius: 18px;
-  background: linear-gradient(90deg, var(--areia), #f8f1e4, var(--areia));
+  background: linear-gradient(90deg, var(--areia), #edf0ed, var(--areia));
   background-size: 200% 100%;
   animation: brilho 1.4s infinite;
 }
@@ -285,5 +285,108 @@
 @media (prefers-reduced-motion: reduce) {
   .skeleton {
     animation: none;
+  }
+}
+
+.profile-page {
+  width: min(100%, 960px);
+  padding: clamp(18px, 3vw, 34px) 16px 112px;
+  gap: 18px;
+}
+
+.profile-page > .page-head {
+  position: relative;
+  min-height: 0;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.profile-page > .page-head::after {
+  content: none;
+}
+
+.profile-page > .page-head > div {
+  position: relative;
+  z-index: 1;
+}
+
+.profile-page > .page-head h1 {
+  font-size: clamp(28px, 3vw, 40px);
+}
+
+.account-card,
+.pending-card,
+.household-card {
+  border-color: #e8dfca;
+  border-radius: 16px;
+  box-shadow: 0 7px 22px rgba(71, 79, 58, 0.045);
+}
+
+.account-card {
+  min-height: 98px;
+  padding: 20px;
+  background: var(--verde-claro);
+}
+
+.avatar,
+.member-avatar {
+  background: #d8e7d2;
+}
+
+.avatar {
+  width: 62px;
+  height: 62px;
+  border: 3px solid #fffdf7;
+  box-shadow: 0 3px 10px rgba(71, 79, 58, 0.1);
+}
+
+.section-head h2 {
+  font-size: 24px;
+}
+
+.members li {
+  min-height: 60px;
+}
+
+.member-avatar {
+  border: 1px solid #c9d9c2;
+}
+
+.invite-box {
+  border-color: #e8dfca;
+  border-radius: 14px;
+  background: #fffaf0;
+}
+
+.invite-box h3 {
+  font-size: 22px;
+}
+
+.invite-email-row .button,
+.invite-actions .button:last-child {
+  border-color: var(--verde-broto-texto);
+  background: var(--verde-broto-texto);
+  color: #fffdf7;
+}
+
+.pending-card {
+  border-color: #edcf87;
+  background: #fbf6ea;
+}
+
+@media (max-width: 639px) {
+  .profile-page > .page-head::after {
+    right: -12px;
+    font-size: 140px;
+  }
+
+  .invite-email-row {
+    flex-direction: column;
+  }
+
+  .invite-email-row .button {
+    width: 100%;
   }
 }

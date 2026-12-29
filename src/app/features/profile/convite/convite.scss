@@ -25,3 +25,42 @@
   margin: 0;
   color: var(--grafite-suave);
 }
+
+.convite-page {
+  position: relative;
+  display: grid;
+  min-height: calc(100dvh - 90px);
+  place-items: center;
+  padding: 32px 16px 112px;
+}
+
+.convite-card {
+  width: 100%;
+  padding: clamp(26px, 6vw, 42px);
+  border-color: #e7dfce;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(217, 164, 65, 0.22), transparent 12rem),
+    #fffdf7;
+  box-shadow: 0 16px 45px rgba(71, 79, 58, 0.09);
+}
+
+.convite-card .eyebrow {
+  justify-self: center;
+  background: var(--verde-claro);
+}
+
+.convite-card h1 {
+  font-size: clamp(28px, 6vw, 36px);
+}
+
+.convite-card .button {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.convite-card .button-ghost {
+  border-color: #d7dfd0;
+  color: var(--verde-hartura);
+  background: #f5f7f0;
+}

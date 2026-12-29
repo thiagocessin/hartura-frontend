@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 import { PantryService } from '../../pantry/pantry.service';
@@ -7,6 +8,8 @@ import { PantryQuestion } from '../../pantry/pantry-question/pantry-question';
 /* NOVO: o formulário entra na home. Antes ele existia só na despensa. */
 import { PantryForm } from '../../pantry/pantry-form/pantry-form';
 import { PantryItem } from '../../pantry/pantry.model';
+import { ListService } from '../../list/list.service';
+import { contarMarcados, progresso } from '../../list/list.model';
 
 @Component({
   selector: 'app-home',
@@ -20,11 +23,21 @@ import { PantryItem } from '../../pantry/pantry.model';
 export class Home implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly pantry = inject(PantryService);
+  private readonly lists = inject(ListService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly user = this.auth.user;
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly greeting = signal(buildGreeting());
+  protected readonly listasCarregando = signal(true);
+  protected readonly listasErro = signal(false);
+  protected readonly estoqueErro = signal(false);
+  protected readonly estoqueCarregando = signal(true);
+  protected readonly listasAtivas = this.lists.ativas;
+  protected readonly listaPrincipal = computed(() => this.listasAtivas()[0] ?? null);
+  protected readonly contarMarcados = contarMarcados;
+  protected readonly progressoLista = progresso;
 
   /* REMOVIDO: o signal `stock` com total 20 / ok 14 / low 4 / critical 2.
      Agora tudo vem do PantryService, que é a mesma fonte da tela de despensa. */
@@ -40,16 +53,8 @@ export class Home implements OnInit {
 
   protected readonly criticos = this.pantry.criticos;
   protected readonly attention = this.pantry.precisamAtencao;
-  protected readonly porLocal = this.pantry.porLocal;
-
-  /* O summary é null até a primeira resposta. Sem esta guarda, a home
-     mostraria "0 itens" por um instante antes do valor real chegar. */
   protected readonly estoquePronto = computed(
-    () => this.pantry.summary() !== null,
-  );
-
-  protected readonly locaisComItens = computed(
-    () => this.porLocal().filter((local) => local.total > 0).length,
+    () => this.pantry.summary() !== null && !this.estoqueCarregando() && !this.estoqueErro(),
   );
 
   /* NOVO: estado do formulário de item.
@@ -88,7 +93,7 @@ export class Home implements OnInit {
 
     if (suficiente > 0) {
       partes.push(
-        `${suficiente} ${suficiente === 1 ? 'está no mínimo' : 'estão no mínimo'}`,
+        `${suficiente} ${criticos === 0 ? (suficiente === 1 ? 'item ' : 'itens ') : ''}${suficiente === 1 ? 'está no mínimo' : 'estão no mínimo'}`,
       );
     }
 
@@ -111,6 +116,13 @@ export class Home implements OnInit {
     }
 
     this.carregarEstoque();
+    this.lists.carregarAtivas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.listasCarregando.set(false),
+      error: () => {
+        this.listasErro.set(true);
+        this.listasCarregando.set(false);
+      },
+    });
   }
 
   protected firstName(name: string): string {
@@ -148,18 +160,19 @@ export class Home implements OnInit {
     this.formAberto.set(false);
     this.itemEmEdicao.set(null);
 
-    this.pantry.resumo().subscribe({ error: () => {} });
+    this.carregarEstoque();
   }
 
-  /**
-   * Só busca se o resumo ainda não estiver em memória.
-   * A shell já pede o resumo ao entrar na área logada, então na prática
-   * esta chamada não sai: a home reaproveita o que já está no signal.
-   */
-  private carregarEstoque(): void {
-    if (this.pantry.summary()) return;
-
-    this.pantry.resumo().subscribe({ error: () => {} });
+  protected carregarEstoque(): void {
+    this.estoqueErro.set(false);
+    this.estoqueCarregando.set(true);
+    this.pantry.resumo().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.estoqueCarregando.set(false),
+      error: () => {
+        this.estoqueErro.set(true);
+        this.estoqueCarregando.set(false);
+      },
+    });
   }
 }
 

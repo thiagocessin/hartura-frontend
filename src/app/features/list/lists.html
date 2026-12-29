@@ -71,7 +71,6 @@
               </div>
               <button type="button" class="nova-x" (click)="fecharNova()" [disabled]="criando()" aria-label="Fechar">×</button>
             </header>
-
             <div class="nova-lista-body">
             @if (erroAcao()) {
               <div class="faixa faixa-erro" role="alert">
@@ -80,7 +79,6 @@
                 <button type="button" class="faixa-x" (click)="fecharErro()" aria-label="Fechar">×</button>
               </div>
             }
-
             <div class="nova-dados">
               <div class="field">
                 <label class="label" for="nova-nome">Nome da lista</label>
@@ -101,7 +99,6 @@
                 <p class="hint">@if (novoTipo() === 'ONE_OFF') { Para uma compra pontual, sem rotina automática. } @else { Depois de concluir, essa lista pode virar a base da próxima. }</p>
               </div>
             </div>
-
             <div class="novo-compositor">
               <div>
                 <span class="mini-label">Itens da lista</span>
@@ -122,8 +119,24 @@
                     @for (unidade of unidades; track unidade) { <option [value]="unidade">{{ unidade }}</option> }
                   </select>
                 </div>
-                <button type="submit" class="button">Adicionar</button>
+                <button type="submit" class="button" [disabled]="itemJaNaLista()">Adicionar</button>
               </form>
+
+              <!-- NOVO (Duplicado): item já está na lista -->
+              @if (itemJaNaLista()) {
+                <div class="faixa faixa-erro" role="alert">
+                  <span class="faixa-icone" aria-hidden="true">!</span>
+                  <p>Esse item já está na lista.</p>
+                </div>
+              }
+
+              <!-- NOVO (Estoque): aviso quando o nome digitado já existe no estoque -->
+              @if (itemNoEstoque(); as itemEstoque) {
+                <div class="faixa faixa-aviso aviso-estoque" role="status">
+                  <span class="faixa-icone" aria-hidden="true">i</span>
+                  <p>Você já tem <strong>{{ itemEstoque.name }}</strong> no estoque: {{ itemEstoque.quantity }} {{ itemEstoque.unit }}.</p>
+                </div>
+              }
 
               @if (novosItens().length > 0) {
                 <section class="itens-preview" aria-label="Itens planejados">
@@ -148,7 +161,6 @@
               }
             </div>
             </div>
-
             <footer class="nova-foot">
               <span>{{ novosItens().length }} {{ novosItens().length === 1 ? 'item pronto' : 'itens prontos' }}</span>
               <div><button type="button" class="button button-ghost" (click)="fecharNova()" [disabled]="criando()">Cancelar</button><button type="button" class="button" (click)="criar()" [disabled]="criando()">{{ criando() ? 'Criando…' : 'Criar lista' }}</button></div>
@@ -173,18 +185,15 @@
                 <span class="badge" [class.badge-verde]="lista.type !== 'ONE_OFF'">{{ rotuloTipo[lista.type] }}</span>
                 @if (primeira) { <span class="recent-tag">Em destaque</span> }
               </header>
-
               <h2>{{ lista.name }}</h2>
               <p class="lista-card-meta">{{ lista.items.length }} {{ lista.items.length === 1 ? 'item' : 'itens' }} · {{ contarMarcados(lista) }} comprados</p>
               @if (lista.createdAt) {
                 <p class="lista-data">Criada em {{ formatarData(lista.createdAt) }}</p>
               }
-
               <div class="progresso-info">
                 <div class="progresso"><span [style.width.%]="progresso(lista)"></span></div>
                 <span>{{ progressoInteiro(lista) }}%</span>
               </div>
-
               @if (lista.items.length > 0) {
                 <ul class="lista-preview">
                   @for (item of lista.items.slice(0, 3); track item.id) {
@@ -212,17 +221,6 @@
                   <button type="button" class="icon-btn excluir-btn" (click)="pedirExclusao(lista)" [attr.aria-label]="'Excluir ' + lista.name">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>
                   </button>
-
-                                    <!-- NOVO (WhatsApp): envia a lista em texto pelo WhatsApp -->
-                  <button
-                    type="button"
-                    class="button button-ghost"
-                    (click)="compartilharLista(lista)"
-                    [attr.aria-label]="'Compartilhar ' + lista.name + ' pelo WhatsApp'"
-                  >
-                    Compartilhar
-                  </button>
-                  
                   <button type="button" class="button acao-compras" (click)="irAsCompras(lista)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2h9.8L20 8H7"/><circle cx="10" cy="19" r="1"/><circle cx="17" cy="19" r="1"/></svg>
                     Ir às compras
@@ -231,7 +229,6 @@
               }
             </article>
           }
-
           <button type="button" class="nova-dashed" (click)="abrirNova()">
             <span aria-hidden="true">+</span>
             <b>Criar nova lista</b>
@@ -257,12 +254,7 @@
               <div class="hist-right">
                 <span class="badge">{{ rotuloTipo[lista.type] }}</span>
                 <strong>{{ formatarMoeda(lista.totalEstimated) }}</strong>
-                <button
-                  type="button"
-                  class="button button-ghost reativar-btn"
-                  (click)="reativar(lista)"
-                  [disabled]="reativandoId() === lista.id"
-                >
+                <button type="button" class="button button-ghost reativar-btn" (click)="reativar(lista)" [disabled]="reativandoId() === lista.id">
                   {{ reativandoId() === lista.id ? 'Reativando…' : 'Reativar' }}
                 </button>
               </div>

@@ -11,7 +11,7 @@ import {
   contarMarcados,
   progresso,
 } from '../list.model';
-import { mensagemDeErro } from '../../pantry/pantry.service';
+import { PantryService, mensagemDeErro } from '../../pantry/pantry.service'; // ALTERADO (Compra): inclui PantryService
 
 // NOVO ARQUIVO: modo compra. Acessado por /listas/:id/compras (rota no passo 9/12).
 // Itens marcados ficam riscados. Ao finalizar, o usuário escolhe se envia os
@@ -38,6 +38,7 @@ export class ListShop implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly lists = inject(ListService);
+  private readonly pantry = inject(PantryService); // NOVO (Compra): atualiza o estoque após a conclusão.
 
   /* Identificador vindo da URL. Preenchido em ngOnInit. */
   private listaId = '';
@@ -123,7 +124,6 @@ export class ListShop implements OnInit {
   /* ---------- Itens ---------- */
 
   /** Marca ou desmarca. O servidor devolve a lista inteira, já atualizada. */
-    /** Marca ou desmarca. O servidor devolve a lista inteira, já atualizada. */
   protected alternarItem(item: ListItem): void {
     if (this.somenteLeitura() || this.itemPendente()) return;
 
@@ -155,6 +155,7 @@ export class ListShop implements OnInit {
         },
       });
   }
+
   /* ---------- Finalização ---------- */
 
   protected abrirFinalizacao(): void {
@@ -203,6 +204,9 @@ export class ListShop implements OnInit {
 
     this.lists.concluir(this.listaId, enviar).subscribe({
       next: (resposta) => {
+        // NOVO (Compra): recarrega o estoque e os cards, para mostrar os itens recém-enviados.
+        if (enviar) this.pantry.atualizarAposCompra();
+
         if (!criar) {
           this.mostrarResultado(atual, resposta, comprados, enviar, null, '');
           return;

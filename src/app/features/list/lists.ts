@@ -9,7 +9,6 @@ import {
   of, // NOVO (Estoque)
   switchMap, // NOVO (Estoque)
 } from 'rxjs';
-
 import { ListService } from './list.service';
 import {
   LIST_TYPE_LABEL,
@@ -21,9 +20,8 @@ import {
   formatarMoeda,
   progresso,
 } from './list.model';
-import { PantryService, mensagemDeErro } from '../pantry/pantry.service'; // ALTERADO (Estoque): inclui PantryService
+import { PantryService, mensagemDeErro, normalizarNome } from '../pantry/pantry.service'; // ALTERADO (Duplicado): inclui normalizarNome
 import { PantryItem, UNIDADES_SUGERIDAS } from '../pantry/pantry.model'; // ALTERADO (Estoque): inclui PantryItem
-import { abrirWhatsApp, montarTextoLista } from './list-share'; // NOVO (WhatsApp)
 
 interface NovoItemLista {
   id: number;
@@ -42,6 +40,7 @@ export class Lists implements OnInit {
   private readonly lists = inject(ListService);
   private readonly router = inject(Router);
   private readonly pantry = inject(PantryService); // NOVO (Estoque)
+
   private proximoItemId = 0;
 
   /* NOVO (Estoque): item do estoque com o mesmo nome do que está sendo digitado. */
@@ -66,17 +65,16 @@ export class Lists implements OnInit {
   protected readonly progresso = progresso;
   protected readonly progressoInteiro = (lista: ShoppingList) =>
     Math.round(progresso(lista));
+
   protected readonly totalItens = computed(() =>
     this.ativas().reduce((total, lista) => total + lista.items.length, 0),
   );
 
   /* ---------- Feedback ---------- */
-
   protected readonly aviso = signal('');
   protected readonly erroAcao = signal('');
 
   /* ---------- Nova lista ---------- */
-
   protected readonly novaAberta = signal(false);
   protected readonly criando = signal(false);
   protected readonly novoNome = signal('');
@@ -87,13 +85,19 @@ export class Lists implements OnInit {
   protected readonly novoItemUnidade = signal('un');
   protected readonly unidades = UNIDADES_SUGERIDAS;
 
-  /* ---------- Exclusão ---------- */
+  // NOVO (Duplicado): verdadeiro quando o nome digitado já está nos itens planejados.
+  protected readonly itemJaNaLista = computed(() => {
+    const nome = this.novoItemNome().trim();
+    if (!nome) return false;
+    const alvo = normalizarNome(nome);
+    return this.novosItens().some((item) => normalizarNome(item.name) === alvo);
+  });
 
+  /* ---------- Exclusão ---------- */
   protected readonly confirmandoExclusaoId = signal<string | null>(null);
   protected readonly excluindoId = signal<string | null>(null);
 
   /* ---------- Histórico ---------- */
-
   protected readonly carregandoMais = signal(false);
   protected readonly paginaHistorico = signal(0);
   protected readonly reativandoId = signal<string | null>(null);
@@ -140,14 +144,6 @@ export class Lists implements OnInit {
     document.getElementById('historico')?.scrollIntoView({ behavior: 'smooth' });
   }
 
-  /* ---------- Compartilhamento (NOVO WhatsApp) ---------- */
-
-  // NOVO (WhatsApp): monta o texto da lista e abre o WhatsApp para escolher o contato.
-  protected compartilharLista(lista: ShoppingList): void {
-    this.erroAcao.set('');
-    abrirWhatsApp(montarTextoLista(lista));
-  }
-
   /* ---------- Exclusão ---------- */
 
   protected pedirExclusao(lista: ShoppingList): void {
@@ -158,13 +154,11 @@ export class Lists implements OnInit {
 
   protected cancelarExclusao(): void {
     if (this.excluindoId()) return;
-
     this.confirmandoExclusaoId.set(null);
   }
 
   protected excluirLista(lista: ShoppingList): void {
     if (this.excluindoId()) return;
-
     this.excluindoId.set(lista.id);
     this.erroAcao.set('');
 
@@ -199,7 +193,6 @@ export class Lists implements OnInit {
 
   protected fecharNova(): void {
     if (this.criando()) return;
-
     this.novaAberta.set(false);
   }
 
@@ -232,6 +225,7 @@ export class Lists implements OnInit {
 
   protected adicionarNovoItem(event?: Event): void {
     event?.preventDefault();
+
     const name = this.novoItemNome().trim();
     const quantity = Number(this.novoItemQtd().replace(',', '.'));
 
@@ -239,11 +233,13 @@ export class Lists implements OnInit {
       this.erroAcao.set('Informe o nome do item antes de adicioná-lo.');
       return;
     }
-
     if (!Number.isFinite(quantity) || quantity <= 0) {
       this.erroAcao.set('A quantidade do item precisa ser maior que zero.');
       return;
     }
+
+    // NOVO (Duplicado): não inclui o mesmo item duas vezes.
+    if (this.itemJaNaLista()) return;
 
     this.novosItens.update((itens) => [
       ...itens,
@@ -284,7 +280,6 @@ export class Lists implements OnInit {
     if (this.criando()) return;
 
     const nome = this.novoNome().trim();
-
     if (!nome) {
       this.erroAcao.set('Dê um nome à lista.');
       return;
@@ -319,6 +314,12 @@ export class Lists implements OnInit {
 
   /* ---------- Histórico ---------- */
 
+  /*
+   * ALTERADO: reativar move a MESMA lista de volta para as ativas, trocando o
+   * status no servidor. Antes criava uma cópia e deixava a concluída no
+   * histórico, o que duplicava a lista. Depois do sucesso, recarrega as
+   * ativas e o histórico, para a lista sair da seção de concluídas.
+   */
   protected reativar(lista: ShoppingList): void {
     if (this.reativandoId()) return;
 
@@ -326,39 +327,27 @@ export class Lists implements OnInit {
     this.aviso.set('');
     this.erroAcao.set('');
 
-    this.lists
-      .criar({
-        name: lista.name,
-        type: lista.type,
-        items: lista.items.map((item) => ({
-          name: item.name,
-          quantity: item.quantity,
-          unit: item.unit,
-          category: item.category,
-          notes: item.notes,
-        })),
-      })
-      .subscribe({
-        next: (nova) => {
-          this.reativandoId.set(null);
-          this.aviso.set(`"${nova.name}" foi reativada com ${nova.items.length} itens.`);
-          document.getElementById('listas-ativas')?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start',
-          });
-        },
-        error: (err) => {
-          this.reativandoId.set(null);
-          this.erroAcao.set(mensagemDeErro(err));
-        },
-      });
+    this.lists.atualizar(lista.id, { status: 'ACTIVE' }).subscribe({
+      next: () => {
+        this.reativandoId.set(null);
+        this.aviso.set(`"${lista.name}" foi reativada.`);
+        this.recarregarTudo();
+        document.getElementById('listas-ativas')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      },
+      error: (err) => {
+        this.reativandoId.set(null);
+        this.erroAcao.set(mensagemDeErro(err));
+      },
+    });
   }
 
   protected carregarMais(): void {
     if (this.carregandoMais() || !this.temMaisHistorico()) return;
 
     const proxima = this.paginaHistorico() + 1;
-
     this.carregandoMais.set(true);
 
     this.lists.carregarHistorico(proxima, true).subscribe({
@@ -385,7 +374,6 @@ export class Lists implements OnInit {
 
   private recarregarTudo(): void {
     this.paginaHistorico.set(0);
-
     this.lists.carregarTudo().subscribe({ error: () => {} });
   }
 }

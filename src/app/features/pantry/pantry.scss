@@ -49,7 +49,7 @@
 
 .skeleton {
   border-radius: 18px;
-  background: #e8ddcb;
+  background: #e8dfca;
   animation: pantry-pulse 1.2s ease-in-out infinite alternate;
 }
 
@@ -157,7 +157,7 @@
   padding: 12px;
   border: 1px solid var(--areia);
   border-radius: 18px;
-  background: #fffefa;
+  background: #fffdf7;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
@@ -187,7 +187,7 @@
 /* ALTERADO: era .stat-low. SUFFICIENT herda o âmbar do antigo LOW — é o mesmo
    estado, com nome novo. Nenhuma cor nova entra na escala. */
 .stat-sufficient strong {
-  color: #7a5314;
+  color: #3e5a34;
 }
 
 .stat-critical strong {
@@ -267,7 +267,7 @@
 
 .chip[aria-pressed='true'] .chip-count {
   background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  color: #fffdf7;
 }
 
 .limpar-filtros {
@@ -316,7 +316,7 @@
   padding: 14px 16px;
   border: 1px solid var(--areia);
   border-radius: 16px;
-  background: #fffefa;
+  background: #fffdf7;
   box-shadow: 0 6px 20px rgba(35, 77, 63, 0.04);
   transition:
     border-color 0.15s,
@@ -325,7 +325,7 @@
 
 /* Com 24 cards na tela, o hover ajuda a seguir a linha com o olho */
 .pantry-item:hover {
-  border-color: #ddd0ba;
+  border-color: #cbd6d1;
   box-shadow: 0 2px 6px rgba(34, 32, 28, 0.07);
 }
 
@@ -431,7 +431,7 @@
   overflow: visible;
   border: 1px solid var(--areia);
   border-radius: 10px;
-  background: #fffdf8;
+  background: #fffdf7;
 }
 
 /* Compensa a perda do overflow: hidden, para o fundo do hover não
@@ -529,7 +529,7 @@
 .tool-texto {
   padding: 0 10px;
   border-color: var(--areia);
-  background: #fffdf8;
+  background: #fffdf7;
   color: var(--grafite);
   font-size: 12px;
   font-weight: 600;
@@ -541,11 +541,11 @@
 }
 
 .tool-texto:hover {
-  border-color: #ddd0ba;
+  border-color: #cbd6d1;
 }
 
 .tool-danger:hover {
-  background: #fbeee8;
+  background: #f5e8dc;
   color: var(--terracota-texto);
 }
 
@@ -556,7 +556,7 @@
   width: 100%;
   min-height: 44px;
   margin-top: 12px;
-  border: 1px dashed #ddd0ba;
+  border: 1px dashed #cbd6d1;
   border-radius: 12px;
   background: transparent;
   color: var(--verde-broto-texto);
@@ -580,18 +580,18 @@
    estado novo; LOW é o legado, que ainda chega até a migração reescrever
    os documentos antigos. Mesmo tom nos dois. */
 .badge-ok {
-  background: #e4eedc;
+  background: #e3efd9;
   color: var(--verde-broto-texto);
 }
 
 .badge-low,
 .badge-sufficient {
-  background: #fbebcb;
-  color: #7a5314;
+  background: #f8ecd0;
+  color: #3e5a34;
 }
 
 .badge-critical {
-  background: #f6ddd3;
+  background: #f5e8dc;
   color: var(--terracota-texto);
 }
 
@@ -601,9 +601,9 @@
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid rgba(192, 91, 60, 0.45);
+  border: 1px solid rgba(132, 57, 31, 0.45);
   border-radius: 12px;
-  background: #fbeee8;
+  background: #f5e8dc;
 }
 
 .confirm p {
@@ -621,7 +621,7 @@
 /* Variantes com prefixo .button para vencer o .button:hover global */
 .button.button-ghost {
   border-color: var(--areia);
-  background: #fffdf8;
+  background: #fffdf7;
   color: var(--grafite);
 }
 
@@ -631,11 +631,11 @@
 
 .button.button-danger {
   background: var(--terracota);
-  color: #ffffff;
+  color: #fffdf7;
 }
 
 .button.button-danger:hover {
-  background: #a84a2f;
+  background: #7e3a1b;
 }
 
 /* ---------- Estado vazio ---------- */
@@ -737,5 +737,155 @@
 @media (min-width: 1200px) {
   .pantry-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Pantry inventory: make status and location scanning immediate. */
+.pantry-page {
+  padding-top: clamp(18px, 3vw, 34px);
+}
+
+.pantry-head {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.pantry-head::after {
+  content: none;
+}
+
+.pantry-head > div,
+.pantry-add {
+  position: relative;
+  z-index: 1;
+}
+
+.pantry-head h1 {
+  font-size: clamp(28px, 3vw, 40px);
+}
+
+.pantry-add {
+  border-color: var(--verde-broto-texto);
+  background: var(--verde-broto-texto);
+  color: #fffdf7;
+}
+
+.pantry-add:hover {
+  background: var(--verde-hartura);
+}
+
+.pantry-stats {
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.stat {
+  min-height: 92px;
+  justify-content: center;
+  padding: 16px;
+  border: 0;
+  border-radius: 19px;
+  background: var(--verde-claro);
+}
+
+.stat-sufficient {
+  background: var(--sol-claro);
+}
+
+.stat-critical {
+  background: #f5e8dc;
+}
+
+.stat strong {
+  font-size: clamp(28px, 5vw, 35px);
+}
+
+.pantry-search .input {
+  min-height: 52px;
+  padding-left: 17px;
+  border-radius: 16px;
+  background: #fffdf7;
+}
+
+.pantry-locais {
+  gap: 9px;
+  margin: 12px 0 18px;
+}
+
+.pantry-locais .chip {
+  border-color: #e4ddcd;
+  background: #fffdf7;
+}
+
+.pantry-locais .chip[aria-pressed='true'] {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+  color: #fff;
+}
+
+.pantry-item {
+  gap: 10px;
+  padding: 17px 18px;
+  border-color: #e8dfca;
+  border-radius: 19px;
+  background: #fffdf7;
+  box-shadow: 0 4px 16px rgba(71, 79, 58, 0.035);
+}
+
+.pantry-item:hover {
+  border-color: #b7c8aa;
+  box-shadow: 0 7px 20px rgba(71, 79, 58, 0.075);
+}
+
+.badge-ok {
+  background: var(--verde-claro);
+  color: var(--verde-broto-texto);
+}
+
+.badge-sufficient {
+  background: var(--sol-claro);
+  color: #3e5a34;
+}
+
+.badge-critical {
+  background: var(--tomate-claro);
+  color: var(--terracota-texto);
+}
+
+.step {
+  border-color: #e8dfca;
+  background: #f7f2e6;
+}
+
+.tool-texto {
+  border-color: #d7e3d1;
+  background: var(--verde-claro);
+  color: var(--verde-broto-texto);
+}
+
+.load-more {
+  border-color: #b8c9ae;
+  border-radius: 15px;
+  color: var(--verde-broto-texto);
+}
+
+@media (max-width: 639px) {
+  .pantry-head {
+    align-items: flex-start;
+    padding: 0;
+  }
+
+  .stat {
+    min-height: 76px;
+    padding: 11px 9px;
+  }
+
+  .pantry-item {
+    padding: 15px 13px;
   }
 }
