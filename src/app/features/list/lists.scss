@@ -196,15 +196,6 @@
   gap: 20px;
 }
 
-.lista-card,
-.hist-card,
-.lista-vazia {
-  border: 1px solid rgba(38, 51, 45, .05);
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: var(--shadow-soft);
-}
-
 .lista-card {
   position: relative;
   display: flex;
@@ -956,28 +947,5 @@
   .lista-card-acoes .acao-compras svg {
     width: 20px;
     height: 20px;
-  }
-}
-
-@media (min-width: 768px) {
-  .lista-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 639px) {
-  .hist-card {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .hist-left {
-    min-width: calc(100% - 50px);
-  }
-
-  .hist-right {
-    width: 100%;
-    justify-content: space-between;
-    padding-left: 46px;
   }
 }

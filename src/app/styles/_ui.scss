@@ -8,6 +8,36 @@ a {
   text-decoration: none;
 }
 
+.lists-page :where(.lista-card, .hist-card, .lista-vazia) {
+  border: 1px solid rgba(38, 51, 45, .05);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+}
+
+@media (min-width: 768px) {
+  .lists-page .lista-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .lists-page .hist-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .lists-page .hist-left {
+    min-width: calc(100% - 50px);
+  }
+
+  .lists-page .hist-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 46px;
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
