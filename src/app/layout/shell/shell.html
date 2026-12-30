@@ -60,7 +60,10 @@
       <span class="brand-symbol small" aria-hidden="true">
         H
       </span>
-      <span>Hartura</span>
+      <span class="mobile-brand-copy">
+        <strong>Hartura</strong>
+        <small>Sua casa em dia</small>
+      </span>
     </a>
 
     <!-- NOVO: o .rail nasce com display:none e só aparece em 1024px, então
@@ -90,6 +93,7 @@
   @for (item of nav; track item.path) {
     <a
       class="nav-btn"
+      [class.nav-listas]="item.path === '/listas'"
       [routerLink]="item.path"
       routerLinkActive="active"
       [routerLinkActiveOptions]="{ exact: item.path !== '/listas' }"

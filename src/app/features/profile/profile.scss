@@ -390,3 +390,55 @@
     width: 100%;
   }
 }
+
+.account-card,
+.pending-card,
+.household-card,
+.invite-box {
+  border: 1px solid rgba(38, 51, 45, .05);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+}
+
+.account-card {
+  background: var(--verde-claro);
+}
+
+.account-card h2,
+.section-head h2,
+.invite-box h3 {
+  font-family: var(--sans);
+  font-weight: 750;
+}
+
+.invite-box,
+.pending-card {
+  padding: 20px;
+}
+
+.invite-box {
+  background: #fafbf9;
+}
+
+.pending-card {
+  background: var(--sol-claro);
+}
+
+.avatar,
+.member-avatar {
+  background: #dcefe4;
+  color: var(--verde-hartura);
+}
+
+.feedback {
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+}
+
+.invite-email-row .button,
+.invite-actions .button:last-child {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+  color: #fff;
+}

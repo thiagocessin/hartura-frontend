@@ -231,3 +231,47 @@
     border-radius: 28px;
   }
 }
+
+.form-overlay {
+  background: rgba(26, 38, 31, .58);
+}
+
+.form-sheet {
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .2);
+}
+
+.form-head h2 {
+  font-family: var(--sans);
+  font-size: 1.7rem;
+  font-weight: 750;
+}
+
+.form-close {
+  background: var(--surface-muted);
+  color: var(--grafite-suave);
+}
+
+.form-preview {
+  border-color: var(--line);
+  border-radius: 16px;
+  background: #f8fbf9;
+}
+
+.button.form-salvar {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+  color: #fff;
+}
+
+.form-foot {
+  background: #fff;
+}
+
+@media (min-width: 640px) {
+  .form-sheet {
+    border-radius: 24px;
+  }
+}

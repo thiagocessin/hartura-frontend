@@ -20,7 +20,7 @@
           <span class="welcome-chip"><strong>{{ listasAtivas().length }}</strong> {{ listasAtivas().length === 1 ? 'lista ativa' : 'listas ativas' }}</span>
         </div>
       </div>
-      <span class="welcome-icon" aria-hidden="true">✦</span>
+      <span class="welcome-icon" aria-hidden="true">{{ firstName(profile.name).charAt(0).toUpperCase() }}</span>
     </header>
 
     <app-pantry-question />
@@ -43,16 +43,30 @@
           </div>
           <span class="stock-icon" aria-hidden="true">▦</span>
         </div>
-        <div class="stock-counters">
-          <div class="stock-counter"><strong>{{ estoquePronto() ? emDia() : '—' }}</strong><span>Em dia</span></div>
-          <div class="stock-counter"><strong>{{ estoquePronto() ? suficiente() : '—' }}</strong><span>Suficiente</span></div>
-          <div class="stock-counter"><strong>{{ estoquePronto() ? criticos() : '—' }}</strong><span>Crítico</span></div>
-        </div>
         @if (estoquePronto()) {
-          <div class="stock-bar" role="img" aria-label="Proporção de status do estoque">
-            <span class="bar-ok" [style.width.%]="segments().ok"></span>
-            <span class="bar-sufficient" [style.width.%]="segments().sufficient"></span>
-            <span class="bar-critical" [style.width.%]="segments().critical"></span>
+          <div
+            class="stock-chart"
+            role="img"
+            aria-label="Proporção de status do estoque"
+            [style.--stock-ok]="segments().ok + '%'"
+            [style.--stock-sufficient]="segments().sufficient + '%'"
+            [style.--stock-critical]="segments().critical + '%'"
+          >
+            <div class="stock-donut">
+              <div class="donut-center">
+                <strong>{{ total() }}</strong>
+                <span>{{ total() === 1 ? 'item' : 'itens' }}</span>
+                <small>no estoque</small>
+              </div>
+              <span class="bar-ok" aria-hidden="true"></span>
+              <span class="bar-sufficient bar-low" aria-hidden="true"></span>
+              <span class="bar-critical" aria-hidden="true"></span>
+            </div>
+            <div class="stock-counters" aria-label="Legenda do estoque">
+              <div class="stock-counter"><i aria-hidden="true"></i><strong>{{ emDia() }}</strong><span>Em dia</span></div>
+              <div class="stock-counter"><i aria-hidden="true"></i><strong>{{ suficiente() }}</strong><span>Suficiente</span></div>
+              <div class="stock-counter"><i aria-hidden="true"></i><strong>{{ criticos() }}</strong><span>Crítico</span></div>
+            </div>
           </div>
           <p class="stock-note">
             @if (attention() > 0) { {{ alertText() }} }

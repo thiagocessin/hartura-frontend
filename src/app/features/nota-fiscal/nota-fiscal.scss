@@ -485,3 +485,71 @@
   font-size: 14px;
   color: var(--grafite-suave);
 }
+
+.pagina {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 20px 16px 112px;
+  background: var(--creme);
+}
+
+.cabeca h1,
+.loja-total strong,
+.sucesso h1 {
+  font-family: var(--sans);
+  font-weight: 750;
+}
+
+.camera {
+  border-radius: 24px;
+  box-shadow: var(--shadow-soft);
+}
+
+.botao {
+  min-height: 48px;
+  border-radius: 14px;
+}
+
+.botao.principal {
+  background: var(--verde-hartura);
+  color: #fff;
+}
+
+.botao.claro,
+.dica,
+.loja,
+.item {
+  border-color: rgba(38, 51, 45, .06);
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+}
+
+.dica,
+.loja,
+.item,
+.nota-camera {
+  border-radius: 20px;
+}
+
+.campo input {
+  min-height: 46px;
+  border-color: transparent;
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+
+.chip {
+  min-height: 44px;
+  border-color: transparent;
+  background: #fff;
+}
+
+.item.marcado {
+  border-color: transparent;
+  background: var(--verde-claro);
+}
+
+.rodape {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--creme) 82%, rgba(250, 248, 244, 0));
+}

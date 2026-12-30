@@ -516,3 +516,91 @@
   .lista-card-acoes .acao-compras { flex-basis: 100%; }
   .lista-card h2 { font-size: 20px; }
 }
+
+.lista-card,
+.hist-card,
+.lista-vazia {
+  border: 1px solid rgba(38, 51, 45, .05);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+}
+
+.lista-simbolo {
+  display: none;
+}
+
+.lista-card {
+  min-height: 320px;
+  gap: 12px;
+}
+
+.lista-card h2 {
+  font-family: var(--sans);
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.lista-preview li {
+  border-bottom-color: #efede8;
+}
+
+.lista-preview li.riscado b {
+  color: #9a9f9b;
+}
+
+.progresso {
+  height: 6px;
+  background: #e9ede8;
+}
+
+.progresso span {
+  background: var(--status-ok);
+}
+
+.acao-compras,
+.head-acoes .button:not(.button-ghost) {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+  color: #fff;
+}
+
+.nova-dashed {
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+}
+
+.nova-lista-sheet {
+  background: #fff;
+}
+
+.head-resumo {
+  border-top-color: var(--line);
+}
+
+.head-resumo strong,
+.secao-head h2,
+.hist-head h2 {
+  font-family: var(--sans);
+  font-weight: 750;
+}
+
+.faixa {
+  border-radius: 16px;
+  background: var(--verde-claro);
+}
+
+.faixa-erro {
+  background: var(--tomate-claro);
+}
+
+.hist-icone {
+  background: var(--verde-claro);
+}
+
+@media (min-width: 768px) {
+  .lista-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

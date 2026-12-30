@@ -126,12 +126,20 @@
     <!-- Finalização -->
     @if (!somenteLeitura()) {
       <footer class="shop-foot">
+        <button type="button" class="button button-ghost voltar-listas" (click)="voltar()">
+          Voltar às listas
+        </button>
         <button
           type="button"
           class="button finalizar"
           (click)="abrirFinalizacao()"
           [disabled]="!podeFinalizar()"
         >
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 4h2l2.4 10.2h9.8L20 8H7" />
+            <circle cx="10" cy="19" r="1.5" />
+            <circle cx="17" cy="19" r="1.5" />
+          </svg>
           Finalizar compra
         </button>
       </footer>
