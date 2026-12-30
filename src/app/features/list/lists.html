@@ -128,6 +128,7 @@
                 </div>
                 <button type="button" class="nova-x" (click)="fecharNova()" [disabled]="criando()" aria-label="Fechar">×</button>
               </header>
+
               <div class="nova-lista-body">
                 @if (erroAcao()) {
                   <div class="faixa faixa-erro" role="alert">
@@ -136,6 +137,7 @@
                     <button type="button" class="faixa-x" (click)="fecharErro()" aria-label="Fechar">×</button>
                   </div>
                 }
+
                 <div class="nova-dados">
                   <div class="field">
                     <label class="label" for="nova-nome">Nome da lista</label>
@@ -160,46 +162,133 @@
                 <div class="novo-compositor">
                   <div>
                     <span class="mini-label">Itens da lista</span>
-                    <h3>Adicione agora ou continue depois</h3>
+                    <h3>Adicione os itens</h3>
                   </div>
-                  <form class="novo-item-form" (submit)="adicionarNovoItem($event)">
-                    <div class="field">
-                      <label class="label" for="novo-lista-item">Item</label>
-                      <input id="novo-lista-item" class="input" [value]="novoItemNome()" (input)="aoDigitarNovoItem('nome', $event)" placeholder="Ex.: Leite" autocomplete="off" maxlength="60" />
-                    </div>
-                    <div class="field">
-                      <label class="label" for="novo-lista-qtd">Qtd.</label>
-                      <input id="novo-lista-qtd" class="input" type="text" inputmode="decimal" [value]="novoItemQtd()" (input)="aoDigitarNovoItem('qtd', $event)" />
-                    </div>
-                    <div class="field">
-                      <label class="label" for="novo-lista-un">Unidade</label>
-                      <select id="novo-lista-un" class="input" [value]="novoItemUnidade()" (change)="aoDigitarNovoItem('unidade', $event)">
-                        @for (unidade of unidades; track unidade) { <option [value]="unidade">{{ unidade }}</option> }
-                      </select>
-                    </div>
-                    <button type="submit" class="button" [disabled]="itemJaNaLista()">Adicionar</button>
-                  </form>
 
-                  @if (itemJaNaLista()) {
-                    <div class="faixa faixa-erro" role="alert">
-                      <span class="faixa-icone" aria-hidden="true">!</span>
-                      <p>Esse item já está na lista.</p>
+                  <!-- Abas de entrada: texto livre ou um por um -->
+                  <nav class="modo-abas" role="tablist" aria-label="Forma de adicionar itens">
+                    <button
+                      type="button"
+                      class="modo-aba"
+                      role="tab"
+                      id="modo-texto"
+                      [attr.aria-selected]="modoEntrada() === 'texto'"
+                      [class.ativa]="modoEntrada() === 'texto'"
+                      (click)="mudarModo('texto')"
+                    >
+                      Escrever
+                    </button>
+                    <button
+                      type="button"
+                      class="modo-aba"
+                      role="tab"
+                      id="modo-item"
+                      [attr.aria-selected]="modoEntrada() === 'item'"
+                      [class.ativa]="modoEntrada() === 'item'"
+                      (click)="mudarModo('item')"
+                    >
+                      Um por um
+                    </button>
+                  </nav>
+
+                  @if (modoEntrada() === 'texto') {
+                    <!-- Itens sugeridos acima do campo -->
+                    @if (frequentes().length > 0) {
+                      <div class="frequentes" aria-label="Itens frequentes">
+                        <span class="mini-label">Frequentes</span>
+                        <div class="frequentes-chips">
+                          @for (freq of frequentes(); track freq.name) {
+                            <button type="button" class="chip" (click)="adicionarRapido(freq)">{{ freq.name }}</button>
+                          }
+                        </div>
+                      </div>
+                    }
+
+                    <!-- Campo de escrita livre: Enter quebra linha; seta adiciona -->
+                    <div class="composer-caixa">
+                      <div class="composer-ghost" aria-hidden="true">
+                        <div class="ghost-conteudo" [style.transform]="'translateY(-' + scrollTexto() + 'px)'">
+                          <span>{{ itensTexto() }}</span><span class="ghost-sufixo" (click)="aceitarSugestao()">{{ sufixoPalavra() }}</span>
+                        </div>
+                      </div>
+
+                      <textarea
+                        id="nova-itens"
+                        class="input textarea"
+                        rows="4"
+                        [value]="itensTexto()"
+                        (input)="aoDigitarItens($event)"
+                        (scroll)="aoRolarTexto($event)"
+                        (keyup)="aoMoverCaret($event)"
+                        (click)="aoMoverCaret($event)"
+                        (keydown)="aoTeclar($event)"
+                        lang="pt-BR"
+                        spellcheck="true"
+                        autocapitalize="sentences"
+                        autocomplete="off"
+                        placeholder="2 leite&#10;arroz 5 kg&#10;banana"
+                      ></textarea>
+
+                      <button
+                        type="button"
+                        class="composer-enviar"
+                        (click)="confirmarTexto()"
+                        [disabled]="!itensTexto().trim()"
+                        aria-label="Adicionar itens"
+                        title="Adicionar itens"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 19V5M5 12l7-7 7 7" />
+                        </svg>
+                      </button>
                     </div>
-                  }
-                  @if (itemNoEstoque(); as itemEstoque) {
-                    <div class="faixa faixa-aviso aviso-estoque" role="status">
-                      <span class="faixa-icone" aria-hidden="true">i</span>
-                      <p>Você já tem <strong>{{ itemEstoque.name }}</strong> no estoque: {{ itemEstoque.quantity }} {{ itemEstoque.unit }}.</p>
-                    </div>
+                    <p class="hint">Enter quebra a linha. Toque na seta para adicionar — ou cole várias linhas de uma vez.</p>
+                  } @else {
+                    <!-- Modo um por um: formulário item a item -->
+                    <form class="novo-item-form" (submit)="adicionarNovoItem($event)">
+                      <div class="field">
+                        <label class="label" for="novo-lista-item">Item</label>
+                        <input id="novo-lista-item" class="input" [value]="novoItemNome()" (input)="aoDigitarNovoItem('nome', $event)" placeholder="Ex.: Leite" autocomplete="off" maxlength="60" />
+                      </div>
+                      <div class="field">
+                        <label class="label" for="novo-lista-qtd">Qtd.</label>
+                        <input id="novo-lista-qtd" class="input" type="text" inputmode="decimal" [value]="novoItemQtd()" (input)="aoDigitarNovoItem('qtd', $event)" />
+                      </div>
+                      <div class="field">
+                        <label class="label" for="novo-lista-un">Unidade</label>
+                        <select id="novo-lista-un" class="input" [value]="novoItemUnidade()" (change)="aoDigitarNovoItem('unidade', $event)">
+                          @for (unidade of unidades; track unidade) { <option [value]="unidade">{{ unidade }}</option> }
+                        </select>
+                      </div>
+                      <button type="submit" class="button" [disabled]="itemJaNaLista()">Adicionar</button>
+                    </form>
+
+                    @if (itemJaNaLista()) {
+                      <div class="faixa faixa-erro" role="alert">
+                        <span class="faixa-icone" aria-hidden="true">!</span>
+                        <p>Esse item já está na lista.</p>
+                      </div>
+                    }
+                    @if (itemNoEstoque(); as itemEstoque) {
+                      <div class="faixa faixa-aviso aviso-estoque" role="status">
+                        <span class="faixa-icone" aria-hidden="true">i</span>
+                        <p>Você já tem <strong>{{ itemEstoque.name }}</strong> no estoque: {{ itemEstoque.quantity }} {{ itemEstoque.unit }}.</p>
+                      </div>
+                    }
                   }
 
+                  <!-- Prévia: um item abaixo do outro (vale para os dois modos) -->
                   @if (novosItens().length > 0) {
                     <section class="itens-preview" aria-label="Itens planejados">
                       <header><div><span class="mini-label">Sua lista</span><h3>Itens planejados</h3></div><b>{{ novosItens().length }}</b></header>
                       <ul class="novos-itens">
-                        @for (item of novosItens(); track item.id; let i = $index) {
+                        @for (item of novosItens(); track item.id) {
                           <li>
-                            <span class="novo-item-numero">{{ i + 1 }}</span>
+                            <span class="novo-item-icone" aria-hidden="true">
+                              <svg viewBox="0 0 24 24">
+                                <use [attr.href]="'#pi-' + iconeDoItem({ category: categoriaDoItem(item.name) })"></use>
+                              </svg>
+                            </span>
                             <div class="novo-item-texto"><strong>{{ item.name }}</strong><span>{{ item.quantity }} {{ item.unit }}</span></div>
                             <div class="novo-item-qtd">
                               <button type="button" (click)="alterarQuantidadeNovoItem(item.id, -1)" [disabled]="item.quantity <= 0.1" aria-label="Diminuir quantidade">−</button>
@@ -216,6 +305,7 @@
                   }
                 </div>
               </div>
+
               <footer class="nova-foot">
                 <span>{{ novosItens().length }} {{ novosItens().length === 1 ? 'item pronto' : 'itens prontos' }}</span>
                 <div><button type="button" class="button button-ghost" (click)="fecharNova()" [disabled]="criando()">Cancelar</button><button type="button" class="button" (click)="criar()" [disabled]="criando()">{{ criando() ? 'Criando…' : 'Criar lista' }}</button></div>

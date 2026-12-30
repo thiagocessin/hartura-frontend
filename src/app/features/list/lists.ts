@@ -1,13 +1,13 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop'; // NOVO (Estoque)
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  Subject, // NOVO (Estoque)
-  catchError, // NOVO (Estoque)
-  debounceTime, // NOVO (Estoque)
-  distinctUntilChanged, // NOVO (Estoque)
-  of, // NOVO (Estoque)
-  switchMap, // NOVO (Estoque)
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  of,
+  switchMap,
 } from 'rxjs';
 import { ListService } from './list.service';
 import {
@@ -20,15 +20,33 @@ import {
   formatarMoeda,
   progresso,
 } from './list.model';
-import { PantryService, mensagemDeErro, normalizarNome } from '../pantry/pantry.service'; // ALTERADO (Duplicado): inclui normalizarNome
-import { PantryItem, UNIDADES_SUGERIDAS } from '../pantry/pantry.model'; // ALTERADO (Estoque): inclui PantryItem
+import { PantryService, mensagemDeErro } from '../pantry/pantry.service';
+import { PantryItem, UNIDADES_SUGERIDAS } from '../pantry/pantry.model';
 import { iconeDoItem } from '../pantry/pantry-icon';
+import { interpretarItens } from './list-parser';
 
 interface NovoItemLista {
   id: number;
   name: string;
   quantity: number;
   unit: string;
+}
+
+interface CandidatoItem {
+  name: string;
+  unit: string;
+  category: string;
+  peso: number;
+}
+
+/** Compara nomes sem acento, sem maiúscula e sem espaço extra. */
+function chave(valor: string): string {
+  return (valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
 }
 
 @Component({
@@ -41,13 +59,9 @@ export class Lists implements OnInit {
   private readonly lists = inject(ListService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly pantry = inject(PantryService); // NOVO (Estoque)
+  private readonly pantry = inject(PantryService);
 
   private proximoItemId = 0;
-
-  /* NOVO (Estoque): item do estoque com o mesmo nome do que está sendo digitado. */
-  protected readonly itemNoEstoque = signal<PantryItem | null>(null);
-  private readonly buscaEstoque$ = new Subject<string>(); // NOVO (Estoque)
 
   /* Estado direto do service. */
   protected readonly ativas = this.lists.ativas;
@@ -90,18 +104,21 @@ export class Lists implements OnInit {
   protected readonly novoNome = signal('');
   protected readonly novoTipo = signal<ListType>('WEEKLY');
   protected readonly novosItens = signal<NovoItemLista[]>([]);
+
+  /* Forma de adicionar itens: texto livre ("Escrever") ou um por um */
+  protected readonly modoEntrada = signal<'texto' | 'item'>('texto');
+
+  /* Modo texto livre */
+  protected readonly itensTexto = signal('');
+  protected readonly scrollTexto = signal(0);
+
+  /* Modo um por um */
   protected readonly novoItemNome = signal('');
   protected readonly novoItemQtd = signal('1');
   protected readonly novoItemUnidade = signal('un');
   protected readonly unidades = UNIDADES_SUGERIDAS;
-
-  // NOVO (Duplicado): verdadeiro quando o nome digitado já está nos itens planejados.
-  protected readonly itemJaNaLista = computed(() => {
-    const nome = this.novoItemNome().trim();
-    if (!nome) return false;
-    const alvo = normalizarNome(nome);
-    return this.novosItens().some((item) => normalizarNome(item.name) === alvo);
-  });
+  protected readonly itemNoEstoque = signal<PantryItem | null>(null);
+  private readonly buscaEstoque$ = new Subject<string>();
 
   /* ---------- Exclusão ---------- */
   protected readonly confirmandoExclusaoId = signal<string | null>(null);
@@ -120,8 +137,103 @@ export class Lists implements OnInit {
     () => this.lists.carregado() && this.ativas().length === 0,
   );
 
-  // NOVO (Estoque): busca no estoque com espera de 300 ms entre as teclas.
+  /* ---------- Candidatos (autocomplete inline e "Frequentes") ----------
+     Sai só do que já existe: itens da despensa (com o peso de compra)
+     e itens de listas anteriores. Nada é inventado. */
+  private readonly candidatos = computed<CandidatoItem[]>(() => {
+    const mapa = new Map<string, CandidatoItem>();
+
+    const registrar = (
+      name: string,
+      unit: string | undefined,
+      category: string | undefined,
+      peso: number,
+    ) => {
+      const nome = (name ?? '').trim();
+      if (!nome) return;
+
+      const id = chave(nome);
+      const atual = mapa.get(id);
+
+      if (atual) {
+        atual.peso += peso;
+        if (!atual.category && category) atual.category = category;
+        if (atual.unit === 'un' && unit) atual.unit = unit;
+        return;
+      }
+
+      mapa.set(id, {
+        name: nome,
+        unit: unit || 'un',
+        category: category || '',
+        peso,
+      });
+    };
+
+    for (const item of this.pantry.items?.() ?? []) {
+      registrar(item.name, item.unit, item.category, 1 + (item.purchaseCount ?? 0));
+    }
+
+    for (const lista of [...this.ativas(), ...this.historico()]) {
+      for (const item of lista.items) {
+        registrar(item.name, item.unit, undefined, 1);
+      }
+    }
+
+    return [...mapa.values()].sort(
+      (a, b) => b.peso - a.peso || a.name.localeCompare(b.name),
+    );
+  });
+
+  /** Os mais usados, fora os que já estão na lista. Ficam acima do campo. */
+  protected readonly frequentes = computed(() =>
+    this.candidatos()
+      .filter((c) => !this.jaNaLista(c.name))
+      .slice(0, 6),
+  );
+
+  /* ---------- Autocomplete inline (estilo WhatsApp) ---------- */
+
+  /** true quando o cursor está no fim do texto (só aí o sufixo é mostrado). */
+  private readonly caretNoFim = signal(true);
+
+  /**
+   * Sufixo que aparece em cinza depois da palavra sendo digitada.
+   * Ex.: texto termina em "lei" e existe "Leite" -> devolve "te".
+   * Nunca altera o texto: se a pessoa continuar digitando, é recalculado.
+   */
+  protected readonly sufixoPalavra = computed(() => {
+    if (!this.caretNoFim()) return '';
+
+    const texto = this.itensTexto();
+    const linhas = texto.split('\n');
+    const linha = linhas[linhas.length - 1] ?? '';
+
+    const palavra = linha.match(/[A-Za-zÀ-ÿ]+$/)?.[0] ?? '';
+    if (palavra.length < 2) return '';
+
+    const alvo = chave(palavra);
+
+    const achado = this.candidatos().find((c) => {
+      const nome = chave(c.name);
+      return nome.startsWith(alvo) && nome.length > alvo.length;
+    });
+
+    if (!achado) return '';
+
+    return achado.name.slice(palavra.length);
+  });
+
+  /** Verdadeiro quando o item digitado no modo "um por um" já está na lista. */
+  protected readonly itemJaNaLista = computed(() => {
+    const nome = this.novoItemNome().trim();
+    if (!nome) return false;
+    const alvo = chave(nome);
+    return this.novosItens().some((item) => chave(item.name) === alvo);
+  });
+
   constructor() {
+    /* Busca no estoque ao digitar o nome do item (modo um por um). */
     this.buscaEstoque$
       .pipe(
         debounceTime(300),
@@ -205,16 +317,25 @@ export class Lists implements OnInit {
     this.novoNome.set('');
     this.novoTipo.set('WEEKLY');
     this.novosItens.set([]);
+    this.modoEntrada.set('texto');
+    this.itensTexto.set('');
+    this.scrollTexto.set(0);
+    this.caretNoFim.set(true);
     this.novoItemNome.set('');
     this.novoItemQtd.set('1');
     this.novoItemUnidade.set('un');
-    this.itemNoEstoque.set(null); // NOVO (Estoque)
+    this.itemNoEstoque.set(null);
     this.novaAberta.set(true);
   }
 
   protected fecharNova(): void {
     if (this.criando()) return;
     this.novaAberta.set(false);
+  }
+
+  protected mudarModo(modo: 'texto' | 'item'): void {
+    this.erroAcao.set('');
+    this.modoEntrada.set(modo);
   }
 
   protected aoDigitarNome(event: Event): void {
@@ -229,7 +350,55 @@ export class Lists implements OnInit {
     this.novoNome.set(nome);
   }
 
-  // ALTERADO (Estoque): dispara a busca no estoque ao digitar o nome do item.
+  /* ---------- Composer: texto livre -> itens ---------- */
+
+  protected aoDigitarItens(event: Event): void {
+    const campo = event.target as HTMLTextAreaElement;
+    this.itensTexto.set(campo.value);
+    this.caretNoFim.set(campo.selectionStart === campo.value.length);
+  }
+
+  protected aoMoverCaret(event: Event): void {
+    const campo = event.target as HTMLTextAreaElement;
+    this.caretNoFim.set(campo.selectionStart === campo.value.length);
+  }
+
+  protected aoRolarTexto(event: Event): void {
+    const campo = event.target as HTMLTextAreaElement;
+    this.scrollTexto.set(campo.scrollTop);
+  }
+
+  /** Tab aceita o sufixo em cinza, como um "toque no teclado". */
+  protected aoTeclar(event: KeyboardEvent): void {
+    if (event.key === 'Tab' && this.sufixoPalavra()) {
+      event.preventDefault();
+      this.aceitarSugestao();
+    }
+  }
+
+  /** Completa a palavra com o sufixo em cinza. */
+  protected aceitarSugestao(): void {
+    const sufixo = this.sufixoPalavra();
+    if (!sufixo) return;
+    this.itensTexto.set(this.itensTexto() + sufixo);
+    this.caretNoFim.set(true);
+  }
+
+  /** Botão seta: converte o texto digitado em itens e limpa o campo. */
+  protected confirmarTexto(): void {
+    this.adicionarTexto(this.itensTexto());
+    this.itensTexto.set('');
+    this.scrollTexto.set(0);
+    this.caretNoFim.set(true);
+  }
+
+  /** Chip "Frequentes": adiciona o item com 1 unidade. */
+  protected adicionarRapido(candidato: CandidatoItem): void {
+    this.adicionarTexto(`${candidato.name} 1 ${candidato.unit}`);
+  }
+
+  /* ---------- Modo um por um ---------- */
+
   protected aoDigitarNovoItem(
     campo: 'nome' | 'qtd' | 'unidade',
     event: Event,
@@ -238,7 +407,7 @@ export class Lists implements OnInit {
 
     if (campo === 'nome') {
       this.novoItemNome.set(valor);
-      this.buscaEstoque$.next(valor); // NOVO (Estoque)
+      this.buscaEstoque$.next(valor);
     }
     if (campo === 'qtd') this.novoItemQtd.set(valor);
     if (campo === 'unidade') this.novoItemUnidade.set(valor);
@@ -258,8 +427,6 @@ export class Lists implements OnInit {
       this.erroAcao.set('A quantidade do item precisa ser maior que zero.');
       return;
     }
-
-    // NOVO (Duplicado): não inclui o mesmo item duas vezes.
     if (this.itemJaNaLista()) return;
 
     this.novosItens.update((itens) => [
@@ -273,8 +440,14 @@ export class Lists implements OnInit {
     ]);
     this.novoItemNome.set('');
     this.novoItemQtd.set('1');
-    this.itemNoEstoque.set(null); // NOVO (Estoque)
+    this.itemNoEstoque.set(null);
     this.erroAcao.set('');
+  }
+
+  /** Categoria do item (para o ícone), buscada nos candidatos. */
+  protected categoriaDoItem(name: string): string {
+    const alvo = chave(name);
+    return this.candidatos().find((c) => chave(c.name) === alvo)?.category ?? '';
   }
 
   protected removerNovoItem(id: number): void {
@@ -299,6 +472,9 @@ export class Lists implements OnInit {
 
   protected criar(): void {
     if (this.criando()) return;
+
+    /* Converte o que ainda estiver escrito no campo antes de criar. */
+    this.confirmarTexto();
 
     const nome = this.novoNome().trim();
     if (!nome) {
@@ -335,12 +511,6 @@ export class Lists implements OnInit {
 
   /* ---------- Histórico ---------- */
 
-  /*
-   * ALTERADO: reativar move a MESMA lista de volta para as ativas, trocando o
-   * status no servidor. Antes criava uma cópia e deixava a concluída no
-   * histórico, o que duplicava a lista. Depois do sucesso, recarrega as
-   * ativas e o histórico, para a lista sair da seção de concluídas.
-   */
   protected reativar(lista: ShoppingList): void {
     if (this.reativandoId()) return;
     this.reativandoId.set(lista.id);
@@ -392,10 +562,6 @@ export class Lists implements OnInit {
 
   /* ---------- Compartilhar ---------- */
 
-  /**
-   * Envia a lista em texto pelo WhatsApp. Abre o WhatsApp com a mensagem
-   * pronta, e o usuário escolhe o contato ou grupo.
-   */
   protected compartilharLista(lista: ShoppingList): void {
     const linhas: string[] = [`*${lista.name}*`];
 
@@ -415,6 +581,47 @@ export class Lists implements OnInit {
   }
 
   /* ---------- Privados ---------- */
+
+  /** Interpreta o texto e funde nos itens já planejados (soma quando a unidade bate). */
+  private adicionarTexto(texto: string): void {
+    const interpretados = interpretarItens(texto);
+    if (interpretados.length === 0) return;
+
+    this.novosItens.update((itens) => {
+      const lista = [...itens];
+
+      for (const novo of interpretados) {
+        const indice = lista.findIndex((i) => chave(i.name) === chave(novo.name));
+
+        if (indice >= 0) {
+          const atual = lista[indice];
+          if (atual.unit === novo.unit) {
+            lista[indice] = {
+              ...atual,
+              quantity: Number((atual.quantity + novo.quantity).toFixed(2)),
+            };
+          }
+          continue;
+        }
+
+        lista.push({
+          id: ++this.proximoItemId,
+          name: novo.name,
+          quantity: novo.quantity,
+          unit: novo.unit,
+        });
+      }
+
+      return lista;
+    });
+
+    this.erroAcao.set('');
+  }
+
+  private jaNaLista(name: string): boolean {
+    const alvo = chave(name);
+    return this.novosItens().some((item) => chave(item.name) === alvo);
+  }
 
   private recarregarTudo(): void {
     this.paginaHistorico.set(0);
