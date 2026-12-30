@@ -53,6 +53,46 @@
   </main>
 } @else if (lista(); as l) {
   <main class="shop-page">
+    <!-- Sprite dos ícones de item -->
+    <svg class="ico-sprite" aria-hidden="true" focusable="false">
+      <symbol id="pi-graos" viewBox="0 0 24 24">
+        <path d="M7 8h10l-1 10.2a1.6 1.6 0 0 1-1.6 1.4H9.6A1.6 1.6 0 0 1 8 18.2L7 8Z" />
+        <path d="M9.5 8V6a2.5 2.5 0 0 1 5 0v2" />
+      </symbol>
+      <symbol id="pi-frios" viewBox="0 0 24 24">
+        <path d="M8 4h5l2 3v13H8V7l0-3Z" />
+        <path d="M8 7h7" />
+      </symbol>
+      <symbol id="pi-hortifruti" viewBox="0 0 24 24">
+        <path d="M5 19c0-8 5-13 14-14 1 9-4 14-12 14H5Z" />
+        <path d="M5 19c2-5 5-8 10-10" />
+      </symbol>
+      <symbol id="pi-carnes" viewBox="0 0 24 24">
+        <path d="M4 12c0-3 3-5 6-5s6 2 6 5-2 5-6 5-6-2-6-5Z" />
+        <path d="M16 11h2a2.5 2.5 0 0 1 0 5h-2" />
+      </symbol>
+      <symbol id="pi-bebidas" viewBox="0 0 24 24">
+        <path d="M10 3h4v3l1.2 2.2V20H8.8V8.2L10 6V3Z" />
+        <path d="M8.8 12h6.4" />
+      </symbol>
+      <symbol id="pi-congelados" viewBox="0 0 24 24">
+        <path d="M12 3v18M4.6 7.5l14.8 9M19.4 7.5 4.6 16.5" />
+      </symbol>
+      <symbol id="pi-higiene" viewBox="0 0 24 24">
+        <rect x="7" y="9" width="10" height="11" rx="2.5" />
+        <path d="M10 9V6.5h4V9" />
+      </symbol>
+      <symbol id="pi-limpeza" viewBox="0 0 24 24">
+        <path d="M8.5 9h6v11h-6z" />
+        <path d="M11 9V5h3" />
+        <path d="M17 6l2-1M17 9h2" />
+      </symbol>
+      <symbol id="pi-caixa" viewBox="0 0 24 24">
+        <path d="M4 8l8-4 8 4v8l-8 4-8-4V8Z" />
+        <path d="M4 8l8 4 8-4M12 12v8" />
+      </symbol>
+    </svg>
+
     <header class="shop-head">
       <button type="button" class="voltar" (click)="voltar()">← Listas</button>
 
@@ -106,15 +146,21 @@
             [disabled]="somenteLeitura() || itemPendente() === item.id"
             (click)="alternarItem(item)"
           >
-            <span class="check" [class.marcado]="item.checked" aria-hidden="true">
-              @if (item.checked) {
-                ✓
-              }
+            <span class="item-icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <use [attr.href]="'#pi-' + iconeDoItem(item)"></use>
+              </svg>
             </span>
 
             <span class="item-texto">
               <strong>{{ item.name }}</strong>
               <span>{{ item.quantity }} {{ item.unit }}</span>
+            </span>
+
+            <span class="check" [class.marcado]="item.checked" aria-hidden="true">
+              @if (item.checked) {
+                ✓
+              }
             </span>
           </button>
         </li>
@@ -147,96 +193,96 @@
 
     @if (painelFinal()) {
       <div class="modal-backdrop" (click)="fecharFinalizacao()" role="presentation">
-      <section
-        class="card painel final-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="painel-titulo"
-        (click)="$event.stopPropagation()"
-      >
-        <header class="modal-head">
-          <div>
-            <span class="mini-label">Último passo</span>
-            <h2 id="painel-titulo">Finalizar compra</h2>
-          </div>
-          <button type="button" class="modal-close" (click)="fecharFinalizacao()" [disabled]="finalizando()" aria-label="Fechar">×</button>
-        </header>
+        <section
+          class="card painel final-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="painel-titulo"
+          (click)="$event.stopPropagation()"
+        >
+          <header class="modal-head">
+            <div>
+              <span class="mini-label">Último passo</span>
+              <h2 id="painel-titulo">Finalizar compra</h2>
+            </div>
+            <button type="button" class="modal-close" (click)="fecharFinalizacao()" [disabled]="finalizando()" aria-label="Fechar">×</button>
+          </header>
 
-        <div class="pergunta">
-          <p>
-            Enviar os <strong>{{ totalComprados() }}</strong>
-            {{ totalComprados() === 1 ? 'item comprado' : 'itens comprados' }} para o estoque?
-          </p>
-          <div class="opcoes">
-            <button
-              type="button"
-              class="chip"
-              [attr.aria-pressed]="enviarEstoque()"
-              (click)="escolherEstoque(true)"
-            >
-              Sim, enviar
-            </button>
-            <button
-              type="button"
-              class="chip"
-              [attr.aria-pressed]="!enviarEstoque()"
-              (click)="escolherEstoque(false)"
-            >
-              Não enviar
-            </button>
-          </div>
-        </div>
-
-        @if (itensRestantes().length > 0) {
           <div class="pergunta">
             <p>
-              Criar uma nova lista com os
-              <strong>{{ itensRestantes().length }}</strong>
-              {{ itensRestantes().length === 1 ? 'item não marcado' : 'itens não marcados' }}?
+              Enviar os <strong>{{ totalComprados() }}</strong>
+              {{ totalComprados() === 1 ? 'item comprado' : 'itens comprados' }} para o estoque?
             </p>
             <div class="opcoes">
               <button
                 type="button"
                 class="chip"
-                [attr.aria-pressed]="criarNova()"
-                (click)="escolherNovaLista(true)"
+                [attr.aria-pressed]="enviarEstoque()"
+                (click)="escolherEstoque(true)"
               >
-                Sim, criar
+                Sim, enviar
               </button>
               <button
                 type="button"
                 class="chip"
-                [attr.aria-pressed]="!criarNova()"
-                (click)="escolherNovaLista(false)"
+                [attr.aria-pressed]="!enviarEstoque()"
+                (click)="escolherEstoque(false)"
               >
-                Não criar
+                Não enviar
               </button>
             </div>
-            <p class="hint">
-              Sem nova lista, os itens não marcados ficam só no histórico desta lista.
-            </p>
           </div>
-        }
 
-        <div class="painel-acoes">
-          <button
-            type="button"
-            class="button button-ghost"
-            (click)="fecharFinalizacao()"
-            [disabled]="finalizando()"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            class="button"
-            (click)="confirmarFinalizacao()"
-            [disabled]="finalizando()"
-          >
-            {{ finalizando() ? 'Finalizando…' : 'Confirmar' }}
-          </button>
-        </div>
-      </section>
+          @if (itensRestantes().length > 0) {
+            <div class="pergunta">
+              <p>
+                Criar uma nova lista com os
+                <strong>{{ itensRestantes().length }}</strong>
+                {{ itensRestantes().length === 1 ? 'item não marcado' : 'itens não marcados' }}?
+              </p>
+              <div class="opcoes">
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="criarNova()"
+                  (click)="escolherNovaLista(true)"
+                >
+                  Sim, criar
+                </button>
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="!criarNova()"
+                  (click)="escolherNovaLista(false)"
+                >
+                  Não criar
+                </button>
+              </div>
+              <p class="hint">
+                Sem nova lista, os itens não marcados ficam só no histórico desta lista.
+              </p>
+            </div>
+          }
+
+          <div class="painel-acoes">
+            <button
+              type="button"
+              class="button button-ghost"
+              (click)="fecharFinalizacao()"
+              [disabled]="finalizando()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="button"
+              (click)="confirmarFinalizacao()"
+              [disabled]="finalizando()"
+            >
+              {{ finalizando() ? 'Finalizando…' : 'Confirmar' }}
+            </button>
+          </div>
+        </section>
       </div>
     }
   </main>

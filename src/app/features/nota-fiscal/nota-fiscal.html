@@ -2,9 +2,11 @@
   <!-- ===================== CÂMERA ===================== -->
   @if (modo() === 'camera') {
     <header class="cabeca">
-      <span class="selo">Nota fiscal</span>
-      <h1>Ler cupom</h1>
-      <p>Aponte para o QR code que fica perto do total, no rodapé do cupom.</p>
+      <div>
+        <span class="selo">Nota fiscal</span>
+        <h1>Ler cupom</h1>
+        <p>Aponte para o QR code que fica perto do total, no rodapé do cupom.</p>
+      </div>
     </header>
 
     @if (erro()) {
@@ -158,7 +160,6 @@
             [attr.aria-pressed]="item.marcado"
           >
             <span class="check" aria-hidden="true">{{ item.marcado ? '✓' : '' }}</span>
-
             <span class="item-texto">
               <span class="item-nome">{{ item.descricao }}</span>
               <span class="item-meta">
@@ -168,7 +169,6 @@
                 }
               </span>
             </span>
-
             @if (itemRisco(item)) {
               <span class="etiqueta novo">novo</span>
             }

@@ -11,22 +11,54 @@
   </main>
 } @else {
   <main class="lists-page">
+    <!-- Sprite dos ícones de item: declarado uma vez, usado com <use>. -->
+    <svg class="ico-sprite" aria-hidden="true" focusable="false">
+      <symbol id="pi-graos" viewBox="0 0 24 24">
+        <path d="M7 8h10l-1 10.2a1.6 1.6 0 0 1-1.6 1.4H9.6A1.6 1.6 0 0 1 8 18.2L7 8Z" />
+        <path d="M9.5 8V6a2.5 2.5 0 0 1 5 0v2" />
+      </symbol>
+      <symbol id="pi-frios" viewBox="0 0 24 24">
+        <path d="M8 4h5l2 3v13H8V7l0-3Z" />
+        <path d="M8 7h7" />
+      </symbol>
+      <symbol id="pi-hortifruti" viewBox="0 0 24 24">
+        <path d="M5 19c0-8 5-13 14-14 1 9-4 14-12 14H5Z" />
+        <path d="M5 19c2-5 5-8 10-10" />
+      </symbol>
+      <symbol id="pi-carnes" viewBox="0 0 24 24">
+        <path d="M4 12c0-3 3-5 6-5s6 2 6 5-2 5-6 5-6-2-6-5Z" />
+        <path d="M16 11h2a2.5 2.5 0 0 1 0 5h-2" />
+      </symbol>
+      <symbol id="pi-bebidas" viewBox="0 0 24 24">
+        <path d="M10 3h4v3l1.2 2.2V20H8.8V8.2L10 6V3Z" />
+        <path d="M8.8 12h6.4" />
+      </symbol>
+      <symbol id="pi-congelados" viewBox="0 0 24 24">
+        <path d="M12 3v18M4.6 7.5l14.8 9M19.4 7.5 4.6 16.5" />
+      </symbol>
+      <symbol id="pi-higiene" viewBox="0 0 24 24">
+        <rect x="7" y="9" width="10" height="11" rx="2.5" />
+        <path d="M10 9V6.5h4V9" />
+      </symbol>
+      <symbol id="pi-limpeza" viewBox="0 0 24 24">
+        <path d="M8.5 9h6v11h-6z" />
+        <path d="M11 9V5h3" />
+        <path d="M17 6l2-1M17 9h2" />
+      </symbol>
+      <symbol id="pi-caixa" viewBox="0 0 24 24">
+        <path d="M4 8l8-4 8 4v8l-8 4-8-4V8Z" />
+        <path d="M4 8l8 4 8-4M12 12v8" />
+      </symbol>
+    </svg>
+
     <section class="page-head">
       <div>
         <span class="eyebrow">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></svg>
           Listas
         </span>
         <h1>Suas compras, mais organizadas.</h1>
         <p>Planeje a próxima ida ao mercado sem perder o que já está em casa.</p>
-      </div>
-      <div class="head-acoes">
-        <button type="button" class="button button-ghost" (click)="irParaHistorico()" [disabled]="totalHistorico() === 0">
-          Histórico ({{ totalHistorico() }})
-        </button>
-        <button type="button" class="button" (click)="abrirNova()">
-          <span aria-hidden="true">+</span> Nova lista
-        </button>
       </div>
       <div class="head-resumo">
         <div><strong>{{ emAndamento() }}</strong><span>{{ emAndamento() === 1 ? 'lista ativa' : 'listas ativas' }}</span></div>
@@ -34,6 +66,37 @@
         <div><strong>{{ totalItens() }}</strong><span>{{ totalItens() === 1 ? 'item planejado' : 'itens planejados' }}</span></div>
       </div>
     </section>
+
+    <!-- Abas: Ativas / Histórico -->
+    <nav class="abas" role="tablist" aria-label="Seções das listas">
+      <button
+        type="button"
+        class="aba"
+        role="tab"
+        id="aba-ativas"
+        aria-controls="painel-ativas"
+        [attr.aria-selected]="aba() === 'ativas'"
+        [class.ativa]="aba() === 'ativas'"
+        (click)="mudarAba('ativas')"
+      >
+        Ativas
+        <span class="aba-contagem">{{ ativas().length }}</span>
+      </button>
+      <button
+        type="button"
+        class="aba"
+        role="tab"
+        id="aba-historico"
+        aria-controls="painel-historico"
+        [attr.aria-selected]="aba() === 'historico'"
+        [class.ativa]="aba() === 'historico'"
+        (click)="mudarAba('historico')"
+      >
+        Histórico
+        <span class="aba-contagem">{{ totalHistorico() }}</span>
+      </button>
+    </nav>
+
     @if (aviso()) {
       <div class="faixa faixa-aviso" role="status">
         <span class="faixa-icone" aria-hidden="true">✓</span>
@@ -48,239 +111,264 @@
         <button type="button" class="faixa-x" (click)="fecharErro()" aria-label="Fechar">×</button>
       </div>
     }
-    <section class="listas-ativas" id="listas-ativas" aria-labelledby="ativas-titulo">
-      <header class="secao-head">
-        <div>
-          <span class="mini-label">Em andamento</span>
-          <h2 id="ativas-titulo">Suas listas</h2>
-        </div>
-        <span>{{ ativas().length }} {{ ativas().length === 1 ? 'lista' : 'listas' }}</span>
-      </header>
-      @if (novaAberta()) {
-        <div class="nova-lista-overlay" (click)="fecharNova()" role="presentation">
-        <section class="nova-lista-sheet" id="nova-lista" role="dialog" aria-modal="true" aria-labelledby="nova-titulo" (click)="$event.stopPropagation()">
-          <header class="nova-head">
-            <div>
-              <span class="mini-label">Planejar a compra</span>
-              <h2 id="nova-titulo">Nova lista</h2>
-              <p>Crie a lista e já adicione os itens da compra.</p>
-            </div>
-            <button type="button" class="nova-x" (click)="fecharNova()" [disabled]="criando()" aria-label="Fechar">×</button>
-          </header>
-          <div class="nova-lista-body">
-          @if (erroAcao()) {
-            <div class="faixa faixa-erro" role="alert">
-              <span class="faixa-icone" aria-hidden="true">!</span>
-              <p>{{ erroAcao() }}</p>
-              <button type="button" class="faixa-x" (click)="fecharErro()" aria-label="Fechar">×</button>
-            </div>
-          }
-          <div class="nova-dados">
-            <div class="field">
-              <label class="label" for="nova-nome">Nome da lista</label>
-              <input id="nova-nome" type="text" class="input input-grande" [value]="novoNome()" (input)="aoDigitarNome($event)" placeholder="Ex.: Feira da semana" autocomplete="off" maxlength="60" autofocus />
-              <div class="sugestoes" aria-label="Sugestões de nome">
-                @for (sugestao of ['Feira da semana', 'Reposição', 'Churrasco', 'Café da manhã']; track sugestao) {
-                  <button type="button" (click)="sugerirNome(sugestao)">{{ sugestao }}</button>
+
+    <!-- Painel: listas ativas -->
+    @if (aba() === 'ativas') {
+      <section class="listas-ativas" id="painel-ativas" role="tabpanel" aria-labelledby="aba-ativas">
+        <h2 class="sr-only">Suas listas ativas</h2>
+
+        @if (novaAberta()) {
+          <div class="nova-lista-overlay" (click)="fecharNova()" role="presentation">
+            <section class="nova-lista-sheet" id="nova-lista" role="dialog" aria-modal="true" aria-labelledby="nova-titulo" (click)="$event.stopPropagation()">
+              <header class="nova-head">
+                <div>
+                  <span class="mini-label">Planejar a compra</span>
+                  <h2 id="nova-titulo">Nova lista</h2>
+                  <p>Crie a lista e já adicione os itens da compra.</p>
+                </div>
+                <button type="button" class="nova-x" (click)="fecharNova()" [disabled]="criando()" aria-label="Fechar">×</button>
+              </header>
+              <div class="nova-lista-body">
+                @if (erroAcao()) {
+                  <div class="faixa faixa-erro" role="alert">
+                    <span class="faixa-icone" aria-hidden="true">!</span>
+                    <p>{{ erroAcao() }}</p>
+                    <button type="button" class="faixa-x" (click)="fecharErro()" aria-label="Fechar">×</button>
+                  </div>
                 }
-              </div>
-            </div>
-            <div class="field">
-              <span class="label">Tipo de rotina</span>
-              <div class="tipo-chips">
-                @for (tipo of tipos; track tipo) {
-                  <button type="button" class="chip" [attr.aria-pressed]="novoTipo() === tipo" (click)="escolherTipo(tipo)">{{ rotuloTipo[tipo] }}</button>
-                }
-              </div>
-              <p class="hint">@if (novoTipo() === 'ONE_OFF') { Para uma compra pontual, sem rotina automática. } @else { Depois de concluir, essa lista pode virar a base da próxima. }</p>
-            </div>
-          </div>
-          <div class="novo-compositor">
-            <div>
-              <span class="mini-label">Itens da lista</span>
-              <h3>Adicione agora ou continue depois</h3>
-            </div>
-            <form class="novo-item-form" (submit)="adicionarNovoItem($event)">
-              <div class="field">
-                <label class="label" for="novo-lista-item">Item</label>
-                <input id="novo-lista-item" class="input" [value]="novoItemNome()" (input)="aoDigitarNovoItem('nome', $event)" placeholder="Ex.: Leite" autocomplete="off" maxlength="60" />
-              </div>
-              <div class="field">
-                <label class="label" for="novo-lista-qtd">Qtd.</label>
-                <input id="novo-lista-qtd" class="input" type="text" inputmode="decimal" [value]="novoItemQtd()" (input)="aoDigitarNovoItem('qtd', $event)" />
-              </div>
-              <div class="field">
-                <label class="label" for="novo-lista-un">Unidade</label>
-                <select id="novo-lista-un" class="input" [value]="novoItemUnidade()" (change)="aoDigitarNovoItem('unidade', $event)">
-                  @for (unidade of unidades; track unidade) { <option [value]="unidade">{{ unidade }}</option> }
-                </select>
-              </div>
-              <button type="submit" class="button" [disabled]="itemJaNaLista()">Adicionar</button>
-            </form>
-            @if (itemJaNaLista()) {
-              <div class="faixa faixa-erro" role="alert">
-                <span class="faixa-icone" aria-hidden="true">!</span>
-                <p>Esse item já está na lista.</p>
-              </div>
-            }
-            @if (itemNoEstoque(); as itemEstoque) {
-              <div class="faixa faixa-aviso aviso-estoque" role="status">
-                <span class="faixa-icone" aria-hidden="true">i</span>
-                <p>Você já tem <strong>{{ itemEstoque.name }}</strong> no estoque: {{ itemEstoque.quantity }} {{ itemEstoque.unit }}.</p>
-              </div>
-            }
-            @if (novosItens().length > 0) {
-              <section class="itens-preview" aria-label="Itens planejados">
-                <header><div><span class="mini-label">Sua lista</span><h3>Itens planejados</h3></div><b>{{ novosItens().length }}</b></header>
-                <ul class="novos-itens">
-                @for (item of novosItens(); track item.id; let i = $index) {
-                  <li>
-                    <span class="novo-item-numero">{{ i + 1 }}</span>
-                    <div class="novo-item-texto"><strong>{{ item.name }}</strong><span>{{ item.quantity }} {{ item.unit }}</span></div>
-                    <div class="novo-item-qtd">
-                      <button type="button" (click)="alterarQuantidadeNovoItem(item.id, -1)" [disabled]="item.quantity <= 0.1" aria-label="Diminuir quantidade">−</button>
-                      <b>{{ item.quantity }}</b>
-                      <button type="button" (click)="alterarQuantidadeNovoItem(item.id, 1)" aria-label="Aumentar quantidade">+</button>
+                <div class="nova-dados">
+                  <div class="field">
+                    <label class="label" for="nova-nome">Nome da lista</label>
+                    <input id="nova-nome" type="text" class="input input-grande" [value]="novoNome()" (input)="aoDigitarNome($event)" placeholder="Ex.: Feira da semana" autocomplete="off" maxlength="60" autofocus />
+                    <div class="sugestoes" aria-label="Sugestões de nome">
+                      @for (sugestao of ['Feira da semana', 'Reposição', 'Churrasco', 'Café da manhã']; track sugestao) {
+                        <button type="button" (click)="sugerirNome(sugestao)">{{ sugestao }}</button>
+                      }
                     </div>
-                    <button type="button" class="novo-item-remover" (click)="removerNovoItem(item.id)" [attr.aria-label]="'Remover ' + item.name">×</button>
-                  </li>
-                }
-                </ul>
-              </section>
-            } @else {
-              <p class="novos-itens-vazio">Nenhum item adicionado ainda. Você pode criar a lista vazia.</p>
-            }
-          </div>
-          </div>
-          <footer class="nova-foot">
-            <span>{{ novosItens().length }} {{ novosItens().length === 1 ? 'item pronto' : 'itens prontos' }}</span>
-            <div><button type="button" class="button button-ghost" (click)="fecharNova()" [disabled]="criando()">Cancelar</button><button type="button" class="button" (click)="criar()" [disabled]="criando()">{{ criando() ? 'Criando…' : 'Criar lista' }}</button></div>
-          </footer>
-        </section>
-        </div>
-      }
-      @if (vazio() && !novaAberta()) {
-        <div class="lista-vazia card">
-          <span class="vazio-icone" aria-hidden="true">✦</span>
-          <h2>Sua primeira lista começa aqui</h2>
-          <p>Crie uma lista e já adicione os itens que precisa comprar.</p>
-        </div>
-      }
-      <div class="lista-grid">
-        @for (lista of ativas(); track lista.id; let primeira = $first) {
-          <article class="lista-card" [class.destaque]="primeira">
-            <header class="card-topo">
-              <div class="lista-simbolo" aria-hidden="true">✦</div>
-              <span class="badge" [class.badge-verde]="lista.type !== 'ONE_OFF'">{{ rotuloTipo[lista.type] }}</span>
-              @if (primeira) { <span class="recent-tag">Em destaque</span> }
-            </header>
-            <h2>{{ lista.name }}</h2>
-            <p class="lista-card-meta">{{ lista.items.length }} {{ lista.items.length === 1 ? 'item' : 'itens' }} · {{ contarMarcados(lista) }} comprados</p>
-            @if (lista.createdAt) {
-              <p class="lista-data">Criada em {{ formatarData(lista.createdAt) }}</p>
-            }
-            <div class="progresso-info">
-              <div class="progresso"><span [style.width.%]="progresso(lista)"></span></div>
-              <span>{{ progressoInteiro(lista) }}%</span>
-            </div>
+                  </div>
+                  <div class="field">
+                    <span class="label">Tipo de rotina</span>
+                    <div class="tipo-chips">
+                      @for (tipo of tipos; track tipo) {
+                        <button type="button" class="chip" [attr.aria-pressed]="novoTipo() === tipo" (click)="escolherTipo(tipo)">{{ rotuloTipo[tipo] }}</button>
+                      }
+                    </div>
+                    <p class="hint">@if (novoTipo() === 'ONE_OFF') { Para uma compra pontual, sem rotina automática. } @else { Depois de concluir, essa lista pode virar a base da próxima. }</p>
+                  </div>
+                </div>
 
-            <!-- ALTERADO: sem bolinha de checkbox; itens com linha tracejada e riscado quando comprado -->
-            @if (lista.items.length > 0) {
-              <ul class="lista-preview">
-                @for (item of lista.items.slice(0, 3); track item.id) {
-                  <li [class.riscado]="item.checked">
-                    <b>{{ item.name }}</b>
-                    <small>{{ item.quantity }} {{ item.unit }}</small>
-                  </li>
-                }
-              </ul>
-              @if (lista.items.length > 3) {
-                <p class="mais-itens">+ {{ lista.items.length - 3 }} {{ lista.items.length - 3 === 1 ? 'item' : 'itens' }}</p>
-              }
-            } @else {
-              <p class="sem-itens">Pronta para receber o primeiro item.</p>
-            }
+                <div class="novo-compositor">
+                  <div>
+                    <span class="mini-label">Itens da lista</span>
+                    <h3>Adicione agora ou continue depois</h3>
+                  </div>
+                  <form class="novo-item-form" (submit)="adicionarNovoItem($event)">
+                    <div class="field">
+                      <label class="label" for="novo-lista-item">Item</label>
+                      <input id="novo-lista-item" class="input" [value]="novoItemNome()" (input)="aoDigitarNovoItem('nome', $event)" placeholder="Ex.: Leite" autocomplete="off" maxlength="60" />
+                    </div>
+                    <div class="field">
+                      <label class="label" for="novo-lista-qtd">Qtd.</label>
+                      <input id="novo-lista-qtd" class="input" type="text" inputmode="decimal" [value]="novoItemQtd()" (input)="aoDigitarNovoItem('qtd', $event)" />
+                    </div>
+                    <div class="field">
+                      <label class="label" for="novo-lista-un">Unidade</label>
+                      <select id="novo-lista-un" class="input" [value]="novoItemUnidade()" (change)="aoDigitarNovoItem('unidade', $event)">
+                        @for (unidade of unidades; track unidade) { <option [value]="unidade">{{ unidade }}</option> }
+                      </select>
+                    </div>
+                    <button type="submit" class="button" [disabled]="itemJaNaLista()">Adicionar</button>
+                  </form>
 
-            @if (confirmandoExclusaoId() === lista.id) {
-              <div class="confirmar-exclusao" role="alertdialog" [attr.aria-label]="'Confirmar exclusão de ' + lista.name">
-                <p>Excluir <strong>{{ lista.name }}</strong>? Esta ação não pode ser desfeita.</p>
-                <div class="confirmar-acoes">
-                  <button type="button" class="button button-danger" (click)="excluirLista(lista)" [disabled]="excluindoId() === lista.id">{{ excluindoId() === lista.id ? 'Excluindo…' : 'Excluir' }}</button>
-                  <button type="button" class="button button-ghost" (click)="cancelarExclusao()" [disabled]="excluindoId() === lista.id">Cancelar</button>
+                  @if (itemJaNaLista()) {
+                    <div class="faixa faixa-erro" role="alert">
+                      <span class="faixa-icone" aria-hidden="true">!</span>
+                      <p>Esse item já está na lista.</p>
+                    </div>
+                  }
+                  @if (itemNoEstoque(); as itemEstoque) {
+                    <div class="faixa faixa-aviso aviso-estoque" role="status">
+                      <span class="faixa-icone" aria-hidden="true">i</span>
+                      <p>Você já tem <strong>{{ itemEstoque.name }}</strong> no estoque: {{ itemEstoque.quantity }} {{ itemEstoque.unit }}.</p>
+                    </div>
+                  }
+
+                  @if (novosItens().length > 0) {
+                    <section class="itens-preview" aria-label="Itens planejados">
+                      <header><div><span class="mini-label">Sua lista</span><h3>Itens planejados</h3></div><b>{{ novosItens().length }}</b></header>
+                      <ul class="novos-itens">
+                        @for (item of novosItens(); track item.id; let i = $index) {
+                          <li>
+                            <span class="novo-item-numero">{{ i + 1 }}</span>
+                            <div class="novo-item-texto"><strong>{{ item.name }}</strong><span>{{ item.quantity }} {{ item.unit }}</span></div>
+                            <div class="novo-item-qtd">
+                              <button type="button" (click)="alterarQuantidadeNovoItem(item.id, -1)" [disabled]="item.quantity <= 0.1" aria-label="Diminuir quantidade">−</button>
+                              <b>{{ item.quantity }}</b>
+                              <button type="button" (click)="alterarQuantidadeNovoItem(item.id, 1)" aria-label="Aumentar quantidade">+</button>
+                            </div>
+                            <button type="button" class="novo-item-remover" (click)="removerNovoItem(item.id)" [attr.aria-label]="'Remover ' + item.name">×</button>
+                          </li>
+                        }
+                      </ul>
+                    </section>
+                  } @else {
+                    <p class="novos-itens-vazio">Nenhum item adicionado ainda. Você pode criar a lista vazia.</p>
+                  }
                 </div>
               </div>
-            } @else {
-              <footer class="lista-card-acoes">
-                <!-- ALTERADO: editar agora é só o ícone de lápis -->
-                <button
-                  type="button"
-                  class="icon-btn editar-btn"
-                  (click)="editarLista(lista)"
-                  [attr.aria-label]="'Editar ' + lista.name"
-                  title="Editar lista"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="M14 5l4 4" /></svg>
-                </button>
-                <button type="button" class="icon-btn excluir-btn" (click)="pedirExclusao(lista)" [attr.aria-label]="'Excluir ' + lista.name" title="Excluir lista">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn whatsapp-btn"
-                  (click)="compartilharLista(lista)"
-                  [attr.aria-label]="'Compartilhar ' + lista.name + ' pelo WhatsApp'"
-                  title="Compartilhar pelo WhatsApp"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 20l1.3-4A8.5 8.5 0 1 1 8.9 18.8L4 20Z" />
-                    <path d="M9.2 8.3c.2-.5.5-.5.7-.5h.5c.2 0 .4 0 .6.5l.7 1.7c.1.3 0 .5-.1.7l-.5.6c-.2.2-.2.4-.1.6a6 6 0 0 0 2.8 2.2c.3.1.5 0 .7-.2l.5-.6c.2-.2.4-.2.6-.1l1.6.8c.3.2.4.3.4.5 0 .7-.4 1.5-1 1.8-.6.3-1.5.4-4.2-.6a9 9 0 0 1-4.2-4.1c-.5-1.2-.6-2.3-.4-2.9Z" />
-                  </svg>
-                </button>
-                <button type="button" class="button acao-compras" (click)="irAsCompras(lista)">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2h9.8L20 8H7"/><circle cx="10" cy="19" r="1"/><circle cx="17" cy="19" r="1"/></svg>
-                  Ir às compras
-                </button>
+              <footer class="nova-foot">
+                <span>{{ novosItens().length }} {{ novosItens().length === 1 ? 'item pronto' : 'itens prontos' }}</span>
+                <div><button type="button" class="button button-ghost" (click)="fecharNova()" [disabled]="criando()">Cancelar</button><button type="button" class="button" (click)="criar()" [disabled]="criando()">{{ criando() ? 'Criando…' : 'Criar lista' }}</button></div>
               </footer>
+            </section>
+          </div>
+        }
+
+        @if (vazio() && !novaAberta()) {
+          <div class="lista-vazia card">
+            <span class="vazio-icone" aria-hidden="true">✦</span>
+            <h2>Sua primeira lista começa aqui</h2>
+            <p>Crie uma lista e já adicione os itens que precisa comprar.</p>
+          </div>
+        }
+
+        <div class="lista-grid">
+          @for (lista of ativas(); track lista.id; let primeira = $first) {
+            <article class="lista-card" [class.destaque]="primeira">
+              <header class="card-topo">
+                <div class="lista-simbolo" aria-hidden="true">✦</div>
+                <span class="badge" [class.badge-verde]="lista.type !== 'ONE_OFF'">{{ rotuloTipo[lista.type] }}</span>
+                @if (primeira) { <span class="recent-tag">Em destaque</span> }
+              </header>
+              <h2>{{ lista.name }}</h2>
+              <p class="lista-card-meta">{{ lista.items.length }} {{ lista.items.length === 1 ? 'item' : 'itens' }} · {{ contarMarcados(lista) }} comprados</p>
+              @if (lista.createdAt) {
+                <p class="lista-data">Criada em {{ formatarData(lista.createdAt) }}</p>
+              }
+              <div class="progresso-info">
+                <div class="progresso"><span [style.width.%]="progresso(lista)"></span></div>
+                <span>{{ progressoInteiro(lista) }}%</span>
+              </div>
+
+              <!-- Prévia: uma linha por item, sem quebra. -->
+              @if (lista.items.length > 0) {
+                <ul class="lista-preview">
+                  @for (item of lista.items.slice(0, 3); track item.id) {
+                    <li [class.riscado]="item.checked">
+                      <span class="lp-icone" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                          <use [attr.href]="'#pi-' + iconeDoItem(item)"></use>
+                        </svg>
+                      </span>
+                      <b>{{ item.name }}</b>
+                      <small>{{ item.quantity }} {{ item.unit }}</small>
+                    </li>
+                  }
+                </ul>
+                @if (lista.items.length > 3) {
+                  <p class="mais-itens">+ {{ lista.items.length - 3 }} {{ lista.items.length - 3 === 1 ? 'item' : 'itens' }}</p>
+                }
+              } @else {
+                <p class="sem-itens">Pronta para receber o primeiro item.</p>
+              }
+
+              @if (confirmandoExclusaoId() === lista.id) {
+                <div class="confirmar-exclusao" role="alertdialog" [attr.aria-label]="'Confirmar exclusão de ' + lista.name">
+                  <p>Excluir <strong>{{ lista.name }}</strong>? Esta ação não pode ser desfeita.</p>
+                  <div class="confirmar-acoes">
+                    <button type="button" class="button button-danger" (click)="excluirLista(lista)" [disabled]="excluindoId() === lista.id">{{ excluindoId() === lista.id ? 'Excluindo…' : 'Excluir' }}</button>
+                    <button type="button" class="button button-ghost" (click)="cancelarExclusao()" [disabled]="excluindoId() === lista.id">Cancelar</button>
+                  </div>
+                </div>
+              } @else {
+                <footer class="lista-card-acoes">
+                  <button
+                    type="button"
+                    class="icon-btn editar-btn"
+                    (click)="editarLista(lista)"
+                    [attr.aria-label]="'Editar ' + lista.name"
+                    title="Editar lista"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="M14 5l4 4" /></svg>
+                  </button>
+                  <button type="button" class="icon-btn excluir-btn" (click)="pedirExclusao(lista)" [attr.aria-label]="'Excluir ' + lista.name" title="Excluir lista">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn whatsapp-btn"
+                    (click)="compartilharLista(lista)"
+                    [attr.aria-label]="'Compartilhar ' + lista.name + ' pelo WhatsApp'"
+                    title="Compartilhar pelo WhatsApp"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 20l1.3-4A8.5 8.5 0 1 1 8.9 18.8L4 20Z" />
+                      <path d="M9.2 8.3c.2-.5.5-.5.7-.5h.5c.2 0 .4 0 .6.5l.7 1.7c.1.3 0 .5-.1.7l-.5.6c-.2.2-.2.4-.1.6a6 6 0 0 0 2.8 2.2c.3.1.5 0 .7-.2l.5-.6c.2-.2.4-.2.6-.1l1.6.8c.3.2.4.3.4.5 0 .7-.4 1.5-1 1.8-.6.3-1.5.4-4.2-.6a9 9 0 0 1-4.2-4.1c-.5-1.2-.6-2.3-.4-2.9Z" />
+                    </svg>
+                  </button>
+                  <button type="button" class="button acao-compras" (click)="irAsCompras(lista)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2h9.8L20 8H7" /><circle cx="10" cy="19" r="1" /><circle cx="17" cy="19" r="1" /></svg>
+                    Ir às compras
+                  </button>
+                </footer>
+              }
+            </article>
+          }
+
+          <button type="button" class="nova-dashed" (click)="abrirNova()">
+            <span aria-hidden="true">+</span>
+            <b>Criar nova lista</b>
+            <small>Um novo plano para o próximo mercado</small>
+          </button>
+        </div>
+      </section>
+    } @else {
+      <!-- Painel: histórico -->
+      <section class="hist-section" id="painel-historico" role="tabpanel" aria-labelledby="aba-historico">
+        <h2 class="sr-only">Histórico de compras</h2>
+
+        @if (historico().length > 0) {
+          <header class="hist-head">
+            <div><span class="mini-label">Compras concluídas</span><h2>Histórico</h2></div>
+            <span>{{ historico().length }} {{ historico().length === 1 ? 'lista' : 'listas' }} · {{ formatarMoeda(gastoHistorico()) }}</span>
+          </header>
+          <div class="hist-grid">
+            @for (lista of historico(); track lista.id) {
+              <article class="hist-card">
+                <span class="hist-icone" aria-hidden="true">✓</span>
+                <div class="hist-left">
+                  <strong>{{ lista.name }}</strong>
+                  <p>Compra em {{ formatarData(lista.completedAt) }} · {{ lista.items.length }} {{ lista.items.length === 1 ? 'item' : 'itens' }}</p>
+                </div>
+                <div class="hist-right">
+                  <span class="badge">{{ rotuloTipo[lista.type] }}</span>
+                  <strong>{{ formatarMoeda(lista.totalEstimated) }}</strong>
+                  <button type="button" class="button button-ghost reativar-btn" (click)="reativar(lista)" [disabled]="reativandoId() === lista.id">
+                    {{ reativandoId() === lista.id ? 'Reativando…' : 'Reativar' }}
+                  </button>
+                </div>
+              </article>
             }
-          </article>
+          </div>
+          @if (temMaisHistorico()) {
+            <button type="button" class="carregar-mais" (click)="carregarMais()" [disabled]="carregandoMais()">
+              {{ carregandoMais() ? 'Carregando…' : 'Carregar mais (' + (totalHistorico() - historico().length) + ')' }}
+            </button>
+          }
+        } @else {
+          <div class="lista-vazia card">
+            <span class="vazio-icone" aria-hidden="true">✓</span>
+            <h2>Nenhuma compra concluída</h2>
+            <p>Quando você finalizar uma lista, ela aparece aqui.</p>
+          </div>
         }
-        <button type="button" class="nova-dashed" (click)="abrirNova()">
-          <span aria-hidden="true">+</span>
-          <b>Criar nova lista</b>
-          <small>Um novo plano para o próximo mercado</small>
-        </button>
-      </div>
-    </section>
-  @if (historico().length > 0) {
-    <section class="hist-section" id="historico">
-      <header class="hist-head">
-        <div><span class="mini-label">Compras concluídas</span><h2>Histórico</h2></div>
-        <span>{{ historico().length }} {{ historico().length === 1 ? 'lista' : 'listas' }} · {{ formatarMoeda(gastoHistorico()) }}</span>
-      </header>
-      <div class="hist-grid">
-        @for (lista of historico(); track lista.id) {
-          <article class="hist-card">
-            <span class="hist-icone" aria-hidden="true">✓</span>
-            <div class="hist-left">
-              <strong>{{ lista.name }}</strong>
-              <p>Compra em {{ formatarData(lista.completedAt) }} · {{ lista.items.length }} {{ lista.items.length === 1 ? 'item' : 'itens' }}</p>
-            </div>
-            <div class="hist-right">
-              <span class="badge">{{ rotuloTipo[lista.type] }}</span>
-              <strong>{{ formatarMoeda(lista.totalEstimated) }}</strong>
-              <button type="button" class="button button-ghost reativar-btn" (click)="reativar(lista)" [disabled]="reativandoId() === lista.id">
-                {{ reativandoId() === lista.id ? 'Reativando…' : 'Reativar' }}
-              </button>
-            </div>
-          </article>
-        }
-      </div>
-      @if (temMaisHistorico()) {
-        <button type="button" class="carregar-mais" (click)="carregarMais()" [disabled]="carregandoMais()">
-          {{ carregandoMais() ? 'Carregando…' : 'Carregar mais (' + (totalHistorico() - historico().length) + ')' }}
-        </button>
-      }
-    </section>
-  }
+      </section>
+    }
+
+    <!-- FAB: criar nova lista -->
+    <button type="button" class="fab" (click)="abrirNova()" aria-label="Criar nova lista de compras">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      Nova lista
+    </button>
   </main>
 }

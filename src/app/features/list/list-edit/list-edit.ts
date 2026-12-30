@@ -14,6 +14,7 @@ import { ListService } from '../list.service';
 import { LIST_TYPE_LABEL, ListItem, ShoppingList } from '../list.model';
 import { PantryService, mensagemDeErro, normalizarNome } from '../../pantry/pantry.service'; // ALTERADO (Duplicado): inclui normalizarNome
 import { PantryItem, UNIDADES_SUGERIDAS } from '../../pantry/pantry.model'; // ALTERADO (Estoque): inclui PantryItem
+import { iconeDoItem } from '../../pantry/pantry-icon';
 
 // Tela de edição de uma lista (renomear, adicionar, editar e remover itens).
 // Acessada por /listas/:id.
@@ -94,6 +95,7 @@ export class ListEdit implements OnInit {
 
   /* Rótulos e funções do model, expostos para o template. */
   protected readonly rotuloTipo = LIST_TYPE_LABEL;
+  protected readonly iconeDoItem = iconeDoItem;
 
   // NOVO (Estoque): busca no estoque com espera de 300 ms entre as teclas.
   constructor() {

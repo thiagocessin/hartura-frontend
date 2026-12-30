@@ -12,6 +12,7 @@ import {
   progresso,
 } from '../list.model';
 import { PantryService, mensagemDeErro } from '../../pantry/pantry.service'; // ALTERADO (Compra): inclui PantryService
+import { iconeDoItem } from '../../pantry/pantry-icon';
 
 // NOVO ARQUIVO: modo compra. Acessado por /listas/:id/compras (rota no passo 9/12).
 // Itens marcados ficam riscados. Ao finalizar, o usuário escolhe se envia os
@@ -90,6 +91,8 @@ export class ListShop implements OnInit {
 
   /* Funções do model, expostas para o template. */
   protected readonly progresso = progresso;
+  protected readonly iconeDoItem = iconeDoItem;
+
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');

@@ -37,6 +37,7 @@ import {
   descreverPrevisao,
   descreverEstoque,
 } from './pantry.model';
+import { iconeDoItem } from './pantry-icon';
 
 /* NOVO (Toast): tempo que a mensagem fica visível antes de sumir sozinha. */
 const AVISO_DURACAO_MS = 4000;
@@ -120,7 +121,8 @@ export class Pantry implements OnInit {
 
   protected readonly rotuloLocal = LOCATION_LABEL;
   protected readonly rotuloStatus = STATUS_LABEL;
-  protected readonly descreverEstoque = descreverEstoque;
+   protected readonly descreverEstoque = descreverEstoque;
+  protected readonly iconeDoItem = iconeDoItem;
 
   private readonly busca$ = new Subject<string>();
 

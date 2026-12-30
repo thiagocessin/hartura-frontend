@@ -1,41 +1,66 @@
-:host {
-  display: block;
-}
+:host { display: block; }
 
 .profile-page {
-  width: min(100%, 900px);
+  width: min(100%, 960px);
   margin: 0 auto;
-  padding: 20px 16px 96px;
+  padding: clamp(18px, 3vw, 34px) 16px 112px;
   display: grid;
-  gap: 16px;
+  gap: 18px;
 }
+
+/* ---------- Cabeçalho ---------- */
 
 .page-head {
   margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
+
+.page-head h1 {
+  font-size: clamp(28px, 3vw, 40px);
+}
+
+/* ---------- Feedback ---------- */
 
 .feedback {
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
   font-size: 13px;
 }
 
 .feedback.error {
   border: 1px solid #e3c9b8;
-  background: #f5e8dc;
+  background: var(--tomate-claro);
   color: var(--terracota-texto);
 }
 
 .feedback.success {
   border: 1px solid #c9dbc4;
-  background: #edf3e9;
+  background: var(--verde-claro);
   color: var(--verde-broto-texto);
+}
+
+/* ---------- Cards ---------- */
+
+.account-card,
+.pending-card,
+.household-card,
+.invite-box {
+  border: 1px solid rgba(38, 51, 45, .05);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
 }
 
 .account-card {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-height: 98px;
+  padding: 20px;
+  background: var(--verde-claro);
 }
 
 .avatar,
@@ -43,24 +68,27 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #e3efd9;
+  background: #dcefe4;
   color: var(--verde-hartura);
-  font-family: var(--serif);
-  font-weight: 600;
+  font-family: var(--sans);
+  font-weight: 750;
 }
 
 .avatar {
-  width: 56px;
-  height: 56px;
+  width: 62px;
+  height: 62px;
   flex: none;
+  border: 3px solid #fff;
+  box-shadow: 0 3px 10px rgba(71, 79, 58, 0.1);
   font-size: 24px;
 }
 
 .account-card h2 {
   margin: 0;
-  font-family: var(--serif);
-  font-size: 22px;
+  font-family: var(--sans);
   color: var(--verde-hartura);
+  font-size: 22px;
+  font-weight: 750;
 }
 
 .account-card p {
@@ -75,6 +103,14 @@
   gap: 16px;
 }
 
+.pending-card {
+  display: grid;
+  gap: 16px;
+  background: var(--sol-claro);
+}
+
+/* ---------- Cabeçalho de seção ---------- */
+
 .section-head {
   display: flex;
   align-items: center;
@@ -85,7 +121,7 @@
 .mini-label {
   display: block;
   margin-bottom: 3px;
-  color: var(--verde-broto-texto);
+  color: var(--verde-broto);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -95,9 +131,13 @@
 .section-head h2,
 .invite-box h3 {
   margin: 0;
-  font-family: var(--serif);
+  font-family: var(--sans);
   color: var(--verde-hartura);
+  font-weight: 750;
 }
+
+.section-head h2 { font-size: 24px; }
+.invite-box h3 { font-size: 22px; }
 
 .section-head > span {
   display: grid;
@@ -105,10 +145,13 @@
   height: 32px;
   place-items: center;
   border-radius: 50%;
-  background: #e3efd9;
+  background: var(--verde-claro);
+  color: var(--verde-hartura);
   font-size: 13px;
   font-weight: 700;
 }
+
+/* ---------- Membros ---------- */
 
 .members {
   display: grid;
@@ -121,89 +164,26 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 60px;
   padding: 11px 0;
   border-bottom: 1px solid var(--areia);
 }
 
-.members li:last-child {
-  border-bottom: 0;
-}
+.members li:last-child { border-bottom: 0; }
 
 .member-avatar {
   width: 36px;
   height: 36px;
   flex: none;
-}
-
-.members strong {
+  border: 1px solid #c9d9c2;
   font-size: 14px;
 }
+
+.members strong { font-size: 14px; }
 
 .empty-members {
   color: var(--grafite-suave);
   font-size: 13px;
-}
-
-.invite-box {
-  display: grid;
-  gap: 10px;
-  padding: 18px;
-  border: 1px solid #dbe5d5;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #f7faf3, #fffdf7);
-}
-
-.invite-box p {
-  margin: 0;
-  color: var(--grafite-suave);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.invite-link {
-  display: grid;
-  gap: 6px;
-}
-
-.invite-link label {
-  color: var(--grafite-suave);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.invite-link small {
-  color: var(--grafite-suave);
-  font-size: 11px;
-}
-
-.invite-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.invite-actions .button {
-  flex: 1;
-}
-
-.button.button-ghost {
-  border-color: #bdcfbd;
-  background: transparent;
-  color: var(--verde-hartura);
-}
-
-.skeleton {
-  border-radius: 18px;
-  background: linear-gradient(90deg, var(--areia), #edf0ed, var(--areia));
-  background-size: 200% 100%;
-  animation: brilho 1.4s infinite;
-}
-
-.skeleton-head {
-  height: 150px;
-}
-
-.skeleton-card {
-  height: 280px;
 }
 
 .members li > .button,
@@ -221,11 +201,6 @@
   font-size: 12px;
 }
 
-.pending-card {
-  display: grid;
-  gap: 16px;
-}
-
 .convite-info {
   display: grid;
   gap: 2px;
@@ -237,18 +212,38 @@
   font-size: 11px;
 }
 
-.invite-email {
+/* ---------- Caixa de convite ---------- */
+
+.invite-box {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 24px;
+  background: #fafbf9;
+}
+
+.invite-box p {
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.invite-email,
+.invite-link {
   display: grid;
   gap: 6px;
 }
 
-.invite-email label {
+.invite-email label,
+.invite-link label {
   color: var(--grafite-suave);
   font-size: 12px;
   font-weight: 600;
 }
 
-.invite-email small {
+.invite-email small,
+.invite-link small {
   color: var(--grafite-suave);
   font-size: 11px;
 }
@@ -263,6 +258,26 @@
   min-width: 0;
 }
 
+.invite-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.invite-actions .button { flex: 1; }
+
+.invite-email-row .button,
+.invite-actions .button:last-child {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+  color: #fff;
+}
+
+.button.button-ghost {
+  border-color: var(--areia);
+  background: #fff;
+  color: var(--verde-hartura);
+}
+
 .or-divider {
   margin: 0;
   color: var(--grafite-suave);
@@ -270,175 +285,33 @@
   text-align: center;
 }
 
+/* ---------- Skeleton ---------- */
+
+.skeleton {
+  border-radius: 18px;
+  background: linear-gradient(90deg, var(--areia), #edf0ed, var(--areia));
+  background-size: 200% 100%;
+  animation: brilho 1.4s infinite;
+}
+
+.skeleton-head { height: 150px; }
+.skeleton-card { height: 280px; }
+
 @keyframes brilho {
-  50% {
-    background-position: -200% 0;
-  }
+  50% { background-position: -200% 0; }
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 639px) {
+  .invite-email-row { flex-direction: column; }
+  .invite-email-row .button { width: 100%; }
 }
 
 @media (max-width: 480px) {
-  .invite-actions {
-    flex-direction: column;
-  }
+  .invite-actions { flex-direction: column; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: none;
-  }
-}
-
-.profile-page {
-  width: min(100%, 960px);
-  padding: clamp(18px, 3vw, 34px) 16px 112px;
-  gap: 18px;
-}
-
-.profile-page > .page-head {
-  position: relative;
-  min-height: 0;
-  align-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.profile-page > .page-head::after {
-  content: none;
-}
-
-.profile-page > .page-head > div {
-  position: relative;
-  z-index: 1;
-}
-
-.profile-page > .page-head h1 {
-  font-size: clamp(28px, 3vw, 40px);
-}
-
-.account-card,
-.pending-card,
-.household-card {
-  border-color: #e8dfca;
-  border-radius: 16px;
-  box-shadow: 0 7px 22px rgba(71, 79, 58, 0.045);
-}
-
-.account-card {
-  min-height: 98px;
-  padding: 20px;
-  background: var(--verde-claro);
-}
-
-.avatar,
-.member-avatar {
-  background: #d8e7d2;
-}
-
-.avatar {
-  width: 62px;
-  height: 62px;
-  border: 3px solid #fffdf7;
-  box-shadow: 0 3px 10px rgba(71, 79, 58, 0.1);
-}
-
-.section-head h2 {
-  font-size: 24px;
-}
-
-.members li {
-  min-height: 60px;
-}
-
-.member-avatar {
-  border: 1px solid #c9d9c2;
-}
-
-.invite-box {
-  border-color: #e8dfca;
-  border-radius: 14px;
-  background: #fffaf0;
-}
-
-.invite-box h3 {
-  font-size: 22px;
-}
-
-.invite-email-row .button,
-.invite-actions .button:last-child {
-  border-color: var(--verde-broto-texto);
-  background: var(--verde-broto-texto);
-  color: #fffdf7;
-}
-
-.pending-card {
-  border-color: #edcf87;
-  background: #fbf6ea;
-}
-
-@media (max-width: 639px) {
-  .profile-page > .page-head::after {
-    right: -12px;
-    font-size: 140px;
-  }
-
-  .invite-email-row {
-    flex-direction: column;
-  }
-
-  .invite-email-row .button {
-    width: 100%;
-  }
-}
-
-.account-card,
-.pending-card,
-.household-card,
-.invite-box {
-  border: 1px solid rgba(38, 51, 45, .05);
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: var(--shadow-soft);
-}
-
-.account-card {
-  background: var(--verde-claro);
-}
-
-.account-card h2,
-.section-head h2,
-.invite-box h3 {
-  font-family: var(--sans);
-  font-weight: 750;
-}
-
-.invite-box,
-.pending-card {
-  padding: 20px;
-}
-
-.invite-box {
-  background: #fafbf9;
-}
-
-.pending-card {
-  background: var(--sol-claro);
-}
-
-.avatar,
-.member-avatar {
-  background: #dcefe4;
-  color: var(--verde-hartura);
-}
-
-.feedback {
-  border-radius: 16px;
-  box-shadow: var(--shadow-soft);
-}
-
-.invite-email-row .button,
-.invite-actions .button:last-child {
-  border-color: var(--verde-hartura);
-  background: var(--verde-hartura);
-  color: #fff;
+  .skeleton { animation: none; }
 }

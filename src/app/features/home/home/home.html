@@ -10,17 +10,28 @@
   </main>
 } @else if (user(); as profile) {
   <main class="home-page">
-    <header class="welcome">
-      <div class="welcome-copy">
-        <span class="overline">SEU DIA NO HARTURA</span>
+    <header class="page-head">
+      <div>
+        <span class="eyebrow">Sua casa</span>
         <h1>{{ greeting() }}, {{ firstName(profile.name) }}!</h1>
         <p>Vamos deixar sua casa em dia?</p>
-        <div class="welcome-chips">
-          <span class="welcome-chip"><strong>{{ total() }}</strong> {{ total() === 1 ? 'item no estoque' : 'itens no estoque' }}</span>
-          <span class="welcome-chip"><strong>{{ listasAtivas().length }}</strong> {{ listasAtivas().length === 1 ? 'lista ativa' : 'listas ativas' }}</span>
+        <div class="head-stats" aria-label="Resumo da casa">
+          <div>
+            <strong>{{ total() }}</strong>
+            <span>{{ total() === 1 ? 'item no estoque' : 'itens no estoque' }}</span>
+          </div>
+          <i aria-hidden="true"></i>
+          <div>
+            <strong>{{ listasAtivas().length }}</strong>
+            <span>{{ listasAtivas().length === 1 ? 'lista ativa' : 'listas ativas' }}</span>
+          </div>
+          <i aria-hidden="true"></i>
+          <div class="alert">
+            <strong>{{ criticos() }}</strong>
+            <span>{{ criticos() === 1 ? 'item crítico' : 'itens críticos' }}</span>
+          </div>
         </div>
       </div>
-      <span class="welcome-icon" aria-hidden="true">{{ firstName(profile.name).charAt(0).toUpperCase() }}</span>
     </header>
 
     <app-pantry-question />
@@ -104,7 +115,6 @@
           <div class="shopping-scroller" tabindex="0" aria-label="Listas ativas">
             @for (lista of listasAtivas(); track lista.id) {
               <article class="shopping-slide">
-                <!-- ALTERADO: topo só com o ícone e o título; o nome ocupa a largura toda -->
                 <div class="slide-top">
                   <span class="slide-badge" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H7" /><circle cx="10" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>
@@ -133,7 +143,6 @@
                   <p class="slide-more">+ {{ lista.items.length - 4 }} {{ lista.items.length - 4 === 1 ? 'item' : 'itens' }}</p>
                 }
 
-                <!-- ALTERADO: editar e compartilhar agora ficam no rodapé, junto do "Ir às compras" -->
                 <div class="shopping-actions">
                   <div class="slide-acoes">
                     <a
@@ -169,7 +178,6 @@
                 </div>
               </article>
             }
-
             <a class="shopping-slide slide-final" routerLink="/listas">
               <span aria-hidden="true">→</span>
               <strong>Ver todas as listas</strong>
@@ -189,6 +197,11 @@
         }
       </section>
     </div>
+
+    <a class="fab" routerLink="/listas" [queryParams]="{ nova: '1' }" aria-label="Criar nova lista de compras">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      Nova lista
+    </a>
   </main>
   @if (formAberto()) {
     <app-pantry-form [item]="itemEmEdicao()" (salvo)="aoSalvar()" (fechado)="fecharForm()" />

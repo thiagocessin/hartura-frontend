@@ -5,11 +5,20 @@
 }
 
 .pantry-page {
-  /* ancora a barra de refresh no topo da página */
   position: relative;
   width: min(100%, 1120px);
   margin: 0 auto;
-  padding: 24px 16px 96px;
+  padding: clamp(18px, 3vw, 34px) 16px 112px;
+  background: var(--creme);
+}
+
+/* ---------- Sprite ---------- */
+
+.ico-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 /* ---------- Barra de recarga ---------- */
@@ -70,7 +79,6 @@
   height: 260px;
 }
 
-/* Nome próprio: keyframes não são encapsulados pelo Angular */
 @keyframes pantry-pulse {
   to {
     opacity: 0.5;
@@ -79,14 +87,15 @@
 
 .error-state h1 {
   margin: 0 0 8px;
-  font-family: var(--serif);
+  font-family: var(--sans);
+  font-weight: 750;
 }
 
 .error-state p {
   color: var(--grafite-suave);
 }
 
-/* ---------- Cabeçalho com o botão de adicionar ---------- */
+/* ---------- Cabeçalho ---------- */
 
 .pantry-head {
   display: flex;
@@ -94,11 +103,23 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 18px;
+}
+
+.pantry-head h1 {
+  font-size: clamp(28px, 3vw, 40px);
 }
 
 .pantry-add {
   min-height: 44px;
   flex: none;
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+  color: #fff;
+}
+
+.pantry-add:hover {
+  background: #174b35;
 }
 
 /* ---------- Faixa de aviso ---------- */
@@ -110,9 +131,9 @@
   min-width: 0;
   margin-bottom: 16px;
   padding: 4px 4px 4px 14px;
-  border: 1px solid #e2d4bd;
-  border-radius: 12px;
-  background: var(--areia);
+  border: 1px solid var(--areia);
+  border-radius: 14px;
+  background: var(--verde-claro);
 }
 
 .aviso p {
@@ -130,7 +151,7 @@
   flex: none;
   place-items: center;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: var(--grafite-suave);
   font-size: 20px;
@@ -147,20 +168,21 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  margin-bottom: 16px;
+  margin: 0 0 16px;
 }
 
 .stat {
   display: flex;
   min-width: 0;
-  min-height: 76px;
-  padding: 12px;
-  border: 1px solid var(--areia);
-  border-radius: 18px;
-  background: #fffdf7;
+  min-height: 84px;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   gap: 4px;
+  padding: 14px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--verde-claro);
   text-align: left;
   transition:
     border-color 0.15s,
@@ -168,10 +190,11 @@
 }
 
 .stat strong {
-  font-family: var(--serif);
-  font-size: clamp(22px, 5vw, 28px);
-  font-weight: 600;
+  font-family: var(--sans);
+  font-size: clamp(24px, 5vw, 32px);
+  font-weight: 750;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat span {
@@ -180,21 +203,31 @@
   font-weight: 600;
 }
 
-.stat-ok strong {
-  color: var(--verde-broto-texto);
+/* Cores suavizadas: fundo em pasta e texto em tom médio. */
+.stat-ok {
+  background: #edf3ee;
 }
 
-/* ALTERADO: era .stat-low. SUFFICIENT herda o âmbar do antigo LOW — é o mesmo
-   estado, com nome novo. Nenhuma cor nova entra na escala. */
+.stat-ok strong {
+  color: #4a7a63;
+}
+
+.stat-sufficient {
+  background: #f7f0e1;
+}
+
 .stat-sufficient strong {
-  color: #3e5a34;
+  color: #8a6a34;
+}
+
+.stat-critical {
+  background: #f7ebe5;
 }
 
 .stat-critical strong {
-  color: var(--terracota-texto);
+  color: #a4593f;
 }
 
-/* Estado ativo vence as cores por status: mesma especificidade + ordem posterior */
 .stat[aria-pressed='true'] {
   border-color: var(--verde-hartura);
   background: var(--verde-hartura);
@@ -202,7 +235,7 @@
 
 .stat[aria-pressed='true'] strong,
 .stat[aria-pressed='true'] span {
-  color: var(--creme);
+  color: #fff;
 }
 
 /* ---------- Busca ---------- */
@@ -212,11 +245,29 @@
   margin-bottom: 12px;
 }
 
-.pantry-search .input {
-  padding-right: 44px;
+.pantry-search::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 19px;
+  left: 18px;
+  width: 13px;
+  height: 13px;
+  border: 1.8px solid #808782;
+  border-radius: 50%;
+  box-shadow: 6px 7px 0 -4px #808782;
+  transform: rotate(-45deg);
+  pointer-events: none;
 }
 
-/* O WebKit desenha um "×" nativo no type=search; sem isso ficam dois. */
+.pantry-search .input {
+  min-height: 50px;
+  padding: 0 48px 0 44px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #f2f2f2;
+}
+
 .pantry-search input::-webkit-search-cancel-button {
   display: none;
 }
@@ -245,10 +296,23 @@
 
 .pantry-locais {
   display: flex;
-  gap: 8px;
-  min-width: 0;
-  margin-bottom: 12px;
   flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+  margin: 0 0 16px;
+}
+
+.pantry-locais .chip {
+  min-height: 44px;
+  border-color: transparent;
+  background: #fff;
+  color: var(--grafite-suave);
+}
+
+.pantry-locais .chip[aria-pressed='true'] {
+  border-color: var(--verde-hartura);
+  background: var(--verde-hartura);
+  color: #fff;
 }
 
 .chip-count {
@@ -265,9 +329,9 @@
   font-weight: 700;
 }
 
-.chip[aria-pressed='true'] .chip-count {
+.pantry-locais .chip[aria-pressed='true'] .chip-count {
   background: rgba(255, 255, 255, 0.22);
-  color: #fffdf7;
+  color: #fff;
 }
 
 .limpar-filtros {
@@ -278,7 +342,7 @@
   align-items: center;
   border: 0;
   background: transparent;
-  color: var(--verde-broto-texto);
+  color: var(--verde-broto);
   font-size: 13px;
   font-weight: 600;
   text-decoration: underline;
@@ -287,12 +351,10 @@
 
 /* ---------- Área de resultados ---------- */
 
-/* Altura reservada: a lista não empurra o layout a cada recarga */
 .pantry-results {
   min-height: 220px;
 }
 
-/* Contagem acima da lista, para o caso de muitas páginas */
 .results-meta {
   margin: 0 0 8px;
   color: var(--grafite-suave);
@@ -308,46 +370,72 @@
   list-style: none;
 }
 
-/* Card mais baixo e mais discreto — 3 linhas em vez de 4. */
 .pantry-item {
   display: grid;
   min-width: 0;
-  gap: 8px;
-  padding: 14px 16px;
-  border: 1px solid var(--areia);
-  border-radius: 16px;
-  background: #fffdf7;
-  box-shadow: 0 6px 20px rgba(35, 77, 63, 0.04);
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid rgba(38, 51, 45, .05);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
 }
 
-/* Com 24 cards na tela, o hover ajuda a seguir a linha com o olho */
 .pantry-item:hover {
   border-color: #cbd6d1;
-  box-shadow: 0 2px 6px rgba(34, 32, 28, 0.07);
 }
 
-/* ---------- Linha 1: nome + status ---------- */
+/* ---------- Linha 1: ícone + nome/meta + status ---------- */
 
 .item-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+}
+
+/* Ícone pequeno, em linha e dessaturado — não compete com o nome. */
+.item-icone {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 11px;
+  background: #f4f3ee;
+  color: #93998f;
+}
+
+.item-icone svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.item-titulo {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
 }
 
 .item-name {
   min-width: 0;
   font-size: 15px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .item-head .badge {
   flex: none;
+  align-self: center;
   font-size: 11px;
 }
 
@@ -364,8 +452,6 @@
   line-height: 1.4;
 }
 
-/* Separador automático entre spans. Elimina os separadores soltos do
-   template, que quebravam quando a categoria estava vazia. */
 .item-meta > span + span::before {
   content: '·';
   margin-right: 4px;
@@ -376,25 +462,32 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Linha de previsão (mantida) ---------- */
+/* ---------- Data de inclusão no estoque ---------- */
 
-/* Fica entre a linha de meta e o rodapé de ações: informação antes de ação.
-   Só existe no DOM quando descreverPrevisao() devolve algo — item sem taxa
-   não reserva altura nenhuma. */
+.item-estoque {
+  margin: 0;
+  color: var(--grafite-suave);
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Linha de previsão ---------- */
+
 .item-previsao {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 6px;
   margin: 0;
-  color: var(--verde-broto-texto);
+  color: var(--verde-broto);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
 
-/* "já era pra ter acabado" usa o tom de alerta, no mesmo vermelho do badge */
 .item-previsao-atrasada {
   color: var(--terracota-texto);
 }
@@ -403,10 +496,6 @@
   color: var(--grafite-suave);
   font-weight: 600;
 }
-
-/* REMOVIDO (Fase 1.5): o bloco .pergunta, .p-btn, .p-ajuste, .p-input e
-   variantes migraram para pantry-question.scss. A pergunta de consumo agora
-   é o cartão da home, com estilo próprio e encapsulado. */
 
 /* ---------- Linha 3: quantidade + ações ---------- */
 
@@ -420,22 +509,17 @@
 
 /* ---------- Stepper compacto ---------- */
 
-/* 36px de altura e 128px de largura; o alvo de toque de 44px vem do ::before */
 .step {
   display: inline-flex;
   height: 36px;
   flex: none;
   align-items: center;
-  /* overflow: visible, e não hidden: hidden cortava justamente a área do
-     ::before (inset: -4px 0) responsável pelos 44px de alvo de toque. */
   overflow: visible;
-  border: 1px solid var(--areia);
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fffdf7;
+  background: var(--surface-muted);
 }
 
-/* Compensa a perda do overflow: hidden, para o fundo do hover não
-   estourar o raio de 10px do container nas pontas. */
 .step button:first-child {
   border-radius: 9px 0 0 9px;
 }
@@ -459,9 +543,6 @@
   line-height: 1;
 }
 
-/* Alvo de toque de 44px de altura sem engordar o botão visível.
-   Só na vertical: expandir na horizontal faria as áreas do − e do +
-   se sobreporem, causando toque errado no celular. */
 .step button::before {
   content: '';
   position: absolute;
@@ -490,7 +571,6 @@
   white-space: nowrap;
 }
 
-/* A unidade entra menor: "2,5 kg" em vez de "2,5" solto ou "kg" grande */
 .step-value small {
   color: var(--grafite-suave);
   font-size: 11px;
@@ -503,18 +583,18 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .tool {
   display: inline-flex;
-  height: 36px;
-  min-width: 36px;
+  min-width: 44px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: var(--grafite-suave);
   font-size: 16px;
@@ -525,12 +605,11 @@
     border-color 0.15s;
 }
 
-/* "Repor" não é óbvio como ícone — mantém rótulo curto, mas compacto */
 .tool-texto {
-  padding: 0 10px;
-  border-color: var(--areia);
-  background: #fffdf7;
-  color: var(--grafite);
+  padding: 0 12px;
+  border-color: transparent;
+  background: var(--verde-claro);
+  color: var(--verde-broto-texto);
   font-size: 12px;
   font-weight: 600;
 }
@@ -540,12 +619,8 @@
   color: var(--grafite);
 }
 
-.tool-texto:hover {
-  border-color: #cbd6d1;
-}
-
 .tool-danger:hover {
-  background: #f5e8dc;
+  background: var(--tomate-claro);
   color: var(--terracota-texto);
 }
 
@@ -556,8 +631,8 @@
   width: 100%;
   min-height: 44px;
   margin-top: 12px;
-  border: 1px dashed #cbd6d1;
-  border-radius: 12px;
+  border: 1px dashed #b8c9ae;
+  border-radius: 15px;
   background: transparent;
   color: var(--verde-broto-texto);
   font-size: 13px;
@@ -573,26 +648,22 @@
   opacity: 0.6;
 }
 
-/* ---------- Badges por status ---------- */
+/* ---------- Badges por status (suavizados) ---------- */
 
-/* O badge é gerado por 'badge-' + status.toLowerCase() no template.
-   ALTERADO: .badge-low e .badge-sufficient dividem a regra. SUFFICIENT é o
-   estado novo; LOW é o legado, que ainda chega até a migração reescrever
-   os documentos antigos. Mesmo tom nos dois. */
 .badge-ok {
-  background: #e3efd9;
-  color: var(--verde-broto-texto);
+  background: #edf3ee;
+  color: #4a7a63;
 }
 
 .badge-low,
 .badge-sufficient {
-  background: #f8ecd0;
-  color: #3e5a34;
+  background: #f7f0e1;
+  color: #8a6a34;
 }
 
 .badge-critical {
-  background: #f5e8dc;
-  color: var(--terracota-texto);
+  background: #f7ebe5;
+  color: #a4593f;
 }
 
 /* ---------- Confirmação inline ---------- */
@@ -601,9 +672,9 @@
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid rgba(132, 57, 31, 0.45);
-  border-radius: 12px;
-  background: #f5e8dc;
+  border: 1px solid #e3c9b8;
+  border-radius: 14px;
+  background: var(--tomate-claro);
 }
 
 .confirm p {
@@ -618,10 +689,9 @@
   flex-wrap: wrap;
 }
 
-/* Variantes com prefixo .button para vencer o .button:hover global */
 .button.button-ghost {
   border-color: var(--areia);
-  background: #fffdf7;
+  background: #fff;
   color: var(--grafite);
 }
 
@@ -631,7 +701,7 @@
 
 .button.button-danger {
   background: var(--terracota);
-  color: #fffdf7;
+  color: #fff;
 }
 
 .button.button-danger:hover {
@@ -640,7 +710,6 @@
 
 /* ---------- Estado vazio ---------- */
 
-/* Combina com .card no HTML — aqui só o que é próprio do vazio */
 .empty {
   display: grid;
   justify-items: start;
@@ -650,9 +719,9 @@
 
 .empty h2 {
   margin: 0;
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 750;
 }
 
 .empty p {
@@ -663,17 +732,6 @@
   line-height: 1.5;
 }
 
-/* ---------- Data de inclusão no estoque ---------- */
-
-.item-estoque {
-  margin: 0;
-  color: var(--grafite-suave);
-  font-size: 12px;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
 /* ---------- Mobile ---------- */
 
 @media (max-width: 639px) {
@@ -682,25 +740,26 @@
     padding-left: 12px;
   }
 
-  /* O botão de adicionar ocupa a linha inteira abaixo do título */
   .pantry-add {
     width: 100%;
     justify-content: center;
   }
 
   .stat {
-    min-height: 68px;
-    padding: 10px 8px;
+    min-height: 74px;
+    padding: 11px 9px;
   }
 
   .stat span {
     font-size: 11px;
   }
+
+  .pantry-item {
+    padding: 15px 13px;
+  }
 }
 
-/* Abaixo de 360px a linha de ações não cabe.
-   Em 320px sobram 268px de conteúdo, e stepper (130) + ações (134) + gap (8)
-   dão 272 — 4px de estouro que virariam scroll horizontal. */
+/* Abaixo de 360px a linha de ações não cabe. */
 @media (max-width: 359px) {
   .item-foot {
     flex-wrap: wrap;
@@ -718,6 +777,12 @@
 
 /* ---------- Desktop ---------- */
 
+@media (min-width: 768px) {
+  .pantry-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 1024px) {
   .pantry-page {
     padding: 28px 32px 64px;
@@ -726,281 +791,5 @@
   .refresh-bar {
     right: 32px;
     left: 32px;
-  }
-
-  .pantry-list {
-    gap: 10px;
-  }
-}
-
-/* Duas colunas só quando há largura real para os botões não se espremerem */
-@media (min-width: 1200px) {
-  .pantry-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Pantry inventory: make status and location scanning immediate. */
-.pantry-page {
-  padding-top: clamp(18px, 3vw, 34px);
-}
-
-.pantry-head {
-  position: relative;
-  overflow: hidden;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.pantry-head::after {
-  content: none;
-}
-
-.pantry-head > div,
-.pantry-add {
-  position: relative;
-  z-index: 1;
-}
-
-.pantry-head h1 {
-  font-size: clamp(28px, 3vw, 40px);
-}
-
-.pantry-add {
-  border-color: var(--verde-broto-texto);
-  background: var(--verde-broto-texto);
-  color: #fffdf7;
-}
-
-.pantry-add:hover {
-  background: var(--verde-hartura);
-}
-
-.pantry-stats {
-  gap: 12px;
-  margin: 18px 0;
-}
-
-.stat {
-  min-height: 92px;
-  justify-content: center;
-  padding: 16px;
-  border: 0;
-  border-radius: 19px;
-  background: var(--verde-claro);
-}
-
-.stat-sufficient {
-  background: var(--sol-claro);
-}
-
-.stat-critical {
-  background: #f5e8dc;
-}
-
-.stat strong {
-  font-size: clamp(28px, 5vw, 35px);
-}
-
-.pantry-search .input {
-  min-height: 52px;
-  padding-left: 17px;
-  border-radius: 16px;
-  background: #fffdf7;
-}
-
-.pantry-locais {
-  gap: 9px;
-  margin: 12px 0 18px;
-}
-
-.pantry-locais .chip {
-  border-color: #e4ddcd;
-  background: #fffdf7;
-}
-
-.pantry-locais .chip[aria-pressed='true'] {
-  border-color: var(--verde-hartura);
-  background: var(--verde-hartura);
-  color: #fff;
-}
-
-.pantry-item {
-  gap: 10px;
-  padding: 17px 18px;
-  border-color: #e8dfca;
-  border-radius: 19px;
-  background: #fffdf7;
-  box-shadow: 0 4px 16px rgba(71, 79, 58, 0.035);
-}
-
-.pantry-item:hover {
-  border-color: #b7c8aa;
-  box-shadow: 0 7px 20px rgba(71, 79, 58, 0.075);
-}
-
-.badge-ok {
-  background: var(--verde-claro);
-  color: var(--verde-broto-texto);
-}
-
-.badge-sufficient {
-  background: var(--sol-claro);
-  color: #3e5a34;
-}
-
-.badge-critical {
-  background: var(--tomate-claro);
-  color: var(--terracota-texto);
-}
-
-.step {
-  border-color: #e8dfca;
-  background: #f7f2e6;
-}
-
-.tool-texto {
-  border-color: #d7e3d1;
-  background: var(--verde-claro);
-  color: var(--verde-broto-texto);
-}
-
-.load-more {
-  border-color: #b8c9ae;
-  border-radius: 15px;
-  color: var(--verde-broto-texto);
-}
-
-@media (max-width: 639px) {
-  .pantry-head {
-    align-items: flex-start;
-    padding: 0;
-  }
-
-  .stat {
-    min-height: 76px;
-    padding: 11px 9px;
-  }
-
-  .pantry-item {
-    padding: 15px 13px;
-  }
-}
-
-.pantry-page {
-  padding-bottom: 112px;
-  background: var(--creme);
-}
-
-.stat {
-  border: 1px solid transparent;
-  border-radius: 20px;
-  background: var(--verde-claro);
-  box-shadow: none;
-}
-
-.stat-sufficient {
-  background: var(--sol-claro);
-}
-
-.stat-critical {
-  background: var(--tomate-claro);
-}
-
-.stat-ok strong {
-  color: #376e55;
-}
-
-.stat-sufficient strong {
-  color: #775a2a;
-}
-
-.stat-critical strong {
-  color: var(--terracota-texto);
-}
-
-.stat[aria-pressed='true'] {
-  border-color: var(--status-ok);
-  background: var(--status-ok);
-}
-
-.stat[aria-pressed='true'] strong,
-.stat[aria-pressed='true'] span {
-  color: #fff;
-}
-
-.pantry-search::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  top: 17px;
-  left: 18px;
-  width: 13px;
-  height: 13px;
-  border: 1.8px solid #808782;
-  border-radius: 50%;
-  box-shadow: 6px 7px 0 -4px #808782;
-  transform: rotate(-45deg);
-  pointer-events: none;
-}
-
-.pantry-search .input {
-  min-height: 50px;
-  padding: 0 48px 0 44px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: #f2f2f2;
-}
-
-.pantry-locais .chip {
-  min-height: 44px;
-  border-color: transparent;
-  background: #fff;
-  color: var(--grafite-suave);
-}
-
-.pantry-locais .chip[aria-pressed='true'] {
-  border-color: var(--status-ok);
-  background: var(--status-ok);
-  color: #fff;
-}
-
-.pantry-item {
-  border: 1px solid rgba(38, 51, 45, .05);
-  border-radius: 20px;
-  box-shadow: var(--shadow-soft);
-}
-
-.badge-ok {
-  background: var(--verde-claro);
-  color: #376e55;
-}
-
-.badge-low,
-.badge-sufficient {
-  background: var(--sol-claro);
-  color: #775a2a;
-}
-
-.badge-critical {
-  background: var(--tomate-claro);
-  color: var(--terracota-texto);
-}
-
-.tool {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.tool-texto {
-  background: var(--verde-claro);
-}
-
-@media (min-width: 768px) {
-  .pantry-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

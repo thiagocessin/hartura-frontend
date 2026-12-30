@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'; // NOVO (Estoque)
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   Subject, // NOVO (Estoque)
   catchError, // NOVO (Estoque)
@@ -22,6 +22,7 @@ import {
 } from './list.model';
 import { PantryService, mensagemDeErro, normalizarNome } from '../pantry/pantry.service'; // ALTERADO (Duplicado): inclui normalizarNome
 import { PantryItem, UNIDADES_SUGERIDAS } from '../pantry/pantry.model'; // ALTERADO (Estoque): inclui PantryItem
+import { iconeDoItem } from '../pantry/pantry-icon';
 
 interface NovoItemLista {
   id: number;
@@ -39,6 +40,7 @@ interface NovoItemLista {
 export class Lists implements OnInit {
   private readonly lists = inject(ListService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly pantry = inject(PantryService); // NOVO (Estoque)
 
   private proximoItemId = 0;
@@ -65,10 +67,18 @@ export class Lists implements OnInit {
   protected readonly progresso = progresso;
   protected readonly progressoInteiro = (lista: ShoppingList) =>
     Math.round(progresso(lista));
+  protected readonly iconeDoItem = iconeDoItem;
 
   protected readonly totalItens = computed(() =>
     this.ativas().reduce((total, lista) => total + lista.items.length, 0),
   );
+
+  /* ---------- Abas ---------- */
+  protected readonly aba = signal<'ativas' | 'historico'>('ativas');
+
+  protected mudarAba(nova: 'ativas' | 'historico'): void {
+    this.aba.set(nova);
+  }
 
   /* ---------- Feedback ---------- */
   protected readonly aviso = signal('');
@@ -128,6 +138,17 @@ export class Lists implements OnInit {
 
   ngOnInit(): void {
     this.recarregarTudo();
+
+    /* Atalho da home: /listas?nova=1 abre o formulário de nova lista e limpa
+       o parâmetro para não reabrir ao recarregar a página. */
+    if (this.route.snapshot.queryParamMap.get('nova') === '1') {
+      this.abrirNova();
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {},
+        replaceUrl: true,
+      });
+    }
   }
 
   /* ---------- Navegação ---------- */
@@ -141,7 +162,7 @@ export class Lists implements OnInit {
   }
 
   protected irParaHistorico(): void {
-    document.getElementById('historico')?.scrollIntoView({ behavior: 'smooth' });
+    this.aba.set('historico');
   }
 
   /* ---------- Exclusão ---------- */
@@ -322,7 +343,6 @@ export class Lists implements OnInit {
    */
   protected reativar(lista: ShoppingList): void {
     if (this.reativandoId()) return;
-
     this.reativandoId.set(lista.id);
     this.aviso.set('');
     this.erroAcao.set('');
@@ -370,7 +390,7 @@ export class Lists implements OnInit {
     this.erroAcao.set('');
   }
 
-    /* ---------- Compartilhar ---------- */
+  /* ---------- Compartilhar ---------- */
 
   /**
    * Envia a lista em texto pelo WhatsApp. Abre o WhatsApp com a mensagem
