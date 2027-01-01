@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   OnInit,
   ViewChild,
@@ -13,13 +14,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   catchError,
+  concatMap,
   debounceTime,
   distinctUntilChanged,
+  finalize,
+  from,
   map,
   of,
   switchMap,
-} from 'rxjs'; // NOVO (Duplicado): busca com espera entre as teclas
-import { PantryService, mensagemDeErro } from '../pantry.service';
+} from 'rxjs';
+import { PantryService, mensagemDeErro, normalizarNome } from '../pantry.service';
 import {
   CATEGORIAS_SUGERIDAS,
   CreatePantryRequest,
@@ -31,9 +35,18 @@ import {
   UNIDADES_SUGERIDAS,
   calcularStatus,
 } from '../pantry.model';
+import { interpretarItens } from '../../list/list-parser';
 
 /* NOVO (Duplicado): o que o usuário escolhe quando o item já existe. */
 type EscolhaExistente = 'somar' | 'editar';
+
+/** Item já interpretado, aguardando o botão Adicionar. */
+interface ItemLote {
+  id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+}
 
 @Component({
   selector: 'app-pantry-form',
@@ -45,6 +58,7 @@ type EscolhaExistente = 'somar' | 'editar';
 export class PantryForm implements OnInit {
   private readonly pantry = inject(PantryService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** null = cadastro novo. Preenchido = edição. */
   readonly item = input<PantryItem | null>(null);
@@ -69,14 +83,22 @@ export class PantryForm implements OnInit {
     () => this.item() !== null || this.escolha() === 'editar',
   );
 
+  /* ---------- Forma de adicionar: texto livre ou um por um ---------- */
+
+  protected readonly modoEntrada = signal<'texto' | 'item'>('texto');
+
+  /* Modo texto livre */
+  protected readonly itensTexto = signal('');
+  protected readonly scrollTexto = signal(0);
+  private readonly caretNoFim = signal(true);
+  protected readonly localLote = signal<PantryLocation>('PANTRY');
+  protected readonly itensLote = signal<ItemLote[]>([]);
+  private proximoIdLote = 0;
+
   /**
    * Reaproveita as variantes globais do _ui.scss em vez de recriar
    * .badge-ok/.badge-low/.badge-critical aqui — mesmas cores, sem duplicação.
-   * Classes de componente (pantry.scss) não atravessam a fronteira do componente.
    */
-  /* ALTERADO: SUFFICIENT entrou reaproveitando o âmbar do antigo LOW — é o
-     mesmo estado, com nome novo. LOW fica até a migração reescrever os
-     documentos antigos. */
   protected readonly badgeDoStatus: Record<PantryStatus, string> = {
     OK: 'badge badge-verde',
     LOW: 'badge badge-acafrao',
@@ -84,8 +106,6 @@ export class PantryForm implements OnInit {
     SUFFICIENT: 'badge badge-acafrao',
   };
 
-  /* ALTERADO: SUFFICIENT adicionado. Sem esta chave, a prévia de status do
-     formulário compila mas mostra vazio quando o item está no mínimo. */
   protected readonly rotuloStatus: Record<PantryStatus, string> = {
     OK: 'Em dia',
     LOW: 'Acabando',
@@ -128,6 +148,33 @@ export class PantryForm implements OnInit {
     return calcularStatus(this.quantidadeDigitada(), minimo);
   });
 
+  /**
+   * Autocomplete inline (estilo WhatsApp): sufixo em cinza depois da palavra
+   * sendo digitada, com base nos itens que já existem na despensa.
+   */
+  protected readonly sufixoPalavra = computed(() => {
+    if (!this.caretNoFim()) return '';
+
+    const texto = this.itensTexto();
+    const linhas = texto.split('\n');
+    const linha = linhas[linhas.length - 1] ?? '';
+
+    const palavra = linha.match(/[A-Za-zÀ-ÿ]+$/)?.[0] ?? '';
+    if (palavra.length < 2) return '';
+
+    const alvo = normalizarNome(palavra);
+    const nomes = this.pantry.items().map((i) => i.name);
+
+    const achado = nomes.find((nome) => {
+      const n = normalizarNome(nome);
+      return n.startsWith(alvo) && n.length > alvo.length;
+    });
+
+    if (!achado) return '';
+
+    return achado.slice(palavra.length);
+  });
+
   @ViewChild('campoNome')
   private set focarNome(ref: ElementRef<HTMLInputElement> | undefined) {
     ref?.nativeElement.focus();
@@ -166,6 +213,8 @@ export class PantryForm implements OnInit {
 
     if (!item) return;
 
+    this.modoEntrada.set('item');
+
     this.form.patchValue({
       name: item.name,
       quantity: String(item.quantity),
@@ -193,14 +242,103 @@ export class PantryForm implements OnInit {
     return this.item() === null && nome.length >= 2;
   }
 
-  /**
-   * NOVO (Duplicado): o usuário escolheu somar ou editar o item existente.
-   * Ao editar, o formulário carrega os dados do item sem disparar nova busca.
-   */
+  /* ---------- Abas ---------- */
+
+  protected mudarModo(modo: 'texto' | 'item'): void {
+    this.erro.set('');
+    this.modoEntrada.set(modo);
+  }
+
+  protected aoEscolherLocal(event: Event): void {
+    this.localLote.set((event.target as HTMLSelectElement).value as PantryLocation);
+  }
+
+  /* ---------- Composer: texto livre -> itens ---------- */
+
+  protected aoDigitarItens(event: Event): void {
+    const campo = event.target as HTMLTextAreaElement;
+    this.itensTexto.set(campo.value);
+    this.caretNoFim.set(campo.selectionStart === campo.value.length);
+  }
+
+  protected aoMoverCaret(event: Event): void {
+    const campo = event.target as HTMLTextAreaElement;
+    this.caretNoFim.set(campo.selectionStart === campo.value.length);
+  }
+
+  protected aoRolarTexto(event: Event): void {
+    const campo = event.target as HTMLTextAreaElement;
+    this.scrollTexto.set(campo.scrollTop);
+  }
+
+  /** Tab aceita o sufixo em cinza, como um "toque no teclado". */
+  protected aoTeclar(event: KeyboardEvent): void {
+    if (event.key === 'Tab' && this.sufixoPalavra()) {
+      event.preventDefault();
+      this.aceitarSugestao();
+    }
+  }
+
+  protected aceitarSugestao(): void {
+    const sufixo = this.sufixoPalavra();
+    if (!sufixo) return;
+    this.itensTexto.set(this.itensTexto() + sufixo);
+    this.caretNoFim.set(true);
+  }
+
+  /** Seta: interpreta o texto, põe na prévia e limpa o campo. */
+  protected confirmarTexto(): void {
+    const interpretados = interpretarItens(this.itensTexto());
+
+    if (interpretados.length === 0) {
+      this.erro.set('Escreva ao menos um item — um por linha.');
+      return;
+    }
+
+    this.itensLote.update((atuais) => {
+      const lista = [...atuais];
+
+      for (const novo of interpretados) {
+        const alvo = normalizarNome(novo.name);
+        const indice = lista.findIndex((i) => normalizarNome(i.name) === alvo);
+
+        if (indice >= 0) {
+          if (lista[indice].unit === novo.unit) {
+            lista[indice] = {
+              ...lista[indice],
+              quantity: Number((lista[indice].quantity + novo.quantity).toFixed(2)),
+            };
+          }
+          continue;
+        }
+
+        lista.push({ id: ++this.proximoIdLote, ...novo });
+      }
+
+      return lista;
+    });
+
+    this.itensTexto.set('');
+    this.scrollTexto.set(0);
+    this.caretNoFim.set(true);
+    this.erro.set('');
+  }
+
+  protected removerDoLote(id: number): void {
+    this.itensLote.update((itens) => itens.filter((item) => item.id !== id));
+  }
+
+  /** Item do estoque com o mesmo nome, para avisar na prévia que vai somar. */
+  protected existeNoEstoque(name: string): PantryItem | null {
+    const alvo = normalizarNome(name);
+    return this.pantry.items().find((i) => normalizarNome(i.name) === alvo) ?? null;
+  }
+
+  /* ---------- Duplicado (modo um por um) ---------- */
+
   protected escolherExistente(opcao: EscolhaExistente): void {
     const ex = this.existente();
     if (!ex) return;
-
     this.escolha.set(opcao);
     this.erro.set('');
 
@@ -220,8 +358,16 @@ export class PantryForm implements OnInit {
     }
   }
 
+  /* ---------- Salvar ---------- */
+
   protected salvar(): void {
     if (this.salvando()) return;
+
+    /* Modo texto livre: adiciona todos os itens de uma vez. */
+    if (!this.editando() && this.modoEntrada() === 'texto') {
+      this.salvarLote();
+      return;
+    }
 
     this.form.markAllAsTouched();
     this.erro.set('');
@@ -229,7 +375,6 @@ export class PantryForm implements OnInit {
     const v = this.form.getRawValue();
     const nome = v.name.trim();
     const unidade = v.unit.trim();
-
     /* Aceita vírgula decimal, que é como o usuário brasileiro digita. */
     const quantidade = Number(v.quantity.replace(',', '.'));
     const minimo = Number((v.minQuantity || '0').replace(',', '.'));
@@ -309,5 +454,90 @@ export class PantryForm implements OnInit {
         this.erro.set(mensagemDeErro(err));
       },
     });
+  }
+
+  /**
+   * Modo texto livre: cria os itens novos e soma a quantidade dos que já
+   * existem no estoque (mantendo unidade, local e mínimo do item atual).
+   *
+   * As chamadas vão EM SEQUÊNCIA: a checagem de duplicado e a gravação de cada
+   * item dependem do resultado anterior.
+   */
+  private salvarLote(): void {
+    /* Absorve o que ainda estiver digitado no campo. */
+    if (this.itensTexto().trim()) {
+      const antes = this.itensLote().length;
+      this.confirmarTexto();
+      if (this.itensLote().length === antes) return; // texto não gerou item novo
+    }
+
+    const itens = this.itensLote();
+
+    if (itens.length === 0) {
+      this.erro.set('Escreva ao menos um item — um por linha.');
+      return;
+    }
+
+    const local = this.localLote();
+    let ultimo: PantryItem | null = null;
+    let processados = 0;
+
+    this.salvando.set(true);
+    this.erro.set('');
+
+    from(itens)
+      .pipe(
+        concatMap((item) =>
+          this.pantry.buscarPorNome(item.name).pipe(
+            catchError(() => of(null)),
+            concatMap((ex) => {
+              if (ex) {
+                return this.pantry.atualizar(ex.id, {
+                  name: ex.name,
+                  quantity: Number((ex.quantity + item.quantity).toFixed(2)),
+                  unit: ex.unit,
+                  category: ex.category ?? '',
+                  location: ex.location,
+                  minQuantity: ex.minQuantity,
+                });
+              }
+
+              return this.pantry.criar({
+                name: item.name,
+                quantity: item.quantity,
+                unit: item.unit,
+                category: '',
+                location: local,
+                minQuantity: 0,
+              });
+            }),
+          ),
+        ),
+        finalize(() => this.salvando.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (salvo) => {
+          ultimo = salvo;
+          processados++;
+        },
+        error: (err) => {
+          this.erro.set(mensagemDeErro(err));
+
+          /* Os já gravados saem da prévia para não serem somados de novo. */
+          if (processados > 0) {
+            this.itensLote.set(itens.slice(processados));
+          }
+        },
+        complete: () => {
+          this.itensLote.set([]);
+
+          if (ultimo) {
+            this.salvo.emit(ultimo);
+          } else {
+            this.erro.set('Não foi possível adicionar os itens.');
+          }
+        },
+      });
   }
 }

@@ -63,11 +63,13 @@
       <div class="head-resumo">
         <div><strong>{{ emAndamento() }}</strong><span>{{ emAndamento() === 1 ? 'lista ativa' : 'listas ativas' }}</span></div>
         <i aria-hidden="true"></i>
+        <div><strong>{{ totalRecorrentes() }}</strong><span>{{ totalRecorrentes() === 1 ? 'recorrente' : 'recorrentes' }}</span></div>
+        <i aria-hidden="true"></i>
         <div><strong>{{ totalItens() }}</strong><span>{{ totalItens() === 1 ? 'item planejado' : 'itens planejados' }}</span></div>
       </div>
     </section>
 
-    <!-- Abas: Ativas / Histórico -->
+    <!-- Abas: Ativas / Recorrentes / Histórico -->
     <nav class="abas" role="tablist" aria-label="Seções das listas">
       <button
         type="button"
@@ -81,6 +83,19 @@
       >
         Ativas
         <span class="aba-contagem">{{ ativas().length }}</span>
+      </button>
+      <button
+        type="button"
+        class="aba"
+        role="tab"
+        id="aba-recorrentes"
+        aria-controls="painel-recorrentes"
+        [attr.aria-selected]="aba() === 'recorrentes'"
+        [class.ativa]="aba() === 'recorrentes'"
+        (click)="mudarAba('recorrentes')"
+      >
+        Recorrentes
+        <span class="aba-contagem">{{ totalRecorrentes() }}</span>
       </button>
       <button
         type="button"
@@ -112,213 +127,210 @@
       </div>
     }
 
-    <!-- Painel: listas ativas -->
+    <!-- Modal: nova lista (fora dos painéis, para abrir de qualquer aba) -->
+    @if (novaAberta()) {
+      <div class="nova-lista-overlay" (click)="fecharNova()" role="presentation">
+        <section class="nova-lista-sheet" id="nova-lista" role="dialog" aria-modal="true" aria-labelledby="nova-titulo" (click)="$event.stopPropagation()">
+          <header class="nova-head">
+            <div>
+              <span class="mini-label">Planejar a compra</span>
+              <h2 id="nova-titulo">Nova lista</h2>
+              <p>Crie a lista e já adicione os itens da compra.</p>
+            </div>
+            <button type="button" class="nova-x" (click)="fecharNova()" [disabled]="criando()" aria-label="Fechar">×</button>
+          </header>
+
+          <div class="nova-lista-body">
+            @if (erroAcao()) {
+              <div class="faixa faixa-erro" role="alert">
+                <span class="faixa-icone" aria-hidden="true">!</span>
+                <p>{{ erroAcao() }}</p>
+                <button type="button" class="faixa-x" (click)="fecharErro()" aria-label="Fechar">×</button>
+              </div>
+            }
+
+            <div class="nova-dados">
+              <div class="field">
+                <label class="label" for="nova-nome">Nome da lista</label>
+                <input id="nova-nome" type="text" class="input input-grande" [value]="novoNome()" (input)="aoDigitarNome($event)" placeholder="Ex.: Feira da semana" autocomplete="off" maxlength="60" autofocus />
+                <div class="sugestoes" aria-label="Sugestões de nome">
+                  @for (sugestao of ['Feira da semana', 'Reposição', 'Churrasco', 'Café da manhã']; track sugestao) {
+                    <button type="button" (click)="sugerirNome(sugestao)">{{ sugestao }}</button>
+                  }
+                </div>
+              </div>
+              <div class="field">
+                <span class="label">Tipo de rotina</span>
+                <div class="tipo-chips">
+                  @for (tipo of tipos; track tipo) {
+                    <button type="button" class="chip" [attr.aria-pressed]="novoTipo() === tipo" (click)="escolherTipo(tipo)">{{ rotuloTipo[tipo] }}</button>
+                  }
+                </div>
+                <p class="hint">@if (novoTipo() === 'ONE_OFF') { Para uma compra pontual, sem rotina automática. } @else { Vira uma lista recorrente: fica sempre disponível com estes itens para preparar quando precisar. }</p>
+              </div>
+            </div>
+
+            <div class="novo-compositor">
+              <div>
+                <span class="mini-label">Itens da lista</span>
+                <h3>Adicione os itens</h3>
+              </div>
+
+              <!-- Abas de entrada: texto livre ou um por um -->
+              <nav class="modo-abas" role="tablist" aria-label="Forma de adicionar itens">
+                <button
+                  type="button"
+                  class="modo-aba"
+                  role="tab"
+                  id="modo-texto"
+                  [attr.aria-selected]="modoEntrada() === 'texto'"
+                  [class.ativa]="modoEntrada() === 'texto'"
+                  (click)="mudarModo('texto')"
+                >
+                  Escrever
+                </button>
+                <button
+                  type="button"
+                  class="modo-aba"
+                  role="tab"
+                  id="modo-item"
+                  [attr.aria-selected]="modoEntrada() === 'item'"
+                  [class.ativa]="modoEntrada() === 'item'"
+                  (click)="mudarModo('item')"
+                >
+                  Um por um
+                </button>
+              </nav>
+
+              @if (modoEntrada() === 'texto') {
+                @if (frequentes().length > 0) {
+                  <div class="frequentes" aria-label="Itens frequentes">
+                    <span class="mini-label">Frequentes</span>
+                    <div class="frequentes-chips">
+                      @for (freq of frequentes(); track freq.name) {
+                        <button type="button" class="chip" (click)="adicionarRapido(freq)">{{ freq.name }}</button>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <div class="composer-caixa">
+                  <div class="composer-ghost" aria-hidden="true">
+                    <div class="ghost-conteudo" [style.transform]="'translateY(-' + scrollTexto() + 'px)'">
+                      <span>{{ itensTexto() }}</span><span class="ghost-sufixo" (click)="aceitarSugestao()">{{ sufixoPalavra() }}</span>
+                    </div>
+                  </div>
+
+                  <textarea
+                    id="nova-itens"
+                    class="input textarea"
+                    rows="4"
+                    [value]="itensTexto()"
+                    (input)="aoDigitarItens($event)"
+                    (scroll)="aoRolarTexto($event)"
+                    (keyup)="aoMoverCaret($event)"
+                    (click)="aoMoverCaret($event)"
+                    (keydown)="aoTeclar($event)"
+                    lang="pt-BR"
+                    spellcheck="true"
+                    autocapitalize="sentences"
+                    autocomplete="off"
+                    placeholder="2 leite&#10;arroz 5 kg&#10;banana"
+                  ></textarea>
+
+                  <button
+                    type="button"
+                    class="composer-enviar"
+                    (click)="confirmarTexto()"
+                    [disabled]="!itensTexto().trim()"
+                    aria-label="Adicionar itens"
+                    title="Adicionar itens"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 19V5M5 12l7-7 7 7" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="hint">Enter quebra a linha. Toque na seta para adicionar — ou cole várias linhas de uma vez.</p>
+              } @else {
+                <form class="novo-item-form" (submit)="adicionarNovoItem($event)">
+                  <div class="field">
+                    <label class="label" for="novo-lista-item">Item</label>
+                    <input id="novo-lista-item" class="input" [value]="novoItemNome()" (input)="aoDigitarNovoItem('nome', $event)" placeholder="Ex.: Leite" autocomplete="off" maxlength="60" />
+                  </div>
+                  <div class="field">
+                    <label class="label" for="novo-lista-qtd">Qtd.</label>
+                    <input id="novo-lista-qtd" class="input" type="text" inputmode="decimal" [value]="novoItemQtd()" (input)="aoDigitarNovoItem('qtd', $event)" />
+                  </div>
+                  <div class="field">
+                    <label class="label" for="novo-lista-un">Unidade</label>
+                    <select id="novo-lista-un" class="input" [value]="novoItemUnidade()" (change)="aoDigitarNovoItem('unidade', $event)">
+                      @for (unidade of unidades; track unidade) { <option [value]="unidade">{{ unidade }}</option> }
+                    </select>
+                  </div>
+                  <button type="submit" class="button" [disabled]="itemJaNaLista()">Adicionar</button>
+                </form>
+
+                @if (itemJaNaLista()) {
+                  <div class="faixa faixa-erro" role="alert">
+                    <span class="faixa-icone" aria-hidden="true">!</span>
+                    <p>Esse item já está na lista.</p>
+                  </div>
+                }
+                @if (itemNoEstoque(); as itemEstoque) {
+                  <div class="faixa faixa-aviso aviso-estoque" role="status">
+                    <span class="faixa-icone" aria-hidden="true">i</span>
+                    <p>Você já tem <strong>{{ itemEstoque.name }}</strong> no estoque: {{ itemEstoque.quantity }} {{ itemEstoque.unit }}.</p>
+                  </div>
+                }
+              }
+
+              @if (novosItens().length > 0) {
+                <section class="itens-preview" aria-label="Itens planejados">
+                  <header><div><span class="mini-label">Sua lista</span><h3>Itens planejados</h3></div><b>{{ novosItens().length }}</b></header>
+                  <ul class="novos-itens">
+                    @for (item of novosItens(); track item.id) {
+                      <li>
+                        <span class="novo-item-icone" aria-hidden="true">
+                          <svg viewBox="0 0 24 24">
+                            <use [attr.href]="'#pi-' + iconeDoItem({ category: categoriaDoItem(item.name) })"></use>
+                          </svg>
+                        </span>
+                        <div class="novo-item-texto"><strong>{{ item.name }}</strong><span>{{ item.quantity }} {{ item.unit }}</span></div>
+                        <div class="novo-item-qtd">
+                          <button type="button" (click)="alterarQuantidadeNovoItem(item.id, -1)" [disabled]="item.quantity <= 0.1" aria-label="Diminuir quantidade">−</button>
+                          <b>{{ item.quantity }}</b>
+                          <button type="button" (click)="alterarQuantidadeNovoItem(item.id, 1)" aria-label="Aumentar quantidade">+</button>
+                        </div>
+                        <button type="button" class="novo-item-remover" (click)="removerNovoItem(item.id)" [attr.aria-label]="'Remover ' + item.name">×</button>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              } @else {
+                <p class="novos-itens-vazio">Nenhum item adicionado ainda. Você pode criar a lista vazia.</p>
+              }
+            </div>
+          </div>
+
+          <footer class="nova-foot">
+            <span>{{ novosItens().length }} {{ novosItens().length === 1 ? 'item pronto' : 'itens prontos' }}</span>
+            <div><button type="button" class="button button-ghost" (click)="fecharNova()" [disabled]="criando()">Cancelar</button><button type="button" class="button" (click)="criar()" [disabled]="criando()">{{ criando() ? 'Criando…' : 'Criar lista' }}</button></div>
+          </footer>
+        </section>
+      </div>
+    }
+
+    <!-- Painel: listas ativas (avulsas) -->
     @if (aba() === 'ativas') {
       <section class="listas-ativas" id="painel-ativas" role="tabpanel" aria-labelledby="aba-ativas">
         <h2 class="sr-only">Suas listas ativas</h2>
 
-        @if (novaAberta()) {
-          <div class="nova-lista-overlay" (click)="fecharNova()" role="presentation">
-            <section class="nova-lista-sheet" id="nova-lista" role="dialog" aria-modal="true" aria-labelledby="nova-titulo" (click)="$event.stopPropagation()">
-              <header class="nova-head">
-                <div>
-                  <span class="mini-label">Planejar a compra</span>
-                  <h2 id="nova-titulo">Nova lista</h2>
-                  <p>Crie a lista e já adicione os itens da compra.</p>
-                </div>
-                <button type="button" class="nova-x" (click)="fecharNova()" [disabled]="criando()" aria-label="Fechar">×</button>
-              </header>
-
-              <div class="nova-lista-body">
-                @if (erroAcao()) {
-                  <div class="faixa faixa-erro" role="alert">
-                    <span class="faixa-icone" aria-hidden="true">!</span>
-                    <p>{{ erroAcao() }}</p>
-                    <button type="button" class="faixa-x" (click)="fecharErro()" aria-label="Fechar">×</button>
-                  </div>
-                }
-
-                <div class="nova-dados">
-                  <div class="field">
-                    <label class="label" for="nova-nome">Nome da lista</label>
-                    <input id="nova-nome" type="text" class="input input-grande" [value]="novoNome()" (input)="aoDigitarNome($event)" placeholder="Ex.: Feira da semana" autocomplete="off" maxlength="60" autofocus />
-                    <div class="sugestoes" aria-label="Sugestões de nome">
-                      @for (sugestao of ['Feira da semana', 'Reposição', 'Churrasco', 'Café da manhã']; track sugestao) {
-                        <button type="button" (click)="sugerirNome(sugestao)">{{ sugestao }}</button>
-                      }
-                    </div>
-                  </div>
-                  <div class="field">
-                    <span class="label">Tipo de rotina</span>
-                    <div class="tipo-chips">
-                      @for (tipo of tipos; track tipo) {
-                        <button type="button" class="chip" [attr.aria-pressed]="novoTipo() === tipo" (click)="escolherTipo(tipo)">{{ rotuloTipo[tipo] }}</button>
-                      }
-                    </div>
-                    <p class="hint">@if (novoTipo() === 'ONE_OFF') { Para uma compra pontual, sem rotina automática. } @else { Depois de concluir, essa lista pode virar a base da próxima. }</p>
-                  </div>
-                </div>
-
-                <div class="novo-compositor">
-                  <div>
-                    <span class="mini-label">Itens da lista</span>
-                    <h3>Adicione os itens</h3>
-                  </div>
-
-                  <!-- Abas de entrada: texto livre ou um por um -->
-                  <nav class="modo-abas" role="tablist" aria-label="Forma de adicionar itens">
-                    <button
-                      type="button"
-                      class="modo-aba"
-                      role="tab"
-                      id="modo-texto"
-                      [attr.aria-selected]="modoEntrada() === 'texto'"
-                      [class.ativa]="modoEntrada() === 'texto'"
-                      (click)="mudarModo('texto')"
-                    >
-                      Escrever
-                    </button>
-                    <button
-                      type="button"
-                      class="modo-aba"
-                      role="tab"
-                      id="modo-item"
-                      [attr.aria-selected]="modoEntrada() === 'item'"
-                      [class.ativa]="modoEntrada() === 'item'"
-                      (click)="mudarModo('item')"
-                    >
-                      Um por um
-                    </button>
-                  </nav>
-
-                  @if (modoEntrada() === 'texto') {
-                    <!-- Itens sugeridos acima do campo -->
-                    @if (frequentes().length > 0) {
-                      <div class="frequentes" aria-label="Itens frequentes">
-                        <span class="mini-label">Frequentes</span>
-                        <div class="frequentes-chips">
-                          @for (freq of frequentes(); track freq.name) {
-                            <button type="button" class="chip" (click)="adicionarRapido(freq)">{{ freq.name }}</button>
-                          }
-                        </div>
-                      </div>
-                    }
-
-                    <!-- Campo de escrita livre: Enter quebra linha; seta adiciona -->
-                    <div class="composer-caixa">
-                      <div class="composer-ghost" aria-hidden="true">
-                        <div class="ghost-conteudo" [style.transform]="'translateY(-' + scrollTexto() + 'px)'">
-                          <span>{{ itensTexto() }}</span><span class="ghost-sufixo" (click)="aceitarSugestao()">{{ sufixoPalavra() }}</span>
-                        </div>
-                      </div>
-
-                      <textarea
-                        id="nova-itens"
-                        class="input textarea"
-                        rows="4"
-                        [value]="itensTexto()"
-                        (input)="aoDigitarItens($event)"
-                        (scroll)="aoRolarTexto($event)"
-                        (keyup)="aoMoverCaret($event)"
-                        (click)="aoMoverCaret($event)"
-                        (keydown)="aoTeclar($event)"
-                        lang="pt-BR"
-                        spellcheck="true"
-                        autocapitalize="sentences"
-                        autocomplete="off"
-                        placeholder="2 leite&#10;arroz 5 kg&#10;banana"
-                      ></textarea>
-
-                      <button
-                        type="button"
-                        class="composer-enviar"
-                        (click)="confirmarTexto()"
-                        [disabled]="!itensTexto().trim()"
-                        aria-label="Adicionar itens"
-                        title="Adicionar itens"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M12 19V5M5 12l7-7 7 7" />
-                        </svg>
-                      </button>
-                    </div>
-                    <p class="hint">Enter quebra a linha. Toque na seta para adicionar — ou cole várias linhas de uma vez.</p>
-                  } @else {
-                    <!-- Modo um por um: formulário item a item -->
-                    <form class="novo-item-form" (submit)="adicionarNovoItem($event)">
-                      <div class="field">
-                        <label class="label" for="novo-lista-item">Item</label>
-                        <input id="novo-lista-item" class="input" [value]="novoItemNome()" (input)="aoDigitarNovoItem('nome', $event)" placeholder="Ex.: Leite" autocomplete="off" maxlength="60" />
-                      </div>
-                      <div class="field">
-                        <label class="label" for="novo-lista-qtd">Qtd.</label>
-                        <input id="novo-lista-qtd" class="input" type="text" inputmode="decimal" [value]="novoItemQtd()" (input)="aoDigitarNovoItem('qtd', $event)" />
-                      </div>
-                      <div class="field">
-                        <label class="label" for="novo-lista-un">Unidade</label>
-                        <select id="novo-lista-un" class="input" [value]="novoItemUnidade()" (change)="aoDigitarNovoItem('unidade', $event)">
-                          @for (unidade of unidades; track unidade) { <option [value]="unidade">{{ unidade }}</option> }
-                        </select>
-                      </div>
-                      <button type="submit" class="button" [disabled]="itemJaNaLista()">Adicionar</button>
-                    </form>
-
-                    @if (itemJaNaLista()) {
-                      <div class="faixa faixa-erro" role="alert">
-                        <span class="faixa-icone" aria-hidden="true">!</span>
-                        <p>Esse item já está na lista.</p>
-                      </div>
-                    }
-                    @if (itemNoEstoque(); as itemEstoque) {
-                      <div class="faixa faixa-aviso aviso-estoque" role="status">
-                        <span class="faixa-icone" aria-hidden="true">i</span>
-                        <p>Você já tem <strong>{{ itemEstoque.name }}</strong> no estoque: {{ itemEstoque.quantity }} {{ itemEstoque.unit }}.</p>
-                      </div>
-                    }
-                  }
-
-                  <!-- Prévia: um item abaixo do outro (vale para os dois modos) -->
-                  @if (novosItens().length > 0) {
-                    <section class="itens-preview" aria-label="Itens planejados">
-                      <header><div><span class="mini-label">Sua lista</span><h3>Itens planejados</h3></div><b>{{ novosItens().length }}</b></header>
-                      <ul class="novos-itens">
-                        @for (item of novosItens(); track item.id) {
-                          <li>
-                            <span class="novo-item-icone" aria-hidden="true">
-                              <svg viewBox="0 0 24 24">
-                                <use [attr.href]="'#pi-' + iconeDoItem({ category: categoriaDoItem(item.name) })"></use>
-                              </svg>
-                            </span>
-                            <div class="novo-item-texto"><strong>{{ item.name }}</strong><span>{{ item.quantity }} {{ item.unit }}</span></div>
-                            <div class="novo-item-qtd">
-                              <button type="button" (click)="alterarQuantidadeNovoItem(item.id, -1)" [disabled]="item.quantity <= 0.1" aria-label="Diminuir quantidade">−</button>
-                              <b>{{ item.quantity }}</b>
-                              <button type="button" (click)="alterarQuantidadeNovoItem(item.id, 1)" aria-label="Aumentar quantidade">+</button>
-                            </div>
-                            <button type="button" class="novo-item-remover" (click)="removerNovoItem(item.id)" [attr.aria-label]="'Remover ' + item.name">×</button>
-                          </li>
-                        }
-                      </ul>
-                    </section>
-                  } @else {
-                    <p class="novos-itens-vazio">Nenhum item adicionado ainda. Você pode criar a lista vazia.</p>
-                  }
-                </div>
-              </div>
-
-              <footer class="nova-foot">
-                <span>{{ novosItens().length }} {{ novosItens().length === 1 ? 'item pronto' : 'itens prontos' }}</span>
-                <div><button type="button" class="button button-ghost" (click)="fecharNova()" [disabled]="criando()">Cancelar</button><button type="button" class="button" (click)="criar()" [disabled]="criando()">{{ criando() ? 'Criando…' : 'Criar lista' }}</button></div>
-              </footer>
-            </section>
-          </div>
-        }
-
-        @if (vazio() && !novaAberta()) {
+        @if (vazio()) {
           <div class="lista-vazia card">
             <span class="vazio-icone" aria-hidden="true">✦</span>
             <h2>Sua primeira lista começa aqui</h2>
-            <p>Crie uma lista e já adicione os itens que precisa comprar.</p>
+            <p>Crie uma lista e já adicione os itens que precisa comprar. As listas semanais e mensais ficam guardadas em Recorrentes.</p>
           </div>
         }
 
@@ -340,7 +352,6 @@
                 <span>{{ progressoInteiro(lista) }}%</span>
               </div>
 
-              <!-- Prévia: uma linha por item, sem quebra. -->
               @if (lista.items.length > 0) {
                 <ul class="lista-preview">
                   @for (item of lista.items.slice(0, 3); track item.id) {
@@ -409,6 +420,107 @@
             <span aria-hidden="true">+</span>
             <b>Criar nova lista</b>
             <small>Um novo plano para o próximo mercado</small>
+          </button>
+        </div>
+      </section>
+    } @else if (aba() === 'recorrentes') {
+      <!-- Painel: listas recorrentes (modelos) -->
+      <section class="listas-recorrentes" id="painel-recorrentes" role="tabpanel" aria-labelledby="aba-recorrentes">
+        <h2 class="sr-only">Suas listas recorrentes</h2>
+
+        <p class="recajuda">
+          As listas <strong>semanais</strong> e <strong>mensais</strong> guardam os itens que você compra sempre.
+          Elas ficam aqui, sempre preenchidas — toque em <strong>Preparar agora</strong> para levar os itens ao mercado.
+        </p>
+
+        @if (vazioRecorrentes()) {
+          <div class="lista-vazia card">
+            <span class="vazio-icone" aria-hidden="true">↻</span>
+            <h2>Nenhuma lista recorrente</h2>
+            <p>Crie uma lista do tipo <strong>Semanal</strong> ou <strong>Mensal</strong> e ela fica guardada aqui com os mesmos itens, pronta para preparar quando você for ao mercado.</p>
+            <button type="button" class="button" (click)="abrirNova()">+ Criar lista recorrente</button>
+          </div>
+        }
+
+        <div class="lista-grid">
+          @for (lista of recorrentes(); track lista.id) {
+            <article class="rec-card">
+              <header class="rec-topo">
+                <div class="rec-icone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 7h11v10H4zM15 10h3l3 3v4h-6z" />
+                    <circle cx="7.5" cy="18" r="1.6" />
+                    <circle cx="17" cy="18" r="1.6" />
+                  </svg>
+                </div>
+                <div class="rec-titulo">
+                  <h2>{{ lista.name }}</h2>
+                  <p>{{ lista.items.length }} {{ lista.items.length === 1 ? 'item fixo' : 'itens fixos' }}</p>
+                </div>
+                <span class="badge badge-verde rec-tag">{{ rotuloTipo[lista.type] }}</span>
+              </header>
+
+              @if (lista.items.length > 0) {
+                <ul class="lista-preview">
+                  @for (item of lista.items.slice(0, 4); track item.id) {
+                    <li>
+                      <span class="lp-icone" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                          <use [attr.href]="'#pi-' + iconeDoItem(item)"></use>
+                        </svg>
+                      </span>
+                      <b>{{ item.name }}</b>
+                      <small>{{ item.quantity }} {{ item.unit }}</small>
+                    </li>
+                  }
+                </ul>
+                @if (lista.items.length > 4) {
+                  <p class="mais-itens">+ {{ lista.items.length - 4 }} {{ lista.items.length - 4 === 1 ? 'item' : 'itens' }}</p>
+                }
+              } @else {
+                <p class="sem-itens">Esta lista recorrente ainda não tem itens. Edite para adicionar os que você compra sempre.</p>
+              }
+
+              @if (confirmandoExclusaoId() === lista.id) {
+                <div class="confirmar-exclusao" role="alertdialog" [attr.aria-label]="'Confirmar exclusão de ' + lista.name">
+                  <p>Excluir <strong>{{ lista.name }}</strong>? Os itens fixos dela serão perdidos.</p>
+                  <div class="confirmar-acoes">
+                    <button type="button" class="button button-danger" (click)="excluirLista(lista)" [disabled]="excluindoId() === lista.id">{{ excluindoId() === lista.id ? 'Excluindo…' : 'Excluir' }}</button>
+                    <button type="button" class="button button-ghost" (click)="cancelarExclusao()" [disabled]="excluindoId() === lista.id">Cancelar</button>
+                  </div>
+                </div>
+              } @else {
+                <footer class="lista-card-acoes">
+                  <button
+                    type="button"
+                    class="icon-btn editar-btn"
+                    (click)="editarLista(lista)"
+                    [attr.aria-label]="'Editar itens fixos de ' + lista.name"
+                    title="Editar itens fixos"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="M14 5l4 4" /></svg>
+                  </button>
+                  <button type="button" class="icon-btn excluir-btn" (click)="pedirExclusao(lista)" [attr.aria-label]="'Excluir ' + lista.name" title="Excluir lista recorrente">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="button acao-compras"
+                    (click)="prepararAgora(lista)"
+                    [disabled]="preparandoId() === lista.id || lista.items.length === 0"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2h9.8L20 8H7" /><circle cx="10" cy="19" r="1" /><circle cx="17" cy="19" r="1" /></svg>
+                    {{ preparandoId() === lista.id ? 'Preparando…' : 'Preparar agora' }}
+                  </button>
+                </footer>
+              }
+            </article>
+          }
+
+          <button type="button" class="nova-dashed" (click)="abrirNova()">
+            <span aria-hidden="true">↻</span>
+            <b>Criar lista recorrente</b>
+            <small>Semanal ou mensal, sempre com os mesmos itens</small>
           </button>
         </div>
       </section>

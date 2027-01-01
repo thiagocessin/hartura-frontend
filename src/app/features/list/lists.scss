@@ -46,7 +46,7 @@
   align-items: center;
   gap: 22px;
   width: 100%;
-  max-width: 450px;
+  max-width: 560px;
   margin-top: 18px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
@@ -153,6 +153,7 @@
 }
 
 .listas-ativas,
+.listas-recorrentes,
 .hist-section { margin-top: 0; }
 
 .secao-head,
@@ -194,6 +195,16 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
   gap: 20px;
+}
+
+.lista-card,
+.rec-card,
+.hist-card,
+.lista-vazia {
+  border: 1px solid rgba(38, 51, 45, .05);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
 }
 
 .lista-card {
@@ -586,8 +597,6 @@
   border-radius: 18px;
 }
 
-/* Camada fantasma: o texto real fica transparente (ocupa o mesmo espaço)
-   e só o sufixo do autocomplete aparece em cinza. */
 .composer-ghost {
   position: absolute;
   inset: 0;
@@ -842,18 +851,90 @@
   font-size: 12px;
 }
 
+/* ---------- Recorrentes (modelos) ---------- */
+
+.recajuda {
+  max-width: 62ch;
+  margin: 0 0 16px;
+  color: var(--grafite-suave);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.recajuda strong { color: var(--verde-hartura); font-weight: 700; }
+
+.rec-card {
+  display: flex;
+  min-height: 280px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.rec-topo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.rec-icone {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--verde-claro);
+  color: var(--verde-hartura);
+}
+
+.rec-icone svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rec-titulo { min-width: 0; }
+
+.rec-titulo h2 {
+  margin: 0;
+  font-family: var(--sans);
+  color: var(--verde-hartura);
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rec-titulo p {
+  margin: 3px 0 0;
+  color: var(--grafite-suave);
+  font-size: 12px;
+}
+
+.rec-tag { flex: none; }
+
 /* ---------- Lista vazia ---------- */
 
 .lista-vazia {
   display: grid;
   justify-items: center;
   gap: 8px;
+  margin-bottom: 20px;
   padding: 36px;
   text-align: center;
 }
 
 .lista-vazia h2 { margin: 0; font-family: var(--sans); font-size: 22px; font-weight: 750; }
-.lista-vazia p { margin: 0; color: var(--grafite-suave); font-size: 14px; }
+.lista-vazia p { max-width: 48ch; margin: 0; color: var(--grafite-suave); font-size: 14px; line-height: 1.5; }
+.lista-vazia .button { margin-top: 6px; }
 .vazio-icone { color: var(--acafrao); font-size: 34px; }
 
 /* ---------- Histórico (aba) ---------- */
@@ -918,9 +999,11 @@
 @media (max-width: 430px) {
   .lists-page { padding-inline: 12px; }
   .page-head h1 { font-size: 30px; }
-  .head-resumo { gap: 15px; }
-  .lista-card { padding: 16px; }
-  .lista-card h2 { font-size: 20px; }
+  .head-resumo { gap: 15px; flex-wrap: wrap; }
+  .lista-card,
+  .rec-card { padding: 16px; }
+  .lista-card h2,
+  .rec-titulo h2 { font-size: 20px; }
   .recent-tag { display: none; }
 
   .abas { width: 100%; }
@@ -947,5 +1030,30 @@
   .lista-card-acoes .acao-compras svg {
     width: 20px;
     height: 20px;
+  }
+
+  .rec-tag { display: none; }
+}
+
+@media (min-width: 768px) {
+  .lista-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .hist-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .hist-left {
+    min-width: calc(100% - 50px);
+  }
+
+  .hist-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 46px;
   }
 }

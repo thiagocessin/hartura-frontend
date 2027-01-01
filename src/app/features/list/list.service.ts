@@ -14,7 +14,10 @@ import {
   PatchItemRequest,
   PatchListRequest,
   ShoppingList,
+  chaveDeNome,
+  ehRecorrente,
   gerarChaveIdempotencia,
+  modeloParaListaAtiva,
 } from './list.model';
 
 /** Listas concluídas por página no histórico. */
@@ -47,11 +50,31 @@ export class ListService {
   readonly historico = signal<ShoppingList[]>([]);
   readonly totalHistorico = signal(0);
 
+  /**
+   * Recorrentes: as listas semanais e mensais.
+   *
+   * Elas são MODELOS. Ficam sempre disponíveis com os itens que a pessoa costuma
+   * comprar e não vão para o mercado — "Preparar agora" cria uma cópia avulsa a
+   * partir delas. Por isso são derivadas de `ativas`: enquanto o modelo existe,
+   * ele está ACTIVE.
+   */
+  readonly recorrentes = computed(() =>
+    this.ativas().filter((lista) => ehRecorrente(lista)),
+  );
+
+  /** Ativas de verdade: as avulsas em andamento, as que vão para as compras. */
+  readonly ativasAvulsas = computed(() =>
+    this.ativas().filter((lista) => !ehRecorrente(lista)),
+  );
+
+  readonly totalRecorrentes = computed(() => this.recorrentes().length);
+
   readonly carregado = signal(false);
   readonly loading = signal(false);
   readonly error = signal('');
 
-  readonly emAndamento = computed(() => this.ativas().length);
+  /** Quantas listas estão de fato em uso (as recorrentes são modelos). */
+  readonly emAndamento = computed(() => this.ativasAvulsas().length);
 
   /** Soma do histórico carregado. Cresce conforme o "carregar mais". */
   readonly gastoHistorico = computed(() =>
@@ -138,7 +161,7 @@ export class ListService {
     return this.http.get<ShoppingList>(`${this.base}/${id}`);
   }
 
-   /**
+  /**
    * Guarda uma lista lida diretamente (ex.: ao abrir a tela de compra), para que
    * as alterações seguintes enviem a versão correta e o conflito (409) seja detectado.
    */
@@ -158,6 +181,25 @@ export class ListService {
     return this.http
       .post<ShoppingList>(this.base, body)
       .pipe(tap((lista) => this.ativas.update((atual) => [lista, ...atual])));
+  }
+
+  /**
+   * "Preparar agora": cria a lista que vai para o mercado a partir do modelo
+   * recorrente. O modelo não é tocado — continua com os itens dele para a
+   * próxima semana ou o próximo mês.
+   */
+  prepararDe(modelo: ShoppingList): Observable<ShoppingList> {
+    return this.criar(modeloParaListaAtiva(modelo));
+  }
+
+  /**
+   * Cópia ativa já preparada a partir deste modelo, se houver.
+   * Evita preparar duas vezes a mesma lista e abrir duas cópias na aba Ativas.
+   */
+  listaAtivaDe(modelo: ShoppingList): ShoppingList | undefined {
+    const alvo = chaveDeNome(modelo.name);
+
+    return this.ativasAvulsas().find((lista) => chaveDeNome(lista.name) === alvo);
   }
 
   /** PATCH /api/lists/{id} — envia a versão lida; se o cliente não informar, usa a versão local. */
@@ -280,15 +322,18 @@ export class ListService {
     this.chavesConclusao.clear();
   }
 
-  /* ---------- Versão (NOVO) ---------- */
+  /* ---------- Auxiliares ---------- */
 
-  /** Versão da lista que está na memória local (ativas ou histórico). */
+  /** Versão que o cliente já tem desta lista (ativa ou carregada do histórico). */
   private versaoLocal(listId: string): number | undefined {
-    const lista = [...this.ativas(), ...this.historico()].find((l) => l.id === listId);
-    return lista?.version;
+    const ativa = this.ativas().find((lista) => lista.id === listId);
+    if (ativa) return ativa.version;
+
+    const doHistorico = this.historico().find((lista) => lista.id === listId);
+    return doHistorico?.version;
   }
 
-  /** Header If-Match com a versão local. Sem versão conhecida, o header não é enviado. */
+  /** Versão enviada no header If-Match. Sem versão conhecida, o header não é enviado. */
   private cabecalhoVersao(listId: string): HttpHeaders {
     const versao = this.versaoLocal(listId);
     return versao !== undefined
@@ -333,7 +378,6 @@ export class ListService {
     this.ativas.update((atuais) => atuais.filter((lista) => lista.id !== id));
 
     const antes = this.historico().length;
-
     this.historico.update((atuais) => atuais.filter((lista) => lista.id !== id));
 
     if (this.historico().length < antes) {

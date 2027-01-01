@@ -7,7 +7,6 @@
  */
 
 export type ListType = 'WEEKLY' | 'MONTHLY' | 'ONE_OFF';
-
 export type ListStatus = 'DRAFT' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
 
 /** Classe embutida em ShoppingList — não é coleção própria. */
@@ -153,7 +152,6 @@ export function contarMarcados(lista: ShoppingList): number {
  */
 export function progresso(lista: ShoppingList): number {
   const total = (lista.items ?? []).length;
-
   if (total === 0) return 0;
 
   return (contarMarcados(lista) / total) * 100;
@@ -198,4 +196,43 @@ export function gerarChaveIdempotencia(): string {
   }
 
   return `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/* ---------- Recorrência ---------- */
+
+/**
+ * Semanal ou mensal é recorrente: a lista vira um modelo com os itens que a
+ * pessoa sempre compra e fica disponível para "Preparar agora" a qualquer hora.
+ * Avulsa (ONE_OFF) é uma compra pontual e não vira modelo.
+ */
+export function ehRecorrente(lista: Pick<ShoppingList, 'type'>): boolean {
+  return lista.type === 'WEEKLY' || lista.type === 'MONTHLY';
+}
+
+/** Nome comparável: sem acento, sem maiúscula, sem espaço extra. */
+export function chaveDeNome(nome: string): string {
+  return (nome ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Converte um modelo recorrente na lista que vai para o mercado:
+ * cópia dos itens (quantidade, unidade e categoria), nada marcado e tipo
+ * avulso — assim ela convive com o modelo sem se confundir com ele.
+ */
+export function modeloParaListaAtiva(modelo: ShoppingList): CreateListRequest {
+  return {
+    name: modelo.name,
+    type: 'ONE_OFF',
+    items: (modelo.items ?? []).map((item) => ({
+      name: item.name,
+      quantity: item.quantity,
+      unit: item.unit,
+      ...(item.category ? { category: item.category } : {}),
+    })),
+  };
 }

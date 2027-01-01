@@ -15,7 +15,7 @@
           {{
             editando()
               ? 'Altere o que precisar e salve.'
-              : 'Preencha para adicionar à despensa.'
+              : 'Escreva os itens, um por linha, e adicione à despensa.'
           }}
         </p>
       </div>
@@ -31,138 +31,269 @@
     </header>
 
     <form class="form-body" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
-      <div class="field">
-        <label class="label" for="pf-nome">Nome do item</label>
-        <input
-          #campoNome
-          id="pf-nome"
-          type="text"
-          class="input"
-          formControlName="name"
-          placeholder="Arroz, leite, detergente…"
-          autocomplete="off"
-          maxlength="80"
-        />
-      </div>
-
-      <!-- NOVO (Duplicado): aviso quando o nome já existe no estoque -->
-      @if (existente(); as ex) {
-        @if (!escolha()) {
-          <div class="dup-aviso" role="alert">
-            <p class="dup-titulo">
-              <strong>"{{ ex.name }}" já está no estoque</strong>
-              · {{ ex.quantity }} {{ ex.unit }} em {{ rotuloLocal[ex.location] }}
-            </p>
-            <p class="dup-texto">Quer somar a quantidade ou editar o item que já existe?</p>
-            <div class="dup-acoes">
-              <button type="button" class="button" (click)="escolherExistente('somar')">
-                Somar à quantidade
-              </button>
-              <button type="button" class="button button-cancelar" (click)="escolherExistente('editar')">
-                Editar o existente
-              </button>
-            </div>
-          </div>
-        } @else if (escolha() === 'somar') {
-          <div class="dup-info" role="status">
-            <p>
-              Vamos somar <strong>{{ quantidadeDigitada() }}</strong> ao estoque atual de
-              <strong>{{ ex.quantity }} {{ ex.unit }}</strong>. Quantidade final:
-              <strong>{{ ex.quantity + quantidadeDigitada() }} {{ ex.unit }}</strong>.
-            </p>
-            <p class="dup-texto">Unidade, local e mínimo do item atual serão mantidos.</p>
-          </div>
-        } @else {
-          <div class="dup-info" role="status">
-            <p>Você está editando o item que já existe no estoque.</p>
-          </div>
-        }
+      <!-- Abas de entrada: só no cadastro de item novo -->
+      @if (!editando()) {
+        <nav class="modo-abas" role="tablist" aria-label="Forma de adicionar itens">
+          <button
+            type="button"
+            class="modo-aba"
+            role="tab"
+            id="pf-modo-texto"
+            [attr.aria-selected]="modoEntrada() === 'texto'"
+            [class.ativa]="modoEntrada() === 'texto'"
+            (click)="mudarModo('texto')"
+          >
+            Escrever
+          </button>
+          <button
+            type="button"
+            class="modo-aba"
+            role="tab"
+            id="pf-modo-item"
+            [attr.aria-selected]="modoEntrada() === 'item'"
+            [class.ativa]="modoEntrada() === 'item'"
+            (click)="mudarModo('item')"
+          >
+            Um por um
+          </button>
+        </nav>
       }
 
-      <div class="form-row">
+      @if (!editando() && modoEntrada() === 'texto') {
+        <!-- Onde fica: vale para todos os itens escritos aqui -->
         <div class="field">
-          <label class="label" for="pf-qtd">
-            {{ escolha() === 'somar' ? 'Quantidade a somar' : 'Quantidade' }}
-          </label>
-
-          <input
-            id="pf-qtd"
-            type="text"
-            inputmode="decimal"
+          <label class="label" for="pf-local-lote">Onde fica</label>
+          <select
+            id="pf-local-lote"
             class="input"
-            formControlName="quantity"
-            placeholder="1"
+            [value]="localLote()"
+            (change)="aoEscolherLocal($event)"
+          >
+            @for (local of locais; track local) {
+              <option [value]="local">{{ rotuloLocal[local] }}</option>
+            }
+          </select>
+          <p class="field-hint">
+            Vale para todos os itens escritos aqui. Depois você pode ajustar item por item.
+          </p>
+        </div>
+
+        <!-- Campo de escrita livre: Enter quebra linha; seta inclui os itens -->
+        <div class="composer-caixa">
+          <div class="composer-ghost" aria-hidden="true">
+            <div
+              class="ghost-conteudo"
+              [style.transform]="'translateY(-' + scrollTexto() + 'px)'"
+            >
+              <span>{{ itensTexto() }}</span><span class="ghost-sufixo" (click)="aceitarSugestao()">{{ sufixoPalavra() }}</span>
+            </div>
+          </div>
+
+          <textarea
+            id="pf-itens"
+            class="input textarea"
+            rows="4"
+            [value]="itensTexto()"
+            (input)="aoDigitarItens($event)"
+            (scroll)="aoRolarTexto($event)"
+            (keyup)="aoMoverCaret($event)"
+            (click)="aoMoverCaret($event)"
+            (keydown)="aoTeclar($event)"
+            lang="pt-BR"
+            spellcheck="true"
+            autocapitalize="sentences"
             autocomplete="off"
+            placeholder="2 leite&#10;arroz 5 kg&#10;banana"
+          ></textarea>
+
+          <button
+            type="button"
+            class="composer-enviar"
+            (click)="confirmarTexto()"
+            [disabled]="!itensTexto().trim()"
+            aria-label="Incluir itens na lista"
+            title="Incluir itens"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
+          </button>
+        </div>
+        <p class="field-hint">
+          Enter quebra a linha. Toque na seta para incluir os itens abaixo — ou cole várias
+          linhas de uma vez.
+        </p>
+
+        @if (itensLote().length > 0) {
+          <section class="itens-preview" aria-label="Itens para adicionar">
+            <header>
+              <div>
+                <span class="mini-label">Sua despensa</span>
+                <h3>Itens para adicionar</h3>
+              </div>
+              <b>{{ itensLote().length }}</b>
+            </header>
+            <ul class="novos-itens">
+              @for (item of itensLote(); track item.id) {
+                <li>
+                  <span class="novo-item-icone" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M4 8l8-4 8 4v8l-8 4-8-4V8Z" />
+                      <path d="M4 8l8 4 8-4M12 12v8" />
+                    </svg>
+                  </span>
+                  <div class="novo-item-texto">
+                    <strong>{{ item.name }}</strong>
+                    <span>
+                      {{ item.quantity }} {{ item.unit }}
+                      @if (existeNoEstoque(item.name); as ex) {
+                        · já no estoque ({{ ex.quantity }} {{ ex.unit }}) — vai somar
+                      }
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    class="novo-item-remover"
+                    (click)="removerDoLote(item.id)"
+                    [attr.aria-label]="'Remover ' + item.name"
+                  >
+                    ×
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        } @else {
+          <p class="vazio-lote">Escreva os itens acima. Eles aparecem aqui já prontos.</p>
+        }
+      } @else {
+        <!-- Modo um por um: o formulário de sempre -->
+        <div class="field">
+          <label class="label" for="pf-nome">Nome do item</label>
+          <input
+            #campoNome
+            id="pf-nome"
+            type="text"
+            class="input"
+            formControlName="name"
+            placeholder="Arroz, leite, detergente…"
+            autocomplete="off"
+            maxlength="80"
           />
         </div>
 
+        <!-- NOVO (Duplicado): aviso quando o nome já existe no estoque -->
+        @if (existente(); as ex) {
+          @if (!escolha()) {
+            <div class="dup-aviso" role="alert">
+              <p class="dup-titulo">
+                <strong>"{{ ex.name }}" já está no estoque</strong>
+                · {{ ex.quantity }} {{ ex.unit }} em {{ rotuloLocal[ex.location] }}
+              </p>
+              <p class="dup-texto">Quer somar a quantidade ou editar o item que já existe?</p>
+              <div class="dup-acoes">
+                <button type="button" class="button" (click)="escolherExistente('somar')">
+                  Somar à quantidade
+                </button>
+                <button type="button" class="button button-cancelar" (click)="escolherExistente('editar')">
+                  Editar o existente
+                </button>
+              </div>
+            </div>
+          } @else if (escolha() === 'somar') {
+            <div class="dup-info" role="status">
+              <p>
+                Vamos somar <strong>{{ quantidadeDigitada() }}</strong> ao estoque atual de
+                <strong>{{ ex.quantity }} {{ ex.unit }}</strong>. Quantidade final:
+                <strong>{{ ex.quantity + quantidadeDigitada() }} {{ ex.unit }}</strong>.
+              </p>
+              <p class="dup-texto">Unidade, local e mínimo do item atual serão mantidos.</p>
+            </div>
+          } @else {
+            <div class="dup-info" role="status">
+              <p>Você está editando o item que já existe no estoque.</p>
+            </div>
+          }
+        }
+
+        <div class="form-row">
+          <div class="field">
+            <label class="label" for="pf-qtd">
+              {{ escolha() === 'somar' ? 'Quantidade a somar' : 'Quantidade' }}
+            </label>
+            <input
+              id="pf-qtd"
+              type="text"
+              inputmode="decimal"
+              class="input"
+              formControlName="quantity"
+              placeholder="1"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field">
+            <label class="label" for="pf-unidade">Unidade</label>
+            <select id="pf-unidade" class="input" formControlName="unit">
+              @for (unidade of unidades; track unidade) {
+                <option [value]="unidade">{{ unidade }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
         <div class="field">
-          <label class="label" for="pf-unidade">Unidade</label>
-          <select
-            id="pf-unidade"
-            class="input"
-            formControlName="unit"
-          >
-            @for (unidade of unidades; track unidade) {
-              <option [value]="unidade">{{ unidade }}</option>
+          <label class="label" for="pf-local">Onde fica</label>
+          <select id="pf-local" class="input" formControlName="location">
+            @for (local of locais; track local) {
+              <option [value]="local">{{ rotuloLocal[local] }}</option>
             }
           </select>
         </div>
-      </div>
 
-      <div class="field">
-        <label class="label" for="pf-local">Onde fica</label>
-        <select id="pf-local" class="input" formControlName="location">
-          @for (local of locais; track local) {
-            <option [value]="local">{{ rotuloLocal[local] }}</option>
-          }
-        </select>
-      </div>
+        <div class="form-row">
+          <div class="field">
+            <label class="label" for="pf-categoria">Categoria</label>
+            <input
+              id="pf-categoria"
+              type="text"
+              class="input"
+              formControlName="category"
+              list="pf-categorias"
+              placeholder="Mercearia"
+              autocomplete="off"
+            />
+            <datalist id="pf-categorias">
+              @for (categoria of categorias; track categoria) {
+                <option [value]="categoria"></option>
+              }
+            </datalist>
+          </div>
 
-      <div class="form-row">
-        <div class="field">
-          <label class="label" for="pf-categoria">Categoria</label>
-          <input
-            id="pf-categoria"
-            type="text"
-            class="input"
-            formControlName="category"
-            list="pf-categorias"
-            placeholder="Mercearia"
-            autocomplete="off"
-          />
-          <datalist id="pf-categorias">
-            @for (categoria of categorias; track categoria) {
-              <option [value]="categoria"></option>
-            }
-          </datalist>
+          <div class="field">
+            <label class="label" for="pf-minimo">Mínimo desejado</label>
+            <input
+              id="pf-minimo"
+              type="text"
+              inputmode="decimal"
+              class="input"
+              formControlName="minQuantity"
+              placeholder="0"
+              autocomplete="off"
+            />
+            <p class="field-hint">
+              Exatamente no mínimo, o item fica em "Suficiente". Abaixo disso, entra em "Crítico".
+            </p>
+          </div>
         </div>
 
-        <div class="field">
-          <label class="label" for="pf-minimo">Mínimo desejado</label>
-          <input
-            id="pf-minimo"
-            type="text"
-            inputmode="decimal"
-            class="input"
-            formControlName="minQuantity"
-            placeholder="0"
-            autocomplete="off"
-          />
-
-          <p class="field-hint">
-            Exatamente no mínimo, o item fica em "Suficiente". Abaixo disso,
-            entra em "Crítico".
-          </p>
+        <div class="form-preview">
+          Status ao salvar
+          <span [class]="badgeDoStatus[statusPrevisto()]">
+            {{ rotuloStatus[statusPrevisto()] }}
+          </span>
         </div>
-      </div>
-
-      <div class="form-preview">
-        Status ao salvar
-        <span [class]="badgeDoStatus[statusPrevisto()]">
-          {{ rotuloStatus[statusPrevisto()] }}
-        </span>
-      </div>
+      }
 
       @if (erro()) {
         <div class="form-erro" role="alert">

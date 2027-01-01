@@ -110,6 +110,52 @@
   transition: width .25s;
 }
 
+/* ---------- Selecionar todos ---------- */
+
+.selecionar-tudo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: -4px;
+}
+
+.selecionar-tudo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 14px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--verde-hartura);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .15s ease, opacity .15s ease;
+}
+
+.selecionar-tudo-btn:hover:not(:disabled) { background: #f4f8ee; }
+
+.selecionar-tudo-btn:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.selecionar-tudo-btn .check {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+
+.selecionar-contagem {
+  color: var(--grafite-suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Avisos ---------- */
 
 .faixa-info,
@@ -480,7 +526,6 @@
   .finalizar { width: 100%; }
 }
 
-/* Telas bem estreitas: nome e quantidade ficam mais justos. */
 @media (max-width: 359px) {
   .compra-item { gap: 10px; padding-inline: 12px; }
   .item-icone { width: 30px; height: 30px; }

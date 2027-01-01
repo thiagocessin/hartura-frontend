@@ -39,6 +39,8 @@ interface CandidatoItem {
   peso: number;
 }
 
+type AbaListas = 'ativas' | 'recorrentes' | 'historico';
+
 /** Compara nomes sem acento, sem maiúscula e sem espaço extra. */
 function chave(valor: string): string {
   return (valor ?? '')
@@ -64,7 +66,9 @@ export class Lists implements OnInit {
   private proximoItemId = 0;
 
   /* Estado direto do service. */
-  protected readonly ativas = this.lists.ativas;
+  protected readonly ativas = this.lists.ativasAvulsas;
+  protected readonly recorrentes = this.lists.recorrentes;
+  protected readonly totalRecorrentes = this.lists.totalRecorrentes;
   protected readonly historico = this.lists.historico;
   protected readonly totalHistorico = this.lists.totalHistorico;
   protected readonly loading = this.lists.loading;
@@ -83,14 +87,15 @@ export class Lists implements OnInit {
     Math.round(progresso(lista));
   protected readonly iconeDoItem = iconeDoItem;
 
+  /** Itens planejados nas listas que estão de fato em uso (avulsas). */
   protected readonly totalItens = computed(() =>
     this.ativas().reduce((total, lista) => total + lista.items.length, 0),
   );
 
   /* ---------- Abas ---------- */
-  protected readonly aba = signal<'ativas' | 'historico'>('ativas');
+  protected readonly aba = signal<AbaListas>('ativas');
 
-  protected mudarAba(nova: 'ativas' | 'historico'): void {
+  protected mudarAba(nova: AbaListas): void {
     this.aba.set(nova);
   }
 
@@ -120,6 +125,9 @@ export class Lists implements OnInit {
   protected readonly itemNoEstoque = signal<PantryItem | null>(null);
   private readonly buscaEstoque$ = new Subject<string>();
 
+  /* ---------- Recorrência: "Preparar agora" ---------- */
+  protected readonly preparandoId = signal<string | null>(null);
+
   /* ---------- Exclusão ---------- */
   protected readonly confirmandoExclusaoId = signal<string | null>(null);
   protected readonly excluindoId = signal<string | null>(null);
@@ -135,6 +143,10 @@ export class Lists implements OnInit {
 
   protected readonly vazio = computed(
     () => this.lists.carregado() && this.ativas().length === 0,
+  );
+
+  protected readonly vazioRecorrentes = computed(
+    () => this.lists.carregado() && this.recorrentes().length === 0,
   );
 
   /* ---------- Candidatos (autocomplete inline e "Frequentes") ----------
@@ -174,7 +186,7 @@ export class Lists implements OnInit {
       registrar(item.name, item.unit, item.category, 1 + (item.purchaseCount ?? 0));
     }
 
-    for (const lista of [...this.ativas(), ...this.historico()]) {
+    for (const lista of [...this.ativas(), ...this.recorrentes(), ...this.historico()]) {
       for (const item of lista.items) {
         registrar(item.name, item.unit, undefined, 1);
       }
@@ -275,6 +287,41 @@ export class Lists implements OnInit {
 
   protected irParaHistorico(): void {
     this.aba.set('historico');
+  }
+
+  /* ---------- Recorrência ---------- */
+
+  /**
+   * "Preparar agora": leva o modelo recorrente para o mercado.
+   *
+   * Se já existe uma cópia ativa preparada a partir deste modelo, apenas abre
+   * o modo compra dela — não cria uma segunda. O modelo nunca é tocado: ele
+   * continua com os itens dele para a próxima semana ou o próximo mês.
+   */
+  protected prepararAgora(modelo: ShoppingList): void {
+    if (this.preparandoId()) return;
+
+    this.aviso.set('');
+    this.erroAcao.set('');
+
+    const existente = this.lists.listaAtivaDe(modelo);
+    if (existente) {
+      this.router.navigate(['/listas', existente.id, 'compras']);
+      return;
+    }
+
+    this.preparandoId.set(modelo.id);
+
+    this.lists.prepararDe(modelo).subscribe({
+      next: (lista) => {
+        this.preparandoId.set(null);
+        this.router.navigate(['/listas', lista.id, 'compras']);
+      },
+      error: (err) => {
+        this.preparandoId.set(null);
+        this.erroAcao.set(mensagemDeErro(err));
+      },
+    });
   }
 
   /* ---------- Exclusão ---------- */
@@ -482,13 +529,16 @@ export class Lists implements OnInit {
       return;
     }
 
+    const tipo = this.novoTipo();
+    const recorrente = tipo === 'WEEKLY' || tipo === 'MONTHLY';
+
     this.criando.set(true);
     this.erroAcao.set('');
 
     this.lists
       .criar({
         name: nome,
-        type: this.novoTipo(),
+        type: tipo,
         items: this.novosItens().map(({ name: itemName, quantity, unit }) => ({
           name: itemName,
           quantity,
@@ -500,7 +550,15 @@ export class Lists implements OnInit {
           this.criando.set(false);
           this.novaAberta.set(false);
           this.novosItens.set([]);
-          this.aviso.set(`"${lista.name}" foi criada.`);
+
+          /* Recorrente nasce como MODELO: aparece na aba Recorrentes, pronta
+             para "Preparar agora" a qualquer momento. Avulsa vai para Ativas. */
+          this.aba.set(recorrente ? 'recorrentes' : 'ativas');
+          this.aviso.set(
+            recorrente
+              ? `"${lista.name}" foi criada e ficará sempre disponível em Recorrentes.`
+              : `"${lista.name}" foi criada.`,
+          );
         },
         error: (err) => {
           this.criando.set(false);

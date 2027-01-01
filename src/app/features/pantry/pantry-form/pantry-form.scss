@@ -275,3 +275,301 @@
     border-radius: 24px;
   }
 }
+
+/* ---------- Abas do formulário: Escrever / Um por um ---------- */
+
+.modo-abas {
+  display: inline-flex;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.modo-aba {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--grafite-suave);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.modo-aba:hover {
+  color: var(--verde-hartura);
+}
+
+.modo-aba.ativa {
+  background: var(--verde-hartura);
+  color: #fff;
+}
+
+/* ---------- Composer: escrever itens ---------- */
+
+.composer-caixa {
+  position: relative;
+  border-radius: 18px;
+}
+
+/* Camada fantasma: o texto real fica transparente (ocupa o mesmo espaço)
+   e só o sufixo do autocomplete aparece em cinza. */
+.composer-ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  pointer-events: none;
+}
+
+.ghost-conteudo {
+  padding: 13px 60px 13px 14px;
+  color: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  will-change: transform;
+}
+
+.ghost-sufixo {
+  color: #a7b0a9;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.input.textarea {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  min-height: 116px;
+  padding: 13px 60px 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-muted);
+  color: var(--grafite);
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+  caret-color: var(--verde-hartura);
+}
+
+.input.textarea:focus {
+  border-color: var(--verde-broto);
+  outline: 0;
+  box-shadow: 0 0 0 4px rgba(154, 179, 145, 0.18);
+}
+
+.input.textarea::placeholder {
+  color: #a9b0ab;
+}
+
+.composer-enviar {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--verde-hartura);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(31, 92, 67, .25);
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.composer-enviar:hover:not(:disabled) {
+  background: #174b35;
+}
+
+.composer-enviar:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.composer-enviar:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+.composer-enviar svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Prévia dos itens reconhecidos ---------- */
+
+.itens-preview {
+  overflow: hidden;
+  border: 1px solid var(--areia);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.itens-preview > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--areia);
+}
+
+.itens-preview h3 {
+  margin: 0;
+  font-family: var(--sans);
+  color: var(--verde-hartura);
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.itens-preview > header > b {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--verde-claro);
+  color: var(--verde-hartura);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mini-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--verde-broto);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.novos-itens {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+
+.novos-itens li {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 11px;
+  min-height: 60px;
+  padding: 11px 0;
+  border-bottom: 1px solid #efede8;
+  font-size: 14px;
+}
+
+.novos-itens li:last-child {
+  border-bottom: 0;
+}
+
+.novo-item-icone {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  background: #f4f3ee;
+  color: #93998f;
+}
+
+.novo-item-icone svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.novo-item-texto {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.novo-item-texto strong {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.novo-item-texto span {
+  color: var(--grafite-suave);
+  font-size: 11px;
+}
+
+.novo-item-remover {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--terracota-texto);
+  font-size: 20px;
+}
+
+.novo-item-remover:hover {
+  background: var(--tomate-claro);
+}
+
+.vazio-lote {
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px dashed var(--areia);
+  border-radius: 14px;
+  color: var(--grafite-suave);
+  font-size: 12px;
+}
+
+@media (max-width: 430px) {
+  .modo-abas {
+    width: 100%;
+  }
+
+  .modo-aba {
+    flex: 1;
+    padding-inline: 10px;
+  }
+}

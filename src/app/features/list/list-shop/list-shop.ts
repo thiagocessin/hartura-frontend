@@ -1,9 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { concatMap, finalize, from, tap } from 'rxjs';
 
 import { ListService } from '../list.service';
-import { HttpErrorResponse } from '@angular/common/http';
-
 import {
   CompleteListResponse,
   ListItem,
@@ -11,7 +12,7 @@ import {
   contarMarcados,
   progresso,
 } from '../list.model';
-import { PantryService, mensagemDeErro } from '../../pantry/pantry.service'; // ALTERADO (Compra): inclui PantryService
+import { PantryService, mensagemDeErro } from '../../pantry/pantry.service';
 import { iconeDoItem } from '../../pantry/pantry-icon';
 
 // NOVO ARQUIVO: modo compra. Acessado por /listas/:id/compras (rota no passo 9/12).
@@ -39,7 +40,8 @@ export class ListShop implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly lists = inject(ListService);
-  private readonly pantry = inject(PantryService); // NOVO (Compra): atualiza o estoque após a conclusão.
+  private readonly pantry = inject(PantryService);
+  private readonly destroyRef = inject(DestroyRef);
 
   /* Identificador vindo da URL. Preenchido em ngOnInit. */
   private listaId = '';
@@ -72,6 +74,18 @@ export class ListShop implements OnInit {
     () => !this.somenteLeitura() && this.totalComprados() > 0,
   );
 
+  /* ---------- Selecionar todos ---------- */
+
+  /* Verdadeiro quando todos os itens da lista já estão marcados. */
+  protected readonly todosMarcados = computed(() => {
+    const atual = this.lista();
+    if (!atual || atual.items.length === 0) return false;
+    return atual.items.every((item) => item.checked);
+  });
+
+  /* Evita disparar duas vezes enquanto as marcações em sequência acontecem. */
+  protected readonly selecionandoTodos = signal(false);
+
   /* ---------- Item em atualização ---------- */
 
   /* Evita toques repetidos no mesmo item enquanto o servidor responde. */
@@ -92,7 +106,6 @@ export class ListShop implements OnInit {
   /* Funções do model, expostas para o template. */
   protected readonly progresso = progresso;
   protected readonly iconeDoItem = iconeDoItem;
-
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
@@ -128,7 +141,7 @@ export class ListShop implements OnInit {
 
   /** Marca ou desmarca. O servidor devolve a lista inteira, já atualizada. */
   protected alternarItem(item: ListItem): void {
-    if (this.somenteLeitura() || this.itemPendente()) return;
+    if (this.somenteLeitura() || this.itemPendente() || this.selecionandoTodos()) return;
 
     this.itemPendente.set(item.id);
     this.erroAcao.set('');
@@ -147,6 +160,53 @@ export class ListShop implements OnInit {
           if (err instanceof HttpErrorResponse && err.status === 409) {
             this.erroAcao.set(
               'Esta lista foi alterada por outra pessoa. A tela foi atualizada, marque o item novamente.',
+            );
+            this.lists.buscar(this.listaId).subscribe({
+              next: (atualizada) => this.lista.set(atualizada),
+            });
+            return;
+          }
+
+          this.erroAcao.set(mensagemDeErro(err));
+        },
+      });
+  }
+
+  /**
+   * Marca todos os itens (ou desmarca, se já estiverem todos marcados).
+   *
+   * As chamadas vão EM SEQUÊNCIA: o backend valida a versão do documento a cada
+   * gravação, então PATCHes em paralelo dariam 409. Só os itens com estado
+   * diferente do alvo são enviados.
+   */
+  protected alternarTodos(): void {
+    if (this.somenteLeitura() || this.selecionandoTodos() || this.itemPendente()) return;
+
+    const atual = this.lista();
+    if (!atual || atual.items.length === 0) return;
+
+    const alvo = !this.todosMarcados();
+    const pendentes = atual.items.filter((item) => item.checked !== alvo);
+    if (pendentes.length === 0) return;
+
+    this.selecionandoTodos.set(true);
+    this.erroAcao.set('');
+
+    from(pendentes)
+      .pipe(
+        concatMap((item) =>
+          this.lists
+            .atualizarItem(this.listaId, item.id, { checked: alvo })
+            .pipe(tap((lista) => this.lista.set(lista))),
+        ),
+        finalize(() => this.selecionandoTodos.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        error: (err) => {
+          if (err instanceof HttpErrorResponse && err.status === 409) {
+            this.erroAcao.set(
+              'Esta lista foi alterada por outra pessoa. A tela foi atualizada, tente de novo.',
             );
             this.lists.buscar(this.listaId).subscribe({
               next: (atualizada) => this.lista.set(atualizada),

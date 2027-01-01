@@ -119,6 +119,33 @@
       <span [style.width.%]="progresso(l)"></span>
     </div>
 
+    <!-- NOVO: selecionar / desmarcar todos -->
+    @if (!somenteLeitura() && l.items.length > 0) {
+      <div class="selecionar-tudo">
+        <button
+          type="button"
+          class="selecionar-tudo-btn"
+          (click)="alternarTodos()"
+          [disabled]="selecionandoTodos() || itemPendente() !== null"
+          [attr.aria-pressed]="todosMarcados()"
+        >
+          <span class="check" [class.marcado]="todosMarcados()" aria-hidden="true">
+            @if (todosMarcados()) { ✓ }
+          </span>
+          {{
+            selecionandoTodos()
+              ? 'Atualizando…'
+              : todosMarcados()
+                ? 'Desmarcar todos'
+                : 'Selecionar todos'
+          }}
+        </button>
+        <span class="selecionar-contagem">
+          {{ totalComprados() }}/{{ l.items.length }}
+        </span>
+      </div>
+    }
+
     @if (somenteLeitura()) {
       <p class="faixa-info">
         Esta lista não está em andamento, por isso não pode ser usada para compras.
@@ -143,7 +170,7 @@
             class="compra-item"
             [class.riscado]="item.checked"
             [attr.aria-pressed]="item.checked"
-            [disabled]="somenteLeitura() || itemPendente() === item.id"
+            [disabled]="somenteLeitura() || itemPendente() === item.id || selecionandoTodos()"
             (click)="alternarItem(item)"
           >
             <span class="item-icone" aria-hidden="true">
